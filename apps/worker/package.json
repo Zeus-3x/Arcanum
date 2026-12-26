@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc",
-    "start": "node --env-file-if-exists=../../.env src/main.ts"
+    "start": "node --env-file-if-exists=../../.env src/main.ts",
+    "catalog": "node --env-file-if-exists=../../.env src/catalog/cli.ts"
   },
   "dependencies": {
     "@arcanum/db": "*",
-    "pg-boss": "^12.43.0"
+    "drizzle-orm": "^0.45.4",
+    "pg-boss": "^12.43.0",
+    "zod": "^4.6.7"
   }
 }
