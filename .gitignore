@@ -1,0 +1,23 @@
+# Planning and agent working notes: local only
+/agent-docs/
+/plan.md
+
+# Dependencies and build output
+node_modules/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Downloaded card data and personal collection exports
+/data/
+
+.DS_Store
+next-env.d.ts
