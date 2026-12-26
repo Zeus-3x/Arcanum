@@ -1,0 +1,512 @@
+{
+  "schema_version": 1,
+  "format": "commander",
+  "config_version": "2026-12-26.1",
+  "retrieved": "2026-12-26",
+  "sources": {
+    "rules": "S01",
+    "ban_list": "S03",
+    "brackets": "S04",
+    "card_data": "S06"
+  },
+  "comprehensive_rules_effective": "2026-11-06",
+  "deck": {
+    "exact_size_including_commanders": 100,
+    "default_max_copies": 1,
+    "basic_lands_unlimited": true,
+    "sideboard": false,
+    "starting_life": 40,
+    "commander_damage_loss": 21,
+    "commander_tax_generic": 2,
+    "max_commanders": 2
+  },
+  "copy_limit_exceptions": [
+    {
+      "name": "Cid, Timeless Artificer",
+      "oracle_id": "87050537-99c9-4993-a770-4329b2e749e4",
+      "max_copies": null
+    },
+    {
+      "name": "Dragon's Approach",
+      "oracle_id": "47e191f7-6314-4875-b5ee-57e5daf089c4",
+      "max_copies": null
+    },
+    {
+      "name": "Hare Apparent",
+      "oracle_id": "3c1619bd-db5e-4df6-a196-0a9d62374f6d",
+      "max_copies": null
+    },
+    {
+      "name": "Nazgûl",
+      "oracle_id": "48a62778-7c11-486f-a0e1-020c283a7ef9",
+      "max_copies": 9
+    },
+    {
+      "name": "Persistent Petitioners",
+      "oracle_id": "0e488c6c-aae2-450f-b969-7bb5a1b37a66",
+      "max_copies": null
+    },
+    {
+      "name": "Rat Colony",
+      "oracle_id": "ec77d23b-0165-450d-9aae-73b755163753",
+      "max_copies": null
+    },
+    {
+      "name": "Relentless Rats",
+      "oracle_id": "104ea189-14cd-420f-afdc-57b0f827ab8e",
+      "max_copies": null
+    },
+    {
+      "name": "Seven Dwarves",
+      "oracle_id": "526ca4a9-3f50-4f7a-8169-2bda95792401",
+      "max_copies": 7
+    },
+    {
+      "name": "Shadowborn Apostle",
+      "oracle_id": "595a15f0-77f3-4544-8acc-10630e12cc14",
+      "max_copies": null
+    },
+    {
+      "name": "Slime Against Humanity",
+      "oracle_id": "b53597f4-1a0f-4fa8-9c17-29178cdc4d2b",
+      "max_copies": null
+    },
+    {
+      "name": "Sphinx's Approach",
+      "oracle_id": "48b1ac27-430f-4fd9-a71b-6ad125c57fe3",
+      "max_copies": null
+    },
+    {
+      "name": "Tempest Hawk",
+      "oracle_id": "7423b3b9-56eb-4cf2-8ada-135918219c4b",
+      "max_copies": null
+    },
+    {
+      "name": "Templar Knight",
+      "oracle_id": "f9453fe2-fadf-4cd4-8d2c-0eaa0e2d78d6",
+      "max_copies": null
+    }
+  ],
+  "rulebreaker_commanders": [
+    {
+      "name": "Grizzlegom, Hurloon Hero",
+      "oracle_id": "3f5db55a-8bae-4e97-86bd-f2a2dacf07a4",
+      "text": "Rulebreaker — A deck with this commander can have any land cards."
+    },
+    {
+      "name": "Maular, the Next Evolution",
+      "oracle_id": "214f4e0a-eba7-4a08-86b2-d490d6ae1048",
+      "text": "Rulebreaker — A deck with this commander can have creature cards with mana value 7 or greater of any color identity and any basic land cards."
+    },
+    {
+      "name": "Seluma, Light of Aysen",
+      "oracle_id": "dbbf6379-01b4-400d-a277-5887e6be1d0f",
+      "text": "Rulebreaker — A deck with this commander can have Angel cards of any color identity and any basic land cards."
+    },
+    {
+      "name": "The Everforger",
+      "oracle_id": "b8354ac6-5285-43dd-9ba5-93064def2e96",
+      "text": "Rulebreaker — A deck with this commander can have artifact creature and Equipment cards of any color identity and any basic land cards."
+    },
+    {
+      "name": "The Unluckiest Planeswalker",
+      "oracle_id": "c7ea2ce7-f684-44a2-94b2-d4aa7353f6fc",
+      "text": "Rulebreaker — A deck with this commander can have Aura cards of any color identity and any basic land cards."
+    },
+    {
+      "name": "Tolabow, Loch Rascal",
+      "oracle_id": "56d71eda-4037-45fb-9e98-1725147af6fc",
+      "text": "Rulebreaker — If Tolabow, Loch Rascal is your commander, the color identity of instant and sorcery cards in your deck can include one color of your choice not in your commander's color identity, and your deck can have any basic land cards."
+    },
+    {
+      "name": "Valko Indorian",
+      "oracle_id": "8023d419-8fd2-4b92-b6ea-f25fd67e6410",
+      "text": "Rulebreaker — A deck with this commander can have Phyrexian cards of any color identity and any basic land cards."
+    },
+    {
+      "name": "Whtz, the Bibliophile",
+      "oracle_id": "73ba7ed0-0f08-4ba4-9f51-42c48f1b62ea",
+      "text": "Rulebreaker — A deck with this commander has no maximum deck size."
+    }
+  ],
+  "chosen_color_commanders": [
+    {
+      "name": "Clara Oswald",
+      "oracle_id": "542eae01-058d-4959-92a8-49d6b1e33ecd"
+    },
+    {
+      "name": "Faceless One",
+      "oracle_id": "ef220170-c01a-4ca5-b887-f248c50227ee"
+    },
+    {
+      "name": "The Prismatic Piper",
+      "oracle_id": "b2aeee90-7b8d-47a6-9167-cc21f7fbfd43"
+    }
+  ],
+  "banned_as_companion_only": [
+    {
+      "name": "Lutri, the Spellchaser",
+      "oracle_id": "158a6225-a246-4fd6-aa57-0df8067b4383"
+    }
+  ],
+  "brackets": {
+    "status": "beta",
+    "announced": "2026-12-14",
+    "kind": "guidance_not_legality",
+    "levels": [
+      {
+        "number": 1,
+        "name": "Exhibition",
+        "expected_turns_before_losing": 9,
+        "max_game_changers": 0,
+        "max_permanent_fast_mana_game_changers": 0,
+        "allows_intent_for_multiple_extra_turns": false,
+        "allows_intentional_two_card_combos": false,
+        "allows_mass_land_denial": false
+      },
+      {
+        "number": 2,
+        "name": "Battlecruiser",
+        "expected_turns_before_losing": 8,
+        "max_game_changers": 0,
+        "max_permanent_fast_mana_game_changers": 0,
+        "allows_intent_for_multiple_extra_turns": false,
+        "allows_intentional_two_card_combos": false,
+        "allows_mass_land_denial": false
+      },
+      {
+        "number": 3,
+        "name": "Clash",
+        "expected_turns_before_losing": 7,
+        "max_game_changers": 3,
+        "max_permanent_fast_mana_game_changers": 0,
+        "allows_intent_for_multiple_extra_turns": false,
+        "allows_intentional_two_card_combos": false,
+        "allows_mass_land_denial": false
+      },
+      {
+        "number": 4,
+        "name": "High-Power",
+        "expected_turns_before_losing": 5,
+        "max_game_changers": 6,
+        "max_permanent_fast_mana_game_changers": 3,
+        "allows_intent_for_multiple_extra_turns": true,
+        "allows_intentional_two_card_combos": true,
+        "allows_mass_land_denial": false
+      },
+      {
+        "number": 5,
+        "name": "Unlimited",
+        "expected_turns_before_losing": null,
+        "max_game_changers": null,
+        "max_permanent_fast_mana_game_changers": null,
+        "allows_intent_for_multiple_extra_turns": true,
+        "allows_intentional_two_card_combos": true,
+        "allows_mass_land_denial": true
+      }
+    ]
+  },
+  "game_changers": [
+    {
+      "name": "Ad Nauseam",
+      "oracle_id": "981b0e21-e5e6-4a1e-bfde-679d56623f7f",
+      "category": "combo_pieces"
+    },
+    {
+      "name": "Ancient Tomb",
+      "oracle_id": "23467047-6dba-4498-b783-1ebc4f74b8c2",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Aura Shards",
+      "oracle_id": "8d03d050-391c-4311-8c42-4ee632d40fdc",
+      "category": "disruption"
+    },
+    {
+      "name": "Bolas's Citadel",
+      "oracle_id": "2bd111bb-ce02-414c-b5b7-e0e037d8d96b",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Braids, Cabal Minion",
+      "oracle_id": "d85aa59b-c6aa-4b2f-885c-59d6e5e6e8b9",
+      "category": "disruption"
+    },
+    {
+      "name": "Chrome Mox",
+      "oracle_id": "ec3d4466-547c-4e02-b1b5-a156ec4637e9",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Crop Rotation",
+      "oracle_id": "28b46183-c62f-47b1-9fee-3ba148202cab",
+      "category": "tutors"
+    },
+    {
+      "name": "Cyclonic Rift",
+      "oracle_id": "d75b9c82-1b49-4c3e-a1b5-aeef57d6644b",
+      "category": "disruption"
+    },
+    {
+      "name": "Demonic Consultation",
+      "oracle_id": "9a1412db-45ad-46ea-8f12-a85d203113d8",
+      "category": "tutors"
+    },
+    {
+      "name": "Demonic Tutor",
+      "oracle_id": "82004860-e589-4e38-8d61-8c0210e4ea39",
+      "category": "tutors"
+    },
+    {
+      "name": "Displacer Kitten",
+      "oracle_id": "09ef446c-a13d-49d9-a94c-cd5f5a2d440b",
+      "category": "combo_pieces"
+    },
+    {
+      "name": "Drannith Magistrate",
+      "oracle_id": "aadd10d0-6dd0-4bdc-8d93-ff08e29a5863",
+      "category": "disruption"
+    },
+    {
+      "name": "Enlightened Tutor",
+      "oracle_id": "c5229c17-b7be-4b05-b683-f2277edc4849",
+      "category": "tutors"
+    },
+    {
+      "name": "Entomb",
+      "oracle_id": "299fc083-0834-4064-8344-f895aff68867",
+      "category": "tutors"
+    },
+    {
+      "name": "Farewell",
+      "oracle_id": "4eb813fd-2d5a-4b02-8193-662681ef4e7d",
+      "category": "disruption"
+    },
+    {
+      "name": "Field of the Dead",
+      "oracle_id": "aa959340-c869-4caa-92c7-572bd8d23eef",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Fierce Guardianship",
+      "oracle_id": "d09c9cba-fdd2-479b-ad5d-d05181c3e3f9",
+      "category": "disruption"
+    },
+    {
+      "name": "Force of Will",
+      "oracle_id": "956381ba-6d37-4a8a-846c-bad79222dbee",
+      "category": "disruption"
+    },
+    {
+      "name": "Gaea's Cradle",
+      "oracle_id": "7c427c3d-ecd8-45ef-bebd-8f10f4a311db",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Gamble",
+      "oracle_id": "a54f0869-94c8-42af-9080-166efb9486a4",
+      "category": "tutors"
+    },
+    {
+      "name": "Gemstone Caverns",
+      "oracle_id": "c0adbddc-b070-4c5f-afe0-0474c72a9251",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Gifts Ungiven",
+      "oracle_id": "58aec411-167d-4709-8560-793eaaed62c5",
+      "category": "tutors"
+    },
+    {
+      "name": "Glacial Chasm",
+      "oracle_id": "73e7a2ad-d11c-4867-b97d-f971809da778",
+      "category": "disruption"
+    },
+    {
+      "name": "Grand Arbiter Augustin IV",
+      "oracle_id": "1f8d4d5f-e82f-45f3-823e-1bb6b536eb18",
+      "category": "disruption"
+    },
+    {
+      "name": "Grim Monolith",
+      "oracle_id": "229d6627-1292-4ae1-8849-b0f956fa6540",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Griselbrand",
+      "oracle_id": "f759d112-76db-4091-a22b-b9f19ab6fa5f",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Humility",
+      "oracle_id": "ed7bdb3e-5c51-4547-9266-76a791e0b2b0",
+      "category": "disruption"
+    },
+    {
+      "name": "Imperial Seal",
+      "oracle_id": "16cd0b90-f70c-4efa-b252-8de8784ef9a3",
+      "category": "tutors"
+    },
+    {
+      "name": "Intuition",
+      "oracle_id": "3c9faba7-f2d3-4978-be94-020dc8003dc0",
+      "category": "tutors"
+    },
+    {
+      "name": "Jeska's Will",
+      "oracle_id": "0fd114c4-092b-4e28-b0dc-ef529f3bc73e",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Lion's Eye Diamond",
+      "oracle_id": "ee6099b0-fb1f-42f1-b862-7708c6e36d05",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Mana Drain",
+      "oracle_id": "74d3277a-38e5-4732-afed-084a56148f20",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Mana Vault",
+      "oracle_id": "736892cb-a34b-4bb9-b56c-e26e3db207a2",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Mishra's Workshop",
+      "oracle_id": "ba284fe6-bb29-455c-8321-9714a0cdc05e",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Mox Amber",
+      "oracle_id": "7a43bd27-fdd8-41f0-9bc4-92568f3408f1",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Mox Diamond",
+      "oracle_id": "f3c5978a-70fa-431f-933b-b954bd0db0ea",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Mox Opal",
+      "oracle_id": "de2440de-e948-4811-903c-0bbe376ff64d",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Mystical Tutor",
+      "oracle_id": "fb81f95c-70f8-4eb7-8d15-15d0ae23ec03",
+      "category": "tutors"
+    },
+    {
+      "name": "Narset, Parter of Veils",
+      "oracle_id": "ab26fbe2-e808-48b9-8d0d-3fbb6c3d554f",
+      "category": "disruption"
+    },
+    {
+      "name": "Natural Order",
+      "oracle_id": "8c1fe337-375a-4add-93b6-0ac39ed72b4f",
+      "category": "tutors"
+    },
+    {
+      "name": "Necropotence",
+      "oracle_id": "94a844d2-0574-45a7-b347-e0e329767c42",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Notion Thief",
+      "oracle_id": "f8dab16e-1d50-443e-9431-8b6f1cf61c9c",
+      "category": "disruption"
+    },
+    {
+      "name": "Opposition Agent",
+      "oracle_id": "1f438b8f-fe23-4f3b-ab2e-f6c33676c462",
+      "category": "disruption"
+    },
+    {
+      "name": "Orcish Bowmasters",
+      "oracle_id": "ea5103f5-27e0-4eb1-902c-7f34652d6bf3",
+      "category": "disruption"
+    },
+    {
+      "name": "Rhystic Study",
+      "oracle_id": "53236dd7-845a-444c-96d5-f41ed7325d8f",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Seedborn Muse",
+      "oracle_id": "463865bc-087e-477b-9e86-84e77f1ad931",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Serra's Sanctum",
+      "oracle_id": "34187c71-6033-4058-aadc-2bc266f762be",
+      "category": "permanent_fast_mana"
+    },
+    {
+      "name": "Smothering Tithe",
+      "oracle_id": "153376c9-dffd-458c-8ce3-a4c8269bc4e9",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Survival of the Fittest",
+      "oracle_id": "119d719d-e965-45b4-9bc9-ac03211b10c2",
+      "category": "tutors"
+    },
+    {
+      "name": "Sylvan Primordial",
+      "oracle_id": "52b88034-bf0f-4d29-b776-40ce421f1107",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "Tainted Pact",
+      "oracle_id": "1a85ba2b-ae10-4917-954a-7709b75a9740",
+      "category": "tutors"
+    },
+    {
+      "name": "Teferi's Protection",
+      "oracle_id": "0d4ecdb1-ec90-497f-a7a4-1c68092b8757",
+      "category": "disruption"
+    },
+    {
+      "name": "Tergrid, God of Fright // Tergrid's Lantern",
+      "oracle_id": "8485cfaa-1dbf-432b-b5d0-92a6aa6a329b",
+      "category": "disruption"
+    },
+    {
+      "name": "Thassa's Oracle",
+      "oracle_id": "1de1b591-a73f-4974-b507-8c63e07a0868",
+      "category": "combo_pieces"
+    },
+    {
+      "name": "The One Ring",
+      "oracle_id": "3aa83ed2-f48b-4ce6-a614-2c54ddf50538",
+      "category": "resource_advantage"
+    },
+    {
+      "name": "The Tabernacle at Pendrell Vale",
+      "oracle_id": "69b409b3-fa16-4c79-8b46-215a7036ed46",
+      "category": "disruption"
+    },
+    {
+      "name": "Underworld Breach",
+      "oracle_id": "27e0948b-9916-473b-8d8c-a51bdfbc7457",
+      "category": "combo_pieces"
+    },
+    {
+      "name": "Vampiric Tutor",
+      "oracle_id": "ededbdae-d9dc-4206-9335-d7158f2d7700",
+      "category": "tutors"
+    },
+    {
+      "name": "Worldly Tutor",
+      "oracle_id": "e8863518-0bfa-49c3-8c6e-6c9116a81051",
+      "category": "tutors"
+    }
+  ],
+  "next_official_updates": [
+    "2027-03-08",
+    "2027-06-21",
+    "2027-10-04",
+    "2027-12-13"
+  ]
+}
