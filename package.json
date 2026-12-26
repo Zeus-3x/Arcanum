@@ -22,7 +22,8 @@
     "db:down": "docker compose down",
     "db:generate": "npm run generate -w @arcanum/db",
     "db:migrate": "npm run migrate -w @arcanum/db",
-    "catalog": "npm run catalog -w @arcanum/worker --"
+    "catalog": "npm run catalog -w @arcanum/worker --",
+    "check-deck": "npm run -s check-deck -w @arcanum/worker --"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",

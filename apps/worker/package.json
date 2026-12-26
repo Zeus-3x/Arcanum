@@ -6,9 +6,11 @@
   "scripts": {
     "typecheck": "tsc",
     "start": "node --env-file-if-exists=../../.env src/main.ts",
-    "catalog": "node --env-file-if-exists=../../.env src/catalog/cli.ts"
+    "catalog": "node --env-file-if-exists=../../.env src/catalog/cli.ts",
+    "check-deck": "node --env-file-if-exists=../../.env src/deck/check.ts"
   },
   "dependencies": {
+    "@arcanum/core": "*",
     "@arcanum/db": "*",
     "drizzle-orm": "^0.45.4",
     "pg-boss": "^12.43.0",

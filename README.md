@@ -32,6 +32,15 @@ Integration tests create and use a separate database whose name ends in `_test`.
 
 `npm run catalog -- import` loads the latest cards and publishes them only if every check passes. The previous catalog is kept, so `npm run catalog -- rollback` can return to it. `npm run catalog -- status` lists recent imports.
 
+## Check a deck
+
+With card data imported, check any plain-text decklist against the Commander rules:
+
+```sh
+npm run check-deck -- examples/decks/legal.txt
+npm run check-deck -- my-deck.txt --commander "Krenko, Mob Boss"
+```
+
 ## Change the database
 
 After editing `packages/db/src/schema.ts`, run `npm run db:generate`, review the SQL it creates, then migrate.
