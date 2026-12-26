@@ -11,6 +11,7 @@ npm install
 cp .env.example .env
 npm run db:up        # start PostgreSQL on port 54329
 npm run db:migrate
+npm run catalog -- import   # download card data from Scryfall (about 55 MB)
 npm run dev          # http://localhost:3000
 npm run worker       # background jobs, in a second terminal
 ```
@@ -24,6 +25,14 @@ npm test
 npm run test:integration   # needs the database
 npm run build
 ```
+
+Integration tests create and use a separate database whose name ends in `_test`.
+
+## Card data
+
+`npm run catalog -- import` loads the latest cards and publishes them only if every check passes. The previous catalog is kept, so `npm run catalog -- rollback` can return to it. `npm run catalog -- status` lists recent imports.
+
+## Change the database
 
 After editing `packages/db/src/schema.ts`, run `npm run db:generate`, review the SQL it creates, then migrate.
 
