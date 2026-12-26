@@ -1,0 +1,21 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "./schema.ts";
+
+export * from "./schema.ts";
+
+export function databaseUrl(): string {
+  const url = process.env.DATABASE_URL;
+  if (!url)
+    throw new Error("DATABASE_URL is not set. Copy .env.example to .env.");
+  return url;
+}
+
+/** Call `db.$client.end()` when finished. */
+export function connect(url = databaseUrl()) {
+  return drizzle({
+    client: new Pool({ connectionString: url }),
+    schema,
+    casing: "snake_case",
+  });
+}
