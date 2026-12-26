@@ -19,3 +19,5 @@ export function connect(url = databaseUrl()) {
     casing: "snake_case",
   });
 }
+
+export type Database = ReturnType<typeof connect>;
