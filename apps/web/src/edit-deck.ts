@@ -1,4 +1,5 @@
 import {
+  type BuildReason,
   buildDeck,
   type CommanderDeck,
   THEME_IDS,
@@ -53,12 +54,43 @@ export const buildLimits = z.strictObject({
 /** Scryfall IDs of versions to use for the cards being added, by Oracle ID. */
 const printings = z.record(oracleId, z.uuid()).optional();
 
+const label = z.string().max(100);
+const count = z.int().min(0).max(999);
+/** Why a card was suggested, sent back by the browser when the player takes it. */
+const reasons = z
+  .array(
+    z.discriminatedUnion("kind", [
+      z.strictObject({
+        kind: z.literal("need"),
+        goal: label,
+        had: count,
+        aim: count,
+      }),
+      z.strictObject({
+        kind: z.literal("commander"),
+        tags: z.array(label).max(100),
+      }),
+      z.strictObject({ kind: z.literal("printed"), sets: count }),
+      z.strictObject({
+        kind: z.enum(["locked", "preferred", "owned"]),
+      }),
+      z.strictObject({
+        kind: z.literal("land"),
+        colors: z.array(z.enum(["W", "U", "B", "R", "G"])).max(5),
+      }),
+      z.strictObject({ kind: z.literal("basic_land") }),
+      z.strictObject({ kind: z.literal("best_left") }),
+    ]) satisfies z.ZodType<BuildReason>,
+  )
+  .max(20);
+
 const deckEdit = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("change"),
     oracleId,
     by: z.int().min(-999).max(999),
     printings,
+    reasons: reasons.optional(),
   }),
   z.strictObject({
     type: z.literal("version"),
@@ -68,6 +100,18 @@ const deckEdit = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("remove"), oracleId }),
   z.strictObject({ type: z.literal("swap"), oracleId, for: oracleId }),
+  /** Several swaps in one step. */
+  z.strictObject({
+    type: z.literal("package"),
+    cuts: z
+      .array(z.strictObject({ oracleId, quantity: copies }))
+      .min(1)
+      .max(20),
+    adds: z
+      .array(z.strictObject({ oracleId, quantity: copies, reasons }))
+      .min(1)
+      .max(20),
+  }),
   z.strictObject({
     type: z.literal("commanders"),
     oracleIds: z.array(oracleId).max(2),
@@ -180,14 +224,25 @@ async function apply(
       .map((id) => found.get(id)?.name ?? "a card no longer in the catalog")
       .join(" and ");
   };
+  const listOf = async (list: { oracleId: string }[]) =>
+    (await Promise.all(list.map(({ oracleId }) => nameOf(oracleId)))).join(
+      ", ",
+    );
   // Saving checks the revision, so it does not matter if the deck changes after this is read.
   const save = async (
     change: (content: CommanderDeck) => CommanderDeck,
     summary: string,
-    changeCommander = false,
+    {
+      changeCommander = false,
+      why,
+    }: { changeCommander?: boolean; why?: Map<string, BuildReason[]> } = {},
   ) => {
     const { content } = await loadDeck(db, ref.ownerId, ref.deckId);
-    return saveDeck(db, ref, change(content), { summary, changeCommander });
+    return saveDeck(db, ref, change(content), {
+      summary,
+      changeCommander,
+      ...(why && { reasons: why }),
+    });
   };
   const picking =
     (change: (content: CommanderDeck) => CommanderDeck, picked = {}) =>
@@ -204,6 +259,7 @@ async function apply(
           edit.printings,
         ),
         `${edit.by < 0 ? "Removed" : "Added"} ${count}${await nameOf(edit.oracleId)}`,
+        edit.reasons && { why: new Map([[edit.oracleId, edit.reasons]]) },
       );
     }
     case "version": {
@@ -244,6 +300,26 @@ async function apply(
         },
         `Swapped ${await nameOf(edit.oracleId)} for ${await nameOf(edit.for)}`,
       );
+    case "package": {
+      const { cuts, adds } = edit;
+      const total = cuts.reduce((sum, { quantity }) => sum + quantity, 0);
+      return save(
+        (content) => {
+          let next = content;
+          for (const { oracleId, quantity } of cuts) {
+            const have = next.cards.find((c) => c.oracleId === oracleId);
+            if ((have?.quantity ?? 0) < quantity)
+              throw new RangeError("A card to replace is not in the deck.");
+            next = withCopies(next, oracleId, (n) => n - quantity);
+          }
+          for (const { oracleId, quantity } of adds)
+            next = withCopies(next, oracleId, (n) => n + quantity);
+          return next;
+        },
+        `Swapped ${total} cards: ${await listOf(cuts)} for ${await listOf(adds)}`,
+        { why: new Map(adds.map((add) => [add.oracleId, add.reasons])) },
+      );
+    }
     case "commanders":
       return save(
         picking(
@@ -253,7 +329,7 @@ async function apply(
         edit.oracleIds.length > 0
           ? `Commander: ${await nameOf(...edit.oracleIds)}`
           : "Removed the commander",
-        edit.replace,
+        { changeCommander: edit.replace },
       );
     case "companion":
       return save(

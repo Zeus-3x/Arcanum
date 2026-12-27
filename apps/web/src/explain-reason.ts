@@ -1,4 +1,10 @@
-import type { BuildReason, GuideStep, WeakReason } from "@arcanum/core";
+import type {
+  BuildReason,
+  GuideStep,
+  Package,
+  PackageAim,
+  WeakReason,
+} from "@arcanum/core";
 import { ROLE_NAMES } from "./role-names.ts";
 
 export const COLOR_NAMES = {
@@ -81,6 +87,95 @@ export function explainReason(reason: BuildReason): string {
     case "best_left":
       return "Nothing in particular was missing. It scored best of the cards left.";
   }
+}
+
+const dollars = (usd: number) => `$${usd.toFixed(2)}`;
+
+/** What a package of changes is for: a short title, and why it is suggested. */
+export function explainPackage(aim: PackageAim): {
+  title: string;
+  why: string;
+} {
+  switch (aim.kind) {
+    case "goal": {
+      const name = goalName(aim.goal);
+      return {
+        title: `More: ${name.toLowerCase()}`,
+        why: `You have ${aim.from}, and about ${aim.aim} is a good number. This takes you to ${aim.to}.`,
+      };
+    }
+    case "more_lands":
+      return {
+        title: "More lands",
+        why: `${aim.from} is few for what your cards cost. This takes you to ${aim.to}.`,
+      };
+    case "fewer_lands":
+      return {
+        title: "Fewer lands",
+        why: `${aim.from} is more than your cards need. This takes you to ${aim.to} and adds cards that do something.`,
+      };
+    case "curve":
+      return {
+        title: "Cheaper cards to cast",
+        why: `Your cards cost ${aim.from.toFixed(1)} mana on average, so early turns can pass with nothing to do. This takes you to ${aim.to.toFixed(1)}.`,
+      };
+    case "budget":
+      return {
+        title: "Cheaper cards to buy",
+        why:
+          aim.to <= aim.budget
+            ? `The deck costs ${dollars(aim.from)}, over your budget of ${dollars(aim.budget)}. This takes it to ${dollars(aim.to)}.`
+            : `The deck costs ${dollars(aim.from)}, over your budget of ${dollars(aim.budget)}. This takes it to ${dollars(aim.to)}, and more steps can follow.`,
+      };
+  }
+}
+
+export interface Comparison {
+  name: string;
+  from: string;
+  to: string;
+  /** About what to aim for, if there is such a number. */
+  aim?: string;
+}
+
+/** The numbers a package changes, from most to least about its cards. */
+export function comparePackage({
+  before,
+  after,
+  goals,
+}: Pick<Package, "before" | "after" | "goals">): Comparison[] {
+  const percent = (chance: number) => `${Math.round(chance * 100)}%`;
+  const color = (from: number, name: keyof typeof COLOR_NAMES | "C") => ({
+    name:
+      name === "C" ? "Lands for colorless" : `Lands for ${COLOR_NAMES[name]}`,
+    from: String(from),
+    to: String(after.colors.find((c) => c.color === name)?.lands ?? from),
+  });
+  return [
+    ...goals.map(({ goal, from, to, aim }) => ({
+      name: goalName(goal),
+      from: String(from),
+      to: String(to),
+      aim: String(aim),
+    })),
+    { name: "Lands", from: String(before.lands), to: String(after.lands) },
+    ...before.colors.map(({ color: name, lands }) => color(lands, name)),
+    {
+      name: "A land on each of turns 1 to 4",
+      from: percent(before.fourLands),
+      to: percent(after.fourLands),
+    },
+    {
+      name: "Average mana cost",
+      from: before.averageManaValue.toFixed(2),
+      to: after.averageManaValue.toFixed(2),
+    },
+    {
+      name: "Cards still to buy",
+      from: dollars(before.toBuy),
+      to: dollars(after.toBuy),
+    },
+  ].filter(({ from, to }) => from !== to);
 }
 
 /** One reason a card is among the weakest, as a sentence. */

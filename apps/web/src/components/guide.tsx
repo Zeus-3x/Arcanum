@@ -1,4 +1,4 @@
-import type { ThemeId } from "@arcanum/core";
+import type { BuildReason, ThemeId } from "@arcanum/core";
 import { useEffect, useRef, useState } from "react";
 import type { CardView } from "../card-view.ts";
 import { explainOption, stepName } from "../explain-reason.ts";
@@ -29,17 +29,24 @@ export function Guide({
   theme: ThemeId | undefined;
   onTheme: (theme: ThemeId | null) => void;
   onShow: (card: CardView, usd?: number) => void;
-  onAdd: (oracleId: string) => void;
+  /** `reasons` say why it was offered, to keep with the card. */
+  onAdd: (oracleId: string, reasons: BuildReason[]) => void;
   onReject: (oracleId: string) => void;
   onFinish: () => void;
 }) {
   const peek = usePeek();
   /** Where the player is. `step` is one they opened by hand. */
-  const [place, setPlace] = useState<{ step?: string; skip: string[] }>({
+  const [place, setPlace] = useState<{
+    step?: string;
+    skip: string[];
+    /** Offer more cards than usual for `step`. */
+    more?: boolean;
+  }>({
     skip: [],
   });
   const query = new URLSearchParams([
     ...(place.step ? [["step", place.step]] : []),
+    ...(place.more ? [["more", "true"]] : []),
     ...place.skip.map((step) => ["skip", step]),
   ]).toString();
   const asked = `${revision} ${query}`;
@@ -142,7 +149,7 @@ export function Guide({
             {guide.steps.map(({ step, have, want }) => (
               <li key={step}>
                 <button
-                  {...act(() => setPlace({ ...place, step }))}
+                  {...act(() => setPlace({ skip: place.skip, step }))}
                   aria-current={step === guide.current ? "step" : undefined}
                 >
                   {have >= want && "✓ "}
@@ -213,7 +220,7 @@ export function Guide({
                         Not this
                       </button>
                       <button
-                        {...act(() => onAdd(card.oracleId))}
+                        {...act(() => onAdd(card.oracleId, reasons))}
                         {...bringIn}
                         className="primary"
                         aria-label={`Pick ${card.name}`}
@@ -237,6 +244,19 @@ export function Guide({
                   Skip this step
                 </button>
               )
+            )}{" "}
+            {current && guide.more && !place.more && (
+              <button
+                {...act(() =>
+                  setPlace({
+                    skip: place.skip,
+                    step: current.step,
+                    more: true,
+                  }),
+                )}
+              >
+                More choices
+              </button>
             )}{" "}
             <button {...act(onFinish)}>Finish the deck for me</button>
           </p>

@@ -7,7 +7,7 @@ import {
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import type { DeckView } from "./deck-view.ts";
 import { type DeckEdit, editDeck } from "./edit-deck.ts";
-import { findGuide, findSwaps, findWeak } from "./find-swaps.ts";
+import { findGuide, findPackages, findSwaps, findWeak } from "./find-swaps.ts";
 
 const database = await createTestDatabase();
 const { db } = database;
@@ -121,6 +121,20 @@ it("guides a build, and stops offering a card once it is excluded", async () => 
     current: "ramp",
     options: [{ card: { name: "Relic" }, usd: null, owned: false }],
   });
+  // Taking it keeps the reasons.
+  const reasons = [{ kind: "need" as const, goal: "ramp", had: 0, aim: 10 }];
+  await ok({ type: "change", oracleId: RELIC, by: 1, reasons });
+  expect(deck.reasons[RELIC]).toEqual(reasons);
+  await ok({ type: "undo" });
+  expect(
+    await send({
+      type: "change",
+      oracleId: RELIC,
+      by: 1,
+      reasons: [{ kind: "made_up" }],
+    }),
+  ).toMatchObject({ ok: false });
+
   await ok({ type: "exclude", oracleId: RELIC });
   const after = await findGuide(db, ownerId, deck.id, place);
   expect(JSON.stringify(after)).toContain("open_slots");
@@ -213,4 +227,55 @@ it("refuses bad input and other people's decks", async () => {
     ok: false,
     messages: ["This deck no longer exists."],
   });
+});
+
+it("makes several swaps in one step, or none of them", async () => {
+  const RELIC = cardId("Relic");
+  const MOUNTAIN = cardId("Mountain");
+  await ok({ type: "change", oracleId: RING, by: 1 });
+  await ok({ type: "change", oracleId: MOUNTAIN, by: 3 });
+  const swaps = {
+    type: "package" as const,
+    cuts: [
+      { oracleId: RING, quantity: 1 },
+      { oracleId: MOUNTAIN, quantity: 1 },
+    ],
+    adds: [
+      {
+        oracleId: RELIC,
+        quantity: 1,
+        reasons: [{ kind: "best_left" as const }],
+      },
+      { oracleId: cardId("Queen"), quantity: 1, reasons: [] },
+    ],
+  };
+  await ok(swaps);
+  expect(
+    new Map(deck.content.cards.map((c) => [c.oracleId, c.quantity])),
+  ).toEqual(
+    new Map([
+      [MOUNTAIN, 2],
+      [RELIC, 1],
+      [cardId("Queen"), 1],
+    ]),
+  );
+  expect(deck.reasons[RELIC]).toEqual([{ kind: "best_left" }]);
+  expect(deck.history[0]?.summary).toBe(
+    "Swapped 2 cards: Ring, Mountain for Relic, Queen",
+  );
+  const { version } = deck;
+  // Ring is gone, so nothing may change.
+  expect(await send(swaps)).toMatchObject({ ok: false });
+  await ok({ type: "undo" });
+  expect(deck.content.cards).toHaveLength(2);
+  expect(deck.version).not.toBe(version);
+});
+
+it("finds nothing big to change in a deck that is not full", async () => {
+  await db
+    .insert(cardTags)
+    .values({ oracleId: RING, tags: ["ramp"] })
+    .onConflictDoNothing();
+  expect(await findPackages(db, ownerId, deck.id)).toEqual({ packages: [] });
+  await db.delete(cardTags);
 });

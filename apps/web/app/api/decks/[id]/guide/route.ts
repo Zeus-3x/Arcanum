@@ -6,6 +6,7 @@ const stepName = z.string().min(1).max(100);
 const query = z.object({
   step: stepName.optional(),
   skip: z.array(stepName).max(50),
+  more: z.enum(["true"]).optional(),
 });
 
 export async function GET(
@@ -16,13 +17,17 @@ export async function GET(
   const wanted = query.safeParse({
     step: searchParams.get("step") ?? undefined,
     skip: searchParams.getAll("skip"),
+    more: searchParams.get("more") ?? undefined,
   });
   if (!wanted.success)
     return Response.json(
-      { error: "Use step=<step> and skip=<step>" },
+      { error: "Use step=<step>, skip=<step> and more=true" },
       { status: 400 },
     );
   return deckJson(params, (db, ownerId, deckId) =>
-    findGuide(db, ownerId, deckId, wanted.data),
+    findGuide(db, ownerId, deckId, {
+      ...wanted.data,
+      more: wanted.data.more !== undefined,
+    }),
   );
 }

@@ -591,6 +591,30 @@ test("find the weakest card and swap it", async ({ page }) => {
   await expect(weak).toContainText("No card stands out");
 });
 
+test("accept several changes at once, and take them back", async ({ page }) => {
+  await create(
+    page,
+    "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n1 Relic 01\n1 Relic 02\n96 Mountain",
+  );
+  await look(page, "Improve");
+  await button(page, "Plan improvements").click();
+  const region = page.getByRole("region", { name: "Bigger improvements" });
+  const one = region.locator(".package").first();
+  await expect(one.getByRole("table")).toContainText("What changes");
+  const accept = one.getByRole("button", { name: /^Make these \d changes/ });
+  await accept.click();
+  await expect(status(page)).toContainText("Saved");
+  await look(page, "More");
+  await page.locator("summary", { hasText: "History" }).click();
+  await expect(
+    page.getByText(/Swapped \d cards: Mountain for /).first(),
+  ).toBeVisible();
+  const ring = page.locator(".deck .open", { hasText: "Ring" });
+  await expect(ring).toBeAttached();
+  await button(page, "Undo").click();
+  await expect(ring).toHaveCount(0);
+});
+
 test("pointing at a card shows its picture and text", async ({
   page,
   isMobile,

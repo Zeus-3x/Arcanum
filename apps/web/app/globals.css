@@ -1078,6 +1078,75 @@ progress::-moz-progress-bar {
   margin-top: 0.4rem;
 }
 
+/* Several changes at once */
+.package {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.package h3 {
+  display: inline;
+}
+.package summary small {
+  display: block;
+}
+.package h4 {
+  margin: 0;
+}
+.sides {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+.sides ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sides li {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.sides .type {
+  margin: 0 0 0.4rem;
+}
+.package table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.package caption {
+  padding-bottom: 0.3rem;
+  font-weight: 700;
+  text-align: left;
+}
+.package :is(th, td) {
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.package thead th {
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.package tbody th {
+  font-weight: 400;
+}
+.package td:nth-child(3) {
+  font-weight: 700;
+}
+.package > .primary {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
 /* Stats */
 .meter {
   position: relative;

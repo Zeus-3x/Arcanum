@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import {
+  comparePackage,
   explainOption,
+  explainPackage,
   explainReason,
   explainWeakness,
   stepName,
@@ -69,4 +71,39 @@ it("names the steps of a guided build, and why a card is offered", () => {
   expect(explainOption([{ kind: "best_left" }], "ramp")).toBe(
     "A good card, though no step needs it.",
   );
+});
+
+it("compares only the numbers that a package changes", () => {
+  const before = {
+    lands: 34,
+    averageManaValue: 3.5,
+    fourLands: 0.67,
+    colors: [
+      { color: "R" as const, lands: 20 },
+      { color: "G" as const, lands: 18 },
+    ],
+    toBuy: 100,
+  };
+  const after = {
+    ...before,
+    lands: 36,
+    fourLands: 0.724,
+    colors: [
+      { color: "R" as const, lands: 22 },
+      { color: "G" as const, lands: 18 },
+    ],
+  };
+  const goals = [{ goal: "card_draw", from: 5, to: 4, aim: 12 }];
+  expect(comparePackage({ before, after, goals })).toEqual([
+    { name: "Card draw", from: "5", to: "4", aim: "12" },
+    { name: "Lands", from: "34", to: "36" },
+    { name: "Lands for red", from: "20", to: "22" },
+    { name: "A land on each of turns 1 to 4", from: "67%", to: "72%" },
+  ]);
+});
+
+it("says when one package is not enough to reach the budget", () => {
+  const aim = { kind: "budget" as const, from: 200, budget: 50 };
+  expect(explainPackage({ ...aim, to: 40 }).why).not.toContain("more steps");
+  expect(explainPackage({ ...aim, to: 90 }).why).toContain("more steps");
 });

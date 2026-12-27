@@ -4,9 +4,11 @@ import {
   type GuideOption,
   type GuideStep,
   guideBuild,
+  type Package,
   type RulesCard,
   type Swap,
   type SwapResult,
+  suggestPackages,
   suggestSwaps,
   type WeakCard,
 } from "@arcanum/core";
@@ -82,22 +84,77 @@ export async function findWeak(
   };
 }
 
+/** For a player who asks for a wider choice. */
+const MANY_OPTIONS = 20;
+
 export type GuideOptionView = Omit<GuideOption, "card"> & { card: CardView };
 export type GuideView =
-  | { steps: GuideStep[]; current: string | null; options: GuideOptionView[] }
+  | {
+      steps: GuideStep[];
+      current: string | null;
+      options: GuideOptionView[];
+      more: boolean;
+    }
   | { message: string };
+
+export type PackageView = Omit<Package, "cuts" | "adds"> & {
+  /** Oracle IDs. The browser already has these cards. */
+  cuts: (Omit<Package["cuts"][number], "card"> & { oracleId: string })[];
+  adds: (Omit<Package["adds"][number], "card"> & { card: CardView })[];
+};
+export type PackagesView = { packages: PackageView[] } | { message: string };
+
+/** Several changes at once for each thing a full deck lacks. */
+export async function findPackages(
+  db: Database,
+  ownerId: string,
+  deckId: string,
+): Promise<PackagesView> {
+  const input = await openDeck(db, ownerId, deckId);
+  if ("message" in input) return input;
+  const packages = suggestPackages(input);
+  const views = await viewCards(
+    db,
+    packages.flatMap(({ adds }) => adds.map(({ card }) => card)),
+  );
+  return {
+    packages: packages.flatMap(({ cuts, adds, ...rest }) => {
+      const shown = adds.flatMap(({ card: { oracleId }, ...add }) => {
+        const card = views.get(oracleId);
+        return card ? [{ ...add, card }] : [];
+      });
+      // Without one of its cards, the deck would end up too small.
+      return shown.length < adds.length
+        ? []
+        : [
+            {
+              ...rest,
+              adds: shown,
+              cuts: cuts.map(({ card: { oracleId }, ...cut }) => ({
+                ...cut,
+                oracleId,
+              })),
+            },
+          ];
+    }),
+  };
+}
 
 /** What the deck needs next, with a few cards to choose from. */
 export async function findGuide(
   db: Database,
   ownerId: string,
   deckId: string,
-  wanted: { step?: string | undefined; skip: string[] },
+  wanted: { step?: string | undefined; skip: string[]; more?: boolean },
 ): Promise<GuideView> {
   const input = await openDeck(db, ownerId, deckId);
   if ("message" in input) return input;
-  const { step, skip } = wanted;
-  const guide = guideBuild(input, { ...(step && { step }), skip });
+  const { step, skip, more } = wanted;
+  const guide = guideBuild(input, {
+    ...(step && { step }),
+    ...(more && { most: MANY_OPTIONS }),
+    skip,
+  });
   if (!guide.ok) return { message: guide.conflicts.map(explain).join(" ") };
   const { steps, current } = guide;
   const views = await viewCards(
@@ -107,6 +164,7 @@ export async function findGuide(
   return {
     steps,
     current,
+    more: guide.more,
     options: guide.options.flatMap(({ card: { oracleId }, ...option }) => {
       const card = views.get(oracleId);
       return card ? [{ ...option, card }] : [];

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { CardView } from "../card-view.ts";
 import { explainWeakness } from "../explain-reason.ts";
 import type { WeakCardsView } from "../find-swaps.ts";
@@ -6,6 +6,7 @@ import { CardImage } from "./card-image.tsx";
 import { usePeek } from "./card-peek.tsx";
 import { rulesOf } from "./card-text.tsx";
 import { RulesText } from "./mana.tsx";
+import { useAdvice } from "./use-advice.ts";
 
 /** The cards to replace first. Once opened, it looks again after every change to the deck. */
 export function WeakCards({
@@ -25,41 +26,15 @@ export function WeakCards({
 }) {
   const peek = usePeek();
   const [open, setOpen] = useState(false);
-  const [found, setFound] = useState<WeakCardsView & { revision: number }>();
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    (async () => {
-      try {
-        const response = await fetch(`/api/decks/${deckId}/weak-cards`, {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw new Error(`Status ${response.status}`);
-        setFound({ ...(await response.json()), revision });
-      } catch {
-        if (!controller.signal.aborted)
-          setFound({
-            message: "Could not check the cards. Close this and try again.",
-            revision,
-          });
-      }
-    })();
-    return () => controller.abort();
-  }, [open, deckId, revision]);
-
-  // Old advice must not be used on a changed deck.
-  const current = found?.revision === revision ? found : undefined;
+  const current = useAdvice<WeakCardsView>(
+    `/api/decks/${deckId}/weak-cards`,
+    revision,
+    open,
+  );
   return (
     <section className="problems" aria-label="Replace first">
       <h2>Replace first</h2>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => {
-          setOpen(!open);
-          setFound(undefined);
-        }}
-      >
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? "Hide the weakest cards" : "Find the weakest cards"}
       </button>
       <div role="status">

@@ -22,6 +22,7 @@ import { DeckTable } from "./deck-table.tsx";
 import { Guide } from "./guide.tsx";
 import { Mana } from "./mana.tsx";
 import { ManaReport } from "./mana-report.tsx";
+import { Packages } from "./packages.tsx";
 import { ProblemList } from "./problem-list.tsx";
 import { RoleReport } from "./role-report.tsx";
 import { Swaps } from "./swaps.tsx";
@@ -300,15 +301,10 @@ export function Editor({ initial }: { initial: DeckView }) {
   const accent = accentOf(identity);
   const full = deck.problems !== null;
   const leaders = content.commanders.flatMap((id) => deck.cards[id] ?? []);
-  const cost = [...content.commanders, ...content.cards.map((c) => c.oracleId)]
-    .filter(
-      (id) =>
-        !/^Basic .*\bLand\b/.test(deck.cards[id]?.typeLine ?? "Basic Land"),
-    )
-    .reduce(
-      (sum, id) => sum + (deck.usd[id] ?? 0) * (quantities.get(id) ?? 1),
-      0,
-    );
+  const cost = toBuy.reduce(
+    (sum, { usd, quantity }) => sum + (usd ?? 0) * quantity,
+    0,
+  );
   const onTheme = (theme: typeof content.theme | null) =>
     edit({ type: "theme", theme: theme ?? null });
   const inDeck = shown && quantities.get(shown.card.oracleId);
@@ -618,6 +614,16 @@ export function Editor({ initial }: { initial: DeckView }) {
                 ) : deck.problems ? (
                   <>
                     <ProblemList problems={deck.problems} nameOf={nameOf} />
+                    {deck.roles && (
+                      <Packages
+                        deckId={deck.id}
+                        revision={deck.revision}
+                        saving={saving > 0}
+                        cards={deck.cards}
+                        onShow={show}
+                        onEdit={edit}
+                      />
+                    )}
                     <WeakCards
                       deckId={deck.id}
                       revision={deck.revision}
@@ -637,8 +643,8 @@ export function Editor({ initial }: { initial: DeckView }) {
                     theme={content.theme}
                     onTheme={onTheme}
                     onShow={show}
-                    onAdd={(oracleId) =>
-                      edit({ type: "change", oracleId, by: 1 })
+                    onAdd={(oracleId, reasons) =>
+                      edit({ type: "change", oracleId, by: 1, reasons })
                     }
                     onReject={(oracleId) => edit({ type: "exclude", oracleId })}
                     onFinish={() => edit({ type: "build" })}
