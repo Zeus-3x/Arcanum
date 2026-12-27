@@ -1,5 +1,5 @@
 import { parseDecklist } from "../decklist.ts";
-import { type CsvRow, parseCsv, unescapeCell } from "./csv.ts";
+import { CsvError, type CsvRow, parseCsv, unescapeCell } from "./csv.ts";
 
 export type Finish = "normal" | "foil" | "etched";
 
@@ -40,6 +40,19 @@ export interface CollectionFile {
   problems: RowProblem[];
   /** Rows from lists and decks instead of binders. They may be wishes, or repeat cards from binders. */
   notInBinders: CollectionRow[];
+  /** How the columns were read. Null for a plain list. */
+  columns: CollectionColumns | null;
+  /** Nothing was read, because no column says which card a row is. The player has to choose. */
+  needsColumns: boolean;
+  /** The first two rows as written, to help choose columns. */
+  firstRows: string[][];
+}
+
+export interface CollectionColumns {
+  /** Whether the first row holds column names instead of a card. */
+  hasHeader: boolean;
+  /** The position of each column, from 0. */
+  at: Partial<Record<CollectionColumn, number>>;
 }
 
 /** Column names by meaning, ignoring case and punctuation. The first match wins. */
@@ -61,7 +74,9 @@ const COLUMNS = {
   signed: ["signed"],
   proxy: ["proxy"],
 } as const;
-type Column = keyof typeof COLUMNS;
+export type CollectionColumn = keyof typeof COLUMNS;
+type Column = CollectionColumn;
+export const COLLECTION_COLUMNS = Object.keys(COLUMNS) as [Column, ...Column[]];
 
 const FINISHES: Record<string, Finish> = {
   "": "normal",
@@ -78,20 +93,47 @@ const FINISHES: Record<string, Finish> = {
 const YES = new Set(["true", "yes", "1"]);
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Reads a ManaBox export, a similar CSV, or a plain list such as "2 Sol Ring (CMM) 396". */
-export function readCollection(text: string): CollectionFile {
+/**
+ * Reads a ManaBox export, a similar CSV, or a plain list such as "2 Sol Ring (CMM) 396". Columns are
+ * found by name unless the player chose them.
+ */
+export function readCollection(
+  text: string,
+  chosen?: CollectionColumns,
+): CollectionFile {
+  if (chosen) return readCsv(parseCsv(text), chosen);
   const firstLine = text.trimStart().split(/[\r\n]/, 1)[0] ?? "";
   const [header] = parseCsv(
     firstLine.split('"').length % 2 === 1 ? firstLine : "",
   );
-  const columns = findColumns(header?.cells ?? []);
-  if (
-    columns.name !== undefined ||
-    columns.scryfallId !== undefined ||
-    (columns.set !== undefined && columns.collectorNumber !== undefined)
-  )
-    return readCsv(text, columns);
-  return readText(text);
+  const at = findColumns(header?.cells ?? []);
+  if (identifiesCards(at))
+    return readCsv(parseCsv(text), { hasHeader: true, at });
+  const list = readText(text);
+  const table = list.problems.length > list.rows.length && readTable(text);
+  return table
+    ? readCsv(table, {
+        hasHeader: true,
+        at: findColumns(table[0]?.cells ?? []),
+      })
+    : list;
+}
+
+const identifiesCards = (at: CollectionColumns["at"]) =>
+  at.name !== undefined ||
+  at.scryfallId !== undefined ||
+  (at.set !== undefined && at.collectorNumber !== undefined);
+
+/** The rows of a CSV whose columns we do not know, or nothing if this does not look like one. */
+function readTable(text: string): CsvRow[] | undefined {
+  try {
+    const rows = parseCsv(text);
+    const [first, second] = rows.map((row) => row.cells.length);
+    return first && first > 1 && first === second ? rows : undefined;
+  } catch (error) {
+    if (error instanceof CsvError) return undefined;
+    throw error;
+  }
 }
 
 function findColumns(header: string[]): Partial<Record<Column, number>> {
@@ -111,27 +153,29 @@ function findColumns(header: string[]): Partial<Record<Column, number>> {
   return found;
 }
 
-function readCsv(
-  text: string,
-  columns: Partial<Record<Column, number>>,
-): CollectionFile {
-  const [header, ...body] = parseCsv(text);
+function readCsv(table: CsvRow[], columns: CollectionColumns): CollectionFile {
+  const { hasHeader, at: positions } = columns;
+  const first = table[0]?.cells ?? [];
   const file: CollectionFile = {
     kind: "csv",
-    header: header?.cells ?? [],
+    header: hasHeader ? first : first.map((_, index) => `Column ${index + 1}`),
     rows: [],
     problems: [],
     notInBinders: [],
+    columns,
+    needsColumns: !identifiesCards(positions),
+    firstRows: table.slice(0, 2).map((row) => row.cells),
   };
-  for (const row of body) {
+  if (file.needsColumns) return file;
+  for (const row of hasHeader ? table.slice(1) : table) {
     const get = (column: Column) => {
-      const at = columns[column];
+      const at = positions[column];
       return at === undefined ? "" : unescapeCell((row.cells[at] ?? "").trim());
     };
     const result = readRow(
       row,
       get,
-      columns.quantity !== undefined,
+      positions.quantity !== undefined,
       file.header.length,
     );
     if (typeof result === "string")
@@ -202,6 +246,9 @@ function readText(text: string): CollectionFile {
       reason: "Cannot read this line",
     })),
     notInBinders: [],
+    columns: null,
+    needsColumns: false,
+    firstRows: [],
   };
   for (const {
     line,

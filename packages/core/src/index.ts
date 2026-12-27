@@ -1,5 +1,8 @@
 export { CsvError, writeCsv } from "./collection/csv.ts";
 export {
+  COLLECTION_COLUMNS,
+  type CollectionColumn,
+  type CollectionColumns,
   type CollectionFile,
   type CollectionRow,
   type Finish,

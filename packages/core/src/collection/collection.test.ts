@@ -140,4 +140,52 @@ describe("collection files", () => {
       problems: [{ line: 3 }],
     });
   });
+  it("asks for columns it does not know, then reads the ones chosen", () => {
+    const text = "Kort,Antal,Folie\nBoss,2,foil\nRing,1,";
+    expect(readCollection(text)).toMatchObject({
+      kind: "csv",
+      needsColumns: true,
+      rows: [],
+      problems: [],
+      firstRows: [
+        ["Kort", "Antal", "Folie"],
+        ["Boss", "2", "foil"],
+      ],
+    });
+    const at = { name: 0, quantity: 1, finish: 2 };
+    expect(readCollection(text, { hasHeader: true, at })).toMatchObject({
+      needsColumns: false,
+      rows: [
+        { line: 2, name: "Boss", quantity: 2, finish: "foil" },
+        { line: 3, name: "Ring", quantity: 1, finish: "normal" },
+      ],
+    });
+  });
+  it("reads the first row as a card when there are no column names", () => {
+    const text = "Boss;2\nRing;1";
+    expect(readCollection(text).needsColumns).toBe(true);
+    const file = readCollection(text, {
+      hasHeader: false,
+      at: { name: 0, quantity: 1 },
+    });
+    expect(file.header).toEqual(["Column 1", "Column 2"]);
+    expect(file.rows.map((row) => row.name)).toEqual(["Boss", "Ring"]);
+  });
+  it("lets chosen columns replace the ones it found", () => {
+    const text = "Name,English name\nAnneau,Ring";
+    expect(readCollection(text).columns).toEqual({
+      hasHeader: true,
+      at: { name: 0 },
+    });
+    expect(
+      readCollection(text, { hasHeader: true, at: { name: 1 } }).rows,
+    ).toMatchObject([{ name: "Ring" }]);
+  });
+  it.each([
+    "1 Boss, the Big\n1 Ring, the Small\nnonsense, here",
+    "My list, updated\n1 Boss, the Big\n1 Ring",
+    '"Unclosed, quote\n1 Ring',
+  ])("still reads a plain list with commas: %j", (text) => {
+    expect(readCollection(text).kind).toBe("text");
+  });
 });

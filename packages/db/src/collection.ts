@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import {
+  type CollectionColumns,
+  type CollectionFile,
   type CollectionRow,
   normalizeCardName,
   type RowProblem,
@@ -31,7 +33,8 @@ type NewItem = Omit<
   "ownerId" | "importId"
 >;
 
-export interface CollectionPreview {
+export interface CollectionPreview
+  extends Pick<CollectionFile, "columns" | "needsColumns" | "firstRows"> {
   header: string[];
   /** Copies that will be imported. */
   copies: number;
@@ -52,6 +55,8 @@ export interface CollectionInput {
   text: string;
   /** Also import rows that are in lists and decks. */
   includeLists: boolean;
+  /** The columns the player chose. Without them, we find them by name. */
+  columns?: CollectionColumns | undefined;
 }
 
 /** The preview no longer matches, because the card data changed in between. Nothing was saved. */
@@ -118,7 +123,7 @@ async function prepare(
   ownerId: string,
   input: CollectionInput,
 ): Promise<{ preview: CollectionPreview; items: NewItem[] }> {
-  const file = readCollection(input.text);
+  const file = readCollection(input.text, input.columns);
   const rows = input.includeLists
     ? [...file.rows, ...file.notInBinders]
     : file.rows;
@@ -156,6 +161,9 @@ async function prepare(
     items,
     preview: {
       header: file.header,
+      columns: file.columns,
+      needsColumns: file.needsColumns,
+      firstRows: file.firstRows,
       copies: total(items),
       differentCards: new Set(items.map((item) => item.oracleId)).size,
       problems: [...file.problems, ...problems].sort(byLine),

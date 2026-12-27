@@ -201,3 +201,26 @@ it("keeps collections private, and searches only owned cards", async () => {
     imports: [],
   });
 });
+
+it("imports a file with the columns the player chose", async () => {
+  const input = {
+    fileName: "kort.csv",
+    text: "Kort,Antal\nRing,2\nBoots,1",
+    includeLists: false,
+  };
+  const owner = await newUser();
+  expect(await previewCollection(db, owner, input)).toMatchObject({
+    needsColumns: true,
+    copies: 0,
+  });
+  const columns = { hasHeader: true, at: { name: 0, quantity: 1 } };
+  await importCollection(db, owner, {
+    ...input,
+    columns,
+    replace: true,
+    expectedCopies: 3,
+  });
+  expect(await ownedCounts(db, owner, [cardId("Ring")])).toEqual(
+    new Map([[cardId("Ring"), 2]]),
+  );
+});
