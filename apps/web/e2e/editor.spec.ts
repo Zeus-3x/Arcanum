@@ -309,7 +309,7 @@ test("cards can be bought on TCGplayer", async ({ page }) => {
   expect(new URL(list ?? "").searchParams.get("c")).toBe("1-33||1-11");
   await open(page, "Ring");
   const one = page.getByRole("link", {
-    name: "Buy Ring on TCGplayer (new tab)",
+    name: "Buy on TCGplayer: Ring (new tab)",
   });
   await expect(one).toHaveAttribute(
     "href",
@@ -531,7 +531,7 @@ test("build step by step: pick, turn down, skip, undo and finish", async ({
   await expect(step).toHaveText(before);
   await expect(button(page, `Pick ${picked}`)).toBeVisible();
 
-  await button(page, `Do not offer ${picked} again`).click();
+  await button(page, `Not this: ${picked}`).click();
   await expect(button(page, `Pick ${picked}`)).toHaveCount(0);
 
   const skipped = (await step.innerText()).split(":")[0] ?? "";
@@ -629,7 +629,7 @@ test("start a deck by picking its commander", async ({ page }) => {
     .getByRole("button", { name: "Goblin Boss", exact: true })
     .click();
   await details(page)
-    .getByRole("button", { name: "Start a deck with Goblin Boss" })
+    .getByRole("button", { name: "Start deck with Goblin Boss" })
     .click();
   await expect(status(page)).toContainText("1 / 100");
   await expect(
@@ -639,4 +639,29 @@ test("start a deck by picking its commander", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: /Goblin Boss.*1 of 100 cards/ }).first(),
   ).toBeVisible();
+});
+
+test("the keyboard never gets lost around the card details", async ({ page }, {
+  project,
+}) => {
+  await create(page, LIST);
+  const ring = deck(page).getByRole("button", { name: "Ring", exact: true });
+  await ring.focus();
+  await page.keyboard.press("Enter");
+  await expect(details(page)).toBeFocused();
+  // On a phone the details cover the deck, so the deck must be out of reach.
+  if (project.name === "phone")
+    await expect(deck(page)).toHaveAttribute("inert");
+  else await expect(deck(page)).not.toHaveAttribute("inert");
+  await page.keyboard.press("Escape");
+  await expect(ring).toBeFocused();
+
+  // The button that opened the card goes away with it.
+  await page.keyboard.press("Enter");
+  await button(page, "Remove one Ring").press("Enter");
+  await expect(ring).toHaveCount(0);
+  await details(page).press("Escape");
+  await expect(
+    page.getByRole("navigation", { name: "Deck tools" }).locator(":focus"),
+  ).toHaveCount(1);
 });

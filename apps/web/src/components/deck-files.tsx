@@ -117,7 +117,7 @@ export function Manage({
         <button type="submit">Rename</button>
       </form>
       {deleting ? (
-        <p>
+        <p ref={(warning) => warning?.focus()} tabIndex={-1}>
           This deletes the deck and its history for good.{" "}
           <button
             type="button"

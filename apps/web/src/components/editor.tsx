@@ -15,6 +15,7 @@ import { CardDetails } from "./card-details.tsx";
 import { CardImage } from "./card-image.tsx";
 import { CardPeek } from "./card-peek.tsx";
 import { CardSearch, type FoundCard } from "./card-search.tsx";
+import { closeSheet, useCovered, useKeptFocus } from "./card-sheet.ts";
 import { priceText } from "./card-text.tsx";
 import { Export, History, Manage } from "./deck-files.tsx";
 import { DeckTable } from "./deck-table.tsx";
@@ -144,9 +145,10 @@ export function Editor({ initial }: { initial: DeckView }) {
     setShown({ card, ...(usd !== undefined && { usd }) });
   };
   const close = () => {
-    setShown(undefined);
-    if (opener.current instanceof HTMLElement) opener.current.focus();
+    closeSheet(() => setShown(undefined), opener);
   };
+  useKeptFocus();
+  const covered = useCovered(shown !== undefined);
   const go = (to: Place | "deck") => {
     setShown(undefined);
     setOnDeck(to === "deck");
@@ -355,7 +357,11 @@ export function Editor({ initial }: { initial: DeckView }) {
             Undo
           </button>
         </header>
-        <section className="hero" aria-label="Commander and theme">
+        <section
+          className="hero"
+          aria-label="Commander and theme"
+          inert={covered}
+        >
           {leaders[0]?.images[0]?.art && (
             // biome-ignore lint/performance/noImgElement: Scryfall already serves sized images from its own CDN
             <img className="scene" src={leaders[0].images[0].art} alt="" />
@@ -437,7 +443,7 @@ export function Editor({ initial }: { initial: DeckView }) {
           </section>
         )}
         <main>
-          <section className="deck" aria-label="Deck">
+          <section className="deck" aria-label="Deck" inert={covered}>
             {(content.commanders.length !== 1 || colorChoosers.length > 0) && (
               <>
                 <h2>
@@ -561,6 +567,7 @@ export function Editor({ initial }: { initial: DeckView }) {
                   : `You are missing ${missing} ${missing === 1 ? "card" : "cards"}, not counting basic lands.`}
               </p>
             )}
+            <h2 className="hidden">Cards</h2>
             <DeckTable
               deck={deck}
               nameOf={nameOf}
@@ -592,7 +599,7 @@ export function Editor({ initial }: { initial: DeckView }) {
                 </button>
               ))}
             </nav>
-            <div className="place">
+            <div className="place" inert={covered}>
               {/* Search keeps its filters and results while another place is open. */}
               <div hidden={place !== "add"}>
                 <CardSearch

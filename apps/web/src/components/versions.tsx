@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { VersionChoice } from "../../app/api/cards/[id]/printings/route.ts";
 import type { CardView } from "../card-view.ts";
 import { priceText } from "./card-text.tsx";
@@ -21,6 +22,9 @@ export function Versions({
   const [set, setSet] = useState("");
   const [all, setAll] = useState(false);
   const { oracleId, version } = card;
+  // Some buttons disappear when pressed, so keyboard users continue from here.
+  const summary = useRef<HTMLElement>(null);
+  const items = useRef<HTMLUListElement>(null);
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
@@ -47,7 +51,7 @@ export function Versions({
       className="versions"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>
+      <summary ref={summary}>
         Version: {version.setName} {version.number}
       </summary>
       {versions === "failed" && <p>Could not load the versions.</p>}
@@ -63,11 +67,17 @@ export function Versions({
         </label>
       )}
       {onReset && card.chosen && (
-        <button type="button" onClick={onReset}>
+        <button
+          type="button"
+          onClick={() => {
+            summary.current?.focus();
+            onReset();
+          }}
+        >
           Use the usual version
         </button>
       )}
-      <ul>
+      <ul ref={items}>
         {visible.map((choice) => {
           const { id, setName, number } = choice.version;
           const src = choice.images[0]?.grid;
@@ -106,7 +116,13 @@ export function Versions({
       </ul>
       {list.length > 0 && matching.length === 0 && <p>No version matches.</p>}
       {matching.length > visible.length && (
-        <button type="button" onClick={() => setAll(true)}>
+        <button
+          type="button"
+          onClick={() => {
+            flushSync(() => setAll(true));
+            items.current?.children[FIRST]?.querySelector("button")?.focus();
+          }}
+        >
           Show all {matching.length}
         </button>
       )}

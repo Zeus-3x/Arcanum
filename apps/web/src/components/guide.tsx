@@ -101,6 +101,21 @@ export function Guide({
       action();
     },
   });
+  // On a phone the cards are in a row. Moving to one with the keyboard brings in the whole card.
+  const bringIn = {
+    onFocus: ({ currentTarget }: { currentTarget: HTMLElement }) => {
+      if (!currentTarget.matches(":focus-visible")) return;
+      // The browser scrolls a little by itself first.
+      requestAnimationFrame(() => {
+        const card = currentTarget.closest("li")?.getBoundingClientRect();
+        const row = list.current?.getBoundingClientRect();
+        if (!list.current || !card || !row) return;
+        // Not scrollBy, which moves on to the next card however small the step.
+        list.current.scrollLeft +=
+          card.x + card.width / 2 - row.x - row.width / 2;
+      });
+    },
+  };
   const guide = found && "steps" in found ? found : undefined;
   const current = guide?.steps.find(({ step }) => step === guide.current);
   const next = (skip: string[]) => setPlace({ skip });
@@ -175,6 +190,7 @@ export function Guide({
                       <button
                         type="button"
                         className="open"
+                        {...bringIn}
                         onClick={() => onShow(card, usd ?? undefined)}
                       >
                         {card.name}
@@ -191,12 +207,14 @@ export function Guide({
                     <p className="answer">
                       <button
                         {...act(() => onReject(card.oracleId))}
-                        aria-label={`Do not offer ${card.name} again`}
+                        {...bringIn}
+                        aria-label={`Not this: ${card.name}`}
                       >
                         Not this
                       </button>
                       <button
                         {...act(() => onAdd(card.oracleId))}
+                        {...bringIn}
                         className="primary"
                         aria-label={`Pick ${card.name}`}
                       >

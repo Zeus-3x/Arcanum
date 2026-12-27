@@ -64,7 +64,7 @@ export function CardDetails({
               }
               target="_blank"
               rel="noreferrer"
-              aria-label={`Buy ${card.name} on TCGplayer (new tab)`}
+              aria-label={`Buy on TCGplayer: ${card.name} (new tab)`}
               className="buy"
             >
               Buy on TCGplayer

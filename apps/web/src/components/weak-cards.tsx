@@ -78,58 +78,60 @@ export function WeakCards({
                 ? "No card stands out as weak for this plan and your limits. Lands that do more than make mana are not judged."
                 : "Weakest first, then lands, judged by your theme, commander and limits. You know your deck best, so lock any card you want to keep. Lands that do more than make mana are not judged."}
             </p>
-            <ul className="fixes">
-              {current.weak.map(({ oracleId, reasons, better }) => {
-                const card = cards[oracleId];
-                return (
-                  card && (
-                    <li key={oracleId}>
-                      <div className="pair">
-                        {[card, better.card].map((each) => (
-                          <div key={each.oracleId} {...peek(each)}>
-                            <CardImage card={each} />
-                            <button
-                              type="button"
-                              className="open"
-                              onClick={() =>
-                                each === card
-                                  ? onShow(each)
-                                  : onShow(each, better.usd ?? undefined)
-                              }
-                            >
-                              {each.name}
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                      <p>{reasons.map(explainWeakness).join(" ")}</p>
-                      <p>
-                        <b>Try {better.card.name}</b>{" "}
-                        {better.owned
-                          ? "(you own it)"
-                          : better.usd === null
-                            ? "(price unknown)"
-                            : `(about $${better.usd.toFixed(2)})`}
-                      </p>
-                      <p className="rules short-rules">
-                        <RulesText text={rulesOf(better.card)} />
-                      </p>
-                      <button
-                        type="button"
-                        className="primary"
-                        aria-label={`Swap ${card.name} for ${better.card.name}`}
-                        onClick={() => onSwap(oracleId, better.card)}
-                      >
-                        Swap
-                      </button>
-                    </li>
-                  )
-                );
-              })}
-            </ul>
           </>
         )}
       </div>
+      {current && "weak" in current && (
+        <ul className="fixes">
+          {current.weak.map(({ oracleId, reasons, better }) => {
+            const card = cards[oracleId];
+            return (
+              card && (
+                <li key={oracleId}>
+                  <div className="pair">
+                    {[card, better.card].map((each) => (
+                      <div key={each.oracleId} {...peek(each)}>
+                        <CardImage card={each} />
+                        <button
+                          type="button"
+                          className="open"
+                          onClick={() =>
+                            each === card
+                              ? onShow(each)
+                              : onShow(each, better.usd ?? undefined)
+                          }
+                        >
+                          {each.name}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <p>{reasons.map(explainWeakness).join(" ")}</p>
+                  <p>
+                    <b>Try {better.card.name}</b>{" "}
+                    {better.owned
+                      ? "(you own it)"
+                      : better.usd === null
+                        ? "(price unknown)"
+                        : `(about $${better.usd.toFixed(2)})`}
+                  </p>
+                  <p className="rules short-rules">
+                    <RulesText text={rulesOf(better.card)} />
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    aria-label={`Swap ${card.name} for ${better.card.name}`}
+                    onClick={() => onSwap(oracleId, better.card)}
+                  >
+                    Swap
+                  </button>
+                </li>
+              )
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

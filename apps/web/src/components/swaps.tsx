@@ -23,6 +23,7 @@ export function Swaps({
   useEffect(() => () => request.current?.abort(), []);
 
   const find = async () => {
+    if (found === "loading") return;
     const controller = new AbortController();
     request.current = controller;
     setFound("loading");
@@ -41,7 +42,7 @@ export function Swaps({
 
   return (
     <section className="swaps" aria-label="Replacements">
-      <button type="button" disabled={found === "loading"} onClick={find}>
+      <button type="button" aria-disabled={found === "loading"} onClick={find}>
         {found === "loading" ? "Looking…" : "Find replacements"}
       </button>
       <div role="status">
@@ -49,39 +50,41 @@ export function Swaps({
           <p>{found.message}</p>
         )}
         {found && found !== "loading" && "swaps" in found && (
-          <>
-            {found.swaps.length === 0 && (
-              <p>No other card with a similar job fits your limits.</p>
-            )}
-            <ul className="finds">
-              {found.swaps.map((swap) => (
-                <li key={swap.card.oracleId}>
-                  <span {...peek(swap.card)}>
-                    <CardImage card={swap.card} />
-                  </span>
-                  <div>
-                    <p className="title">
-                      <b>{swap.card.name}</b>
-                      <Mana cost={swap.card.faces[0]?.manaCost ?? ""} />
-                    </p>
-                    <p className="rules">
-                      <RulesText text={rulesOf(swap.card)} />
-                    </p>
-                    <p className="type">{describeSwap(card, swap).join(" ")}</p>
-                    <button
-                      type="button"
-                      aria-label={`Swap ${card.name} for ${swap.card.name}`}
-                      onClick={() => onSwap(swap.card)}
-                    >
-                      Swap
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          <p className="note">
+            {found.swaps.length === 0
+              ? "No other card with a similar job fits your limits."
+              : `${found.swaps.length} ${found.swaps.length === 1 ? "replacement" : "replacements"}`}
+          </p>
         )}
       </div>
+      {found && found !== "loading" && "swaps" in found && (
+        <ul className="finds">
+          {found.swaps.map((swap) => (
+            <li key={swap.card.oracleId}>
+              <span {...peek(swap.card)}>
+                <CardImage card={swap.card} />
+              </span>
+              <div>
+                <p className="title">
+                  <b>{swap.card.name}</b>
+                  <Mana cost={swap.card.faces[0]?.manaCost ?? ""} />
+                </p>
+                <p className="rules">
+                  <RulesText text={rulesOf(swap.card)} />
+                </p>
+                <p className="type">{describeSwap(card, swap).join(" ")}</p>
+                <button
+                  type="button"
+                  aria-label={`Swap ${card.name} for ${swap.card.name}`}
+                  onClick={() => onSwap(swap.card)}
+                >
+                  Swap
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

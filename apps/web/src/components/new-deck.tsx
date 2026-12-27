@@ -49,7 +49,7 @@ export function NewDeck({
                 type="button"
                 className="primary"
                 disabled={pending}
-                aria-label={`Start a deck with ${card.name}`}
+                aria-label={`Start deck with ${card.name}`}
                 onClick={() =>
                   start(async () => {
                     try {

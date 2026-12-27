@@ -1160,6 +1160,9 @@ progress::-moz-progress-bar {
 .versions li small {
   font-weight: 400;
 }
+.versions li [aria-pressed="true"] small {
+  color: inherit;
+}
 .buy {
   display: inline-flex;
   align-items: center;
@@ -1176,13 +1179,23 @@ progress::-moz-progress-bar {
     --places-height: calc(62px + env(safe-area-inset-bottom));
     padding-bottom: var(--places-height);
   }
+  /* The bar at the bottom must not cover what the keyboard reaches. */
+  html:has(.editor) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
   body:has(.editor) footer {
     padding-bottom: calc(5rem + env(safe-area-inset-bottom));
   }
   .editor[data-view="deck"] .place,
   .editor[data-view="place"] .deck,
-  .editor[data-view="place"] .hero {
+  .editor[data-view="place"] .hero > :not(div),
+  .editor[data-view="place"] .hero > div > :not(h1) {
     display: none;
+  }
+  /* Only the page's heading stays, for screen readers. */
+  .editor[data-view="place"] .hero {
+    position: absolute;
+    clip-path: inset(50%);
   }
   .places {
     position: fixed;
