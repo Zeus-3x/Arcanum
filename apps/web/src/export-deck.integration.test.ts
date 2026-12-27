@@ -4,6 +4,7 @@ import {
   DeckConflictError,
   localUser,
   readDeck,
+  setBuildLimits,
   setConstraints,
 } from "@arcanum/db";
 import {
@@ -60,6 +61,11 @@ beforeAll(async () => {
       { oracleId: id("Bolt"), kind: "exclude" },
     ],
   );
+  deck = await setBuildLimits(
+    db,
+    { ownerId, deckId: deck.id, expectedRevision: deck.revision },
+    { budgetUsd: 49.5, bracket: 3 },
+  );
 });
 const sorted = (content: Deck["content"]) => ({
   ...content,
@@ -101,21 +107,27 @@ it("restores a backup with everything but history", async () => {
     backup.name,
     backup.content,
     backup.constraints,
+    backup.limits,
   );
   expect(restored).toMatchObject({
     name: deck.name,
     content: deck.content,
     constraints: deck.constraints,
+    limits: { budgetUsd: 49.5, bracket: 3 },
     version: 1,
   });
   expect(backup.names.get(cardId("Bolt"))).toBe("Bolt");
 });
 
-it("opens backups with no theme or one we do not know", () => {
-  const { theme, ...older } = JSON.parse(exportDeck(deck, "backup").body);
+it("opens older backups, and themes we do not know", () => {
+  const { theme, limits, ...older } = JSON.parse(
+    exportDeck(deck, "backup").body,
+  );
   expect(theme).toBe("tokens");
+  expect(limits).toEqual({ budgetUsd: 49.5, bracket: 3 });
   for (const file of [older, { ...older, theme: "from-the-future" }])
     expect(readBackup(JSON.stringify(file))).toMatchObject({
+      limits: {},
       content: { theme: undefined, commanders: deck.content.commanders },
     });
 });

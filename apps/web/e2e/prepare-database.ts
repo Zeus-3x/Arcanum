@@ -10,6 +10,7 @@ await addTestCatalog(db, [
     name: "Goblin Boss",
     typeLine: "Legendary Creature — Goblin",
     colors: ["R"],
+    usd: "2.00",
   },
   {
     name: "Pixie Queen",
@@ -27,7 +28,7 @@ await addTestCatalog(db, [
     keywords: ["Companion"],
     oracleText: "Companion — Your deck is nice. (Reminder.)",
   },
-  { name: "Ring", oracleText: "Add two mana." },
+  { name: "Ring", oracleText: "Add two mana.", usd: "12.50" },
   ...Array.from({ length: 70 }, (_, n) => ({
     name: `Relic ${String(n).padStart(2, "0")}`,
   })),

@@ -19,6 +19,7 @@ import {
   restoreVersion,
   StaleDeckError,
   saveDeck,
+  setBuildLimits,
   setConstraints,
   undo,
 } from "@arcanum/db";
@@ -34,6 +35,17 @@ export const deckName = z
   .trim()
   .min(1, "Give the deck a name")
   .max(100, "Use 100 characters or fewer");
+
+/** Limits for building a deck. Also read from backups. */
+export const buildLimits = z.strictObject({
+  budgetUsd: z
+    .number()
+    .min(0, "The budget cannot be negative")
+    .max(1_000_000, "That budget is too large")
+    .optional(),
+  ownedOnly: z.boolean().optional(),
+  bracket: z.int().min(1).max(5).optional(),
+});
 
 const deckEdit = z.discriminatedUnion("type", [
   z.strictObject({
@@ -64,6 +76,7 @@ const deckEdit = z.discriminatedUnion("type", [
     type: z.literal("theme"),
     theme: z.enum(THEME_IDS).nullable(),
   }),
+  z.strictObject({ type: z.literal("limits"), limits: buildLimits }),
   z.strictObject({ type: z.literal("undo") }),
   z.strictObject({ type: z.literal("restore"), version: z.int().min(1) }),
   z.strictObject({ type: z.literal("rename"), name: deckName }),
@@ -200,6 +213,8 @@ async function apply(
       ]);
     case "unlock":
       return removeConstraint(db, ref, edit.oracleId);
+    case "limits":
+      return setBuildLimits(db, ref, edit.limits);
     case "undo":
       return undo(db, ref);
     case "restore":

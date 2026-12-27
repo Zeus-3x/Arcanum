@@ -1,13 +1,19 @@
-import { type CommanderDeck, THEME_IDS, writeCsv } from "@arcanum/core";
+import {
+  type BuildLimits,
+  type CommanderDeck,
+  THEME_IDS,
+  writeCsv,
+} from "@arcanum/core";
 import type { Constraint, Deck } from "@arcanum/db";
 import { z } from "zod";
+import { buildLimits } from "./edit-deck.ts";
 
 export const EXPORT_FORMATS = ["text", "csv", "backup"] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 type ExportedDeck = Pick<
   Deck,
-  "name" | "content" | "constraints" | "cards" | "validation"
+  "name" | "content" | "constraints" | "limits" | "cards" | "validation"
 >;
 
 /** Every card with its section, commanders first, then by name. */
@@ -79,6 +85,7 @@ const backup = z.object({
   chosenColors: z.record(oracleId, z.enum(["W", "U", "B", "R", "G"])),
   /** Missing from older backups. A theme we do not know is only advice, so the deck still opens. */
   theme: z.enum(THEME_IDS).nullish().catch(null),
+  limits: buildLimits.default({}),
   constraints: z
     .array(
       z.object({
@@ -96,7 +103,13 @@ const backup = z.object({
 });
 
 /** Everything needed to recreate the deck, except its history. Names are only there for people reading it. */
-function toBackup({ name, content, constraints, cards }: ExportedDeck): string {
+function toBackup({
+  name,
+  content,
+  constraints,
+  limits,
+  cards,
+}: ExportedDeck): string {
   const withName = (id: string) => ({
     oracleId: id,
     name: cards.get(id)?.name,
@@ -113,6 +126,7 @@ function toBackup({ name, content, constraints, cards }: ExportedDeck): string {
     companion: content.companion ? withName(content.companion) : null,
     chosenColors: { ...content.chosenColors },
     theme: content.theme ?? null,
+    limits,
     constraints: constraints.map(
       ({ oracleId: id, kind, quantity: copies, printingId }) => ({
         ...withName(id),
@@ -129,6 +143,7 @@ export interface Backup {
   name: string;
   content: CommanderDeck;
   constraints: Constraint[];
+  limits: BuildLimits;
   /** Names from the file, to explain cards we cannot find. */
   names: Map<string, string>;
 }
@@ -163,10 +178,12 @@ export function readBackup(text: string): Backup | { error: string } {
     companion,
     chosenColors,
     theme,
+    limits,
     constraints,
   } = parsed.data;
   return {
     name,
+    limits,
     content: {
       commanders: commanders.map((card) => card.oracleId),
       cards: cards.map((card) => ({

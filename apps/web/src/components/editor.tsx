@@ -10,6 +10,7 @@ import type { DeckEdit } from "../edit-deck.ts";
 import { explain } from "../explain.ts";
 import type { ExportFormat } from "../export-deck.ts";
 import { GROUPS, groupOf } from "../group-cards.ts";
+import { BuildLimitsForm } from "./build-limits.tsx";
 import { CardDetails } from "./card-details.tsx";
 import { CardSearch } from "./card-search.tsx";
 import { Mana } from "./mana.tsx";
@@ -514,6 +515,13 @@ export function Editor({ initial }: { initial: DeckView }) {
               </ul>
             </section>
           )}
+          <BuildLimitsForm
+            limits={deck.limits}
+            saving={saving > 0}
+            check={deck.buildCheck}
+            pricesFrom={deck.pricesFrom}
+            onChange={(limits) => edit({ type: "limits", limits })}
+          />
           <Export deck={deck} />
           <History
             deck={deck}
@@ -577,8 +585,8 @@ function Export({ deck }: { deck: DeckView }) {
       </p>
       <p role="status">{copied}</p>
       <p className="note">
-        Only the full backup keeps your locks and exclusions. Open it from “New
-        deck” to restore it. History is not included.
+        Only the full backup keeps your theme, locks, exclusions and limits.
+        Open it from “New deck” to restore it. History is not included.
       </p>
     </details>
   );

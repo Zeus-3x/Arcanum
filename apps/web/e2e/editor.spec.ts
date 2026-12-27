@@ -319,3 +319,34 @@ test("the problem list names weak spots once the deck is full", async ({
   await button(page, "Remove one Bolt").click();
   await expect(problems).toBeHidden();
 });
+
+test("building limits are saved, and say when nothing can fit", async ({
+  page,
+}) => {
+  await create(page, LIST);
+  await look(page, "Deck");
+  const limits = deck(page).locator(".limits");
+  await limits.getByText("Building limits").click();
+  await expect(limits).toContainText("fit together");
+  await button(page, "Lock Ring").click();
+  await expect(button(page, "Unlock Ring")).toBeVisible();
+  await limits.getByLabel("Budget for new cards (US$)").fill("10");
+  await limits.getByLabel("Budget for new cards (US$)").press("Enter");
+  await expect(limits).toContainText(
+    "cost about $14.50 to buy, over your budget of $10.00. The most expensive is Ring. You can raise the budget or unlock a card or change the commander.",
+  );
+  await limits.getByLabel("Highest bracket").selectOption("3: Clash");
+  await limits.getByLabel("Build only from my collection").check();
+  await expect(limits).toContainText("import your collection");
+  await expect(status(page)).toContainText("Saved");
+  await page.reload();
+  await limits.getByText("Building limits").click();
+  await expect(limits.getByLabel("Budget for new cards (US$)")).toHaveValue(
+    "10",
+  );
+  await expect(limits.getByLabel("Highest bracket")).toHaveValue("3");
+  await limits.getByLabel("Build only from my collection").uncheck();
+  await limits.getByLabel("Budget for new cards (US$)").fill("20");
+  await limits.getByLabel("Budget for new cards (US$)").press("Enter");
+  await expect(limits).toContainText("fit together");
+});

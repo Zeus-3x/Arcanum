@@ -72,6 +72,7 @@ export async function createDeckFromForm(
       parsedName.data,
       content,
       backup?.constraints,
+      backup?.limits,
     ));
   } catch (error) {
     if (error instanceof DeckConflictError)

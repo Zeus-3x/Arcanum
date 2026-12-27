@@ -1,8 +1,11 @@
 import {
   analyzeMana,
   analyzeRoles,
+  type BuildCheck,
+  type BuildLimits,
   type CommanderDeck,
   type Conflict,
+  checkBuildRequest,
   findProblems,
   type ManaAnalysis,
   type Problem,
@@ -10,6 +13,8 @@ import {
   type ValidationResult,
 } from "@arcanum/core";
 import {
+  catalogDate,
+  cheapestUsd,
   type Database,
   type Deck,
   findCardTags,
@@ -36,6 +41,11 @@ export interface DeckView {
   }[];
   validation: ValidationResult;
   lockConflicts: Conflict[];
+  limits: BuildLimits;
+  /** Whether the commander, locks and limits could fit in one deck. */
+  buildCheck: BuildCheck;
+  /** When the prices are from. */
+  pricesFrom: string | null;
   mana: ManaAnalysis;
   /** The main things to look at. Null until the deck is full. */
   problems: Problem[] | null;
@@ -54,15 +64,25 @@ export async function deckView(
   deck: Deck,
 ): Promise<DeckView> {
   const cards = [...deck.cards.values()];
-  const [printings, versions, owned, hasCollection, tags, hasTags] =
-    await Promise.all([
-      newestPrintings(db, cards),
-      listVersions(db, ownerId, deck.id),
-      ownedCounts(db, ownerId, [...deck.cards.keys()]),
-      ownsAnything(db, ownerId),
-      findCardTags(db, deck.cards.keys()),
-      hasCardTags(db),
-    ]);
+  const [
+    printings,
+    versions,
+    owned,
+    hasCollection,
+    tags,
+    hasTags,
+    usd,
+    priceDate,
+  ] = await Promise.all([
+    newestPrintings(db, cards),
+    listVersions(db, ownerId, deck.id),
+    ownedCounts(db, ownerId, [...deck.cards.keys()]),
+    ownsAnything(db, ownerId),
+    findCardTags(db, deck.cards.keys()),
+    hasCardTags(db),
+    cheapestUsd(db, deck.cards.keys()),
+    catalogDate(db),
+  ]);
   const mana = analyzeMana(
     deck.content,
     deck.cards,
@@ -83,6 +103,16 @@ export async function deckView(
     })),
     validation: deck.validation,
     lockConflicts: deck.lockConflicts,
+    limits: deck.limits,
+    buildCheck: checkBuildRequest(
+      deck.content,
+      deck.constraints,
+      deck.limits,
+      deck.cards,
+      { usd, owned: hasCollection ? owned : null },
+    ),
+    pricesFrom:
+      priceDate?.toLocaleDateString("en", { dateStyle: "medium" }) ?? null,
     mana,
     problems: findProblems(
       deck.content,
