@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { printings } from "./schema.ts";
 import { type CardSearch, searchCards } from "./search-cards.ts";
@@ -151,4 +152,40 @@ it("shows the newest released printing, preferring English and paper", async () 
   expect(
     (await search({ name: "ring" })).cards[0]?.printing?.collectorNumber,
   ).toBe("2");
+});
+
+it("shows a regular printing rather than a newer special one", async () => {
+  const [base] = await db
+    .select()
+    .from(printings)
+    .where(eq(printings.oracleId, cardId("Old Relic")));
+  if (!base) throw new Error("No printing");
+  const add = (
+    n: number,
+    setCode: string,
+    setName: string,
+    collectorNumber: string,
+    releasedAt: string,
+  ) => ({
+    ...base,
+    scryfallId: `00000000-0000-4000-8000-00000000050${n}`,
+    setCode,
+    setName,
+    collectorNumber,
+    releasedAt,
+  });
+  await db
+    .insert(printings)
+    .values([
+      add(1, "new", "New Set", "9", "2026-02-01"),
+      add(2, "new", "New Set", "10", "2026-02-01"),
+      add(3, "new", "New Set", "1s", "2026-02-01"),
+      add(4, "sld", "Secret Lair Drop", "1", "2026-03-01"),
+      add(5, "pnew", "New Set Promos", "1", "2026-03-01"),
+    ]);
+  const { cards } = await search({ name: "old relic" });
+  expect(cards[0]?.printing).toMatchObject({
+    setCode: "new",
+    collectorNumber: "9",
+  });
 });

@@ -144,7 +144,14 @@ export async function searchCards(
   };
 }
 
-/** The newest released printing of each card, preferring English and paper. All cards must be from one snapshot. */
+/** Sets made for collectors. Their cards often have other art, frames and even names. */
+const SPECIAL_SETS =
+  "secret lair|promo|play network|judge|championship|convention|festival|the list|masterpiece|inventions|invocations|archive|special guests";
+
+/**
+ * The newest released printing of each card, preferring English, paper and a regular set, so that cards look
+ * the way players know them. All cards must be from one snapshot.
+ */
 export async function newestPrintings(
   db: Database,
   page: Card[],
@@ -169,8 +176,12 @@ export async function newestPrintings(
       desc(sql`'paper' = any(${printings.games})`),
       // A reprint that is not out yet comes last.
       sql`${printings.releasedAt} > current_date`,
+      sql`${printings.setName} ~* ${SPECIAL_SETS} or ${printings.setCode} ~ '^sl[a-z]$'`,
       desc(printings.releasedAt),
       printings.setCode,
+      // Regular versions come first in a set. Showcase and foil-only ones have higher numbers or a letter.
+      sql`${printings.collectorNumber} !~ '^[0-9]+$'`,
+      sql`length(${printings.collectorNumber})`,
       printings.collectorNumber,
     );
   return new Map(rows.map((row) => [row.oracleId, row]));
