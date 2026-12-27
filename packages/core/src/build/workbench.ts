@@ -491,6 +491,20 @@ function buildGoals(
     ...(theme?.goals ?? ROLE_GOALS),
   });
   return [
+    ...(theme?.parts ?? []).flatMap((part): BuildGoal[] => {
+      const { best } = part;
+      if (!best) return [];
+      return [
+        {
+          label: best.name,
+          part: true,
+          goal: best.goal,
+          weight: 1.3,
+          fits: (card, tags) =>
+            tags.includes(best.tag) && fitsPart(part, card, tags),
+        },
+      ];
+    }),
     ...(theme?.parts ?? []).map(
       (part): BuildGoal => ({
         label: part.name,

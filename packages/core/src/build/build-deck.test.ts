@@ -236,6 +236,28 @@ it("prefers cards that also fit the theme, and skips cards with no job", () => {
   expect(count("Trinket")).toBe(0);
 });
 
+it("picks the strongest cards for a theme, but only as many as it needs", () => {
+  const outlet = (name: string, tags: string[], manaValue: number) =>
+    many(12, name, "Artifact", {
+      tags: ["sacrifice-outlet-creature", ...tags],
+      // Costly, so only the difference in kind can put them first.
+      manaValue,
+    });
+  const { count, reasons } = built({
+    deck: { commanders: ["Boss"], cards: [], theme: "aristocrats" },
+    candidates: [
+      ...pool,
+      ...outlet("Free Outlet", ["free-sacrifice-outlet"], 3),
+      ...outlet("Paid Outlet", [], 2),
+    ],
+  });
+  expect(count("Free Outlet")).toBeGreaterThanOrEqual(6);
+  expect(count("Paid Outlet")).toBeGreaterThanOrEqual(1);
+  expect(
+    [...reasons.values()].flat().filter((r) => r.kind === "need"),
+  ).toContainEqual(expect.objectContaining({ goal: "Free sacrifice outlets" }));
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });

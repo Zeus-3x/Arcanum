@@ -28,6 +28,8 @@ export interface Part {
   name: string;
   goal: Goal;
   tags?: string[];
+  /** The cards that do this best. A builder wants some of these among the rest. */
+  best?: { name: string; tag: string; goal: Goal };
   test?: keyof typeof CARD_TESTS;
   /** Counts the most common creature type in the deck instead. */
   mainType?: true;
@@ -68,11 +70,21 @@ export const THEMES = {
       {
         name: "Creature sacrifice outlets",
         tags: ["sacrifice-outlet-creature"],
+        best: {
+          name: "Free sacrifice outlets",
+          tag: "free-sacrifice-outlet",
+          goal: goal(4, 6, 8),
+        },
         goal: goal(7, 10, 17),
       },
       {
         name: "Death payoffs",
         tags: ["sacrifice-matters"],
+        best: {
+          name: "Cards that drain with each death",
+          tag: "blood-artist-ability",
+          goal: goal(4, 6, 8),
+        },
         test: "otherDies",
         goal: goal(7, 10, 12),
       },
