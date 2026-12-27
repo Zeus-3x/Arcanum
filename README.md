@@ -1,6 +1,6 @@
 # Arcanum
 
-A Commander deck builder for Magic: The Gathering, built on verified card data and documented research. Early development: there is no usable deck builder yet.
+A Commander deck builder for Magic: The Gathering, built on verified card data and documented research. Early development: you can build, check, import and export decks on your own computer. There is no public site, strategy advice or automatic deck building yet.
 
 ## Run locally
 
@@ -27,7 +27,7 @@ npm run test:e2e           # browser tests; needs Google Chrome and the database
 npm run build
 ```
 
-Integration tests create and use a separate database whose name ends in `_test`.
+Integration and browser tests create and use separate databases whose names end in `_test`. GitHub runs all of these checks on every push.
 
 ## Card data
 
