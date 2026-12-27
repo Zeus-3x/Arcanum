@@ -7,7 +7,8 @@
     "typecheck": "tsc",
     "start": "node --env-file-if-exists=../../.env src/main.ts",
     "catalog": "node --env-file-if-exists=../../.env src/catalog/cli.ts",
-    "check-deck": "node --env-file-if-exists=../../.env src/deck/check.ts"
+    "check-deck": "node --env-file-if-exists=../../.env src/deck/check.ts",
+    "deck": "node --env-file-if-exists=../../.env src/deck/cli.ts"
   },
   "dependencies": {
     "@arcanum/core": "*",

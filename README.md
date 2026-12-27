@@ -41,6 +41,18 @@ npm run check-deck -- examples/decks/legal.txt
 npm run check-deck -- my-deck.txt --commander "Krenko, Mob Boss"
 ```
 
+## Save decks and lock cards
+
+Until there is an editor, saved decks can be tried from the terminal:
+
+```sh
+npm run deck -- create "My deck" --file examples/decks/legal.txt
+npm run deck -- lock "My deck" "Skullclamp"
+npm run deck -- remove "My deck" "Skullclamp"   # refused, because it is locked
+npm run deck -- history "My deck"
+npm run deck                                    # lists every command
+```
+
 ## Change the database
 
 After editing `packages/db/src/schema.ts`, run `npm run db:generate`, review the SQL it creates, then migrate.
