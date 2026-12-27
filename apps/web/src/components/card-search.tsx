@@ -2,9 +2,12 @@
 
 import { type ReactNode, useEffect, useState } from "react";
 import type { CardView } from "../card-view.ts";
-import { Mana } from "./mana.tsx";
+import { CardImage } from "./card-image.tsx";
+import { usePeek } from "./card-peek.tsx";
+import { priceText, rulesOf } from "./card-text.tsx";
+import { Mana, RulesText } from "./mana.tsx";
 
-export type FoundCard = CardView & { owned: number };
+export type FoundCard = CardView & { owned: number; usd: number | null };
 
 interface Results {
   query: string;
@@ -24,9 +27,10 @@ export function CardSearch({
   identity: string;
   hasCommander: boolean;
   hasCollection: boolean;
-  onShow: (card: CardView, pinned: boolean) => void;
+  onShow: (card: FoundCard) => void;
   actions: (card: FoundCard) => ReactNode;
 }) {
+  const peek = usePeek();
   const [filters, setFilters] = useState({
     name: "",
     type: "",
@@ -103,17 +107,9 @@ export function CardSearch({
   );
   return (
     <section className="search" aria-label="Find cards">
+      <h2>Add cards</h2>
       <search>
         {field("name", "Card name", { type: "search" })}
-        <div className="fields">
-          {field("type", "Type", { placeholder: "goblin" })}
-          {field("text", "Rules text", { placeholder: "draw a card" })}
-          {field("maxManaValue", "Max mana value", {
-            type: "number",
-            min: 0,
-            max: 99,
-          })}
-        </div>
         <div className="checks">
           <label>
             <input
@@ -152,6 +148,18 @@ export function CardSearch({
             </label>
           )}
         </div>
+        <details>
+          <summary>More filters</summary>
+          <div className="fields">
+            {field("type", "Type", { placeholder: "goblin" })}
+            {field("text", "Rules text", { placeholder: "draw a card" })}
+            {field("maxManaValue", "Max mana value", {
+              type: "number",
+              min: 0,
+              max: 99,
+            })}
+          </div>
+        </details>
       </search>
       <p role="status" className="note">
         {error ||
@@ -159,24 +167,36 @@ export function CardSearch({
             ? `${results.total.toLocaleString("en")} cards`
             : "Searching…")}
       </p>
-      <ul className="cards">
+      <ul className="finds">
         {results?.cards.map((card) => (
           <li key={card.oracleId}>
-            <button
-              type="button"
-              className="name"
-              onClick={() => onShow(card, true)}
-              onMouseEnter={() => onShow(card, false)}
-            >
-              <span>{card.name}</span>
-              <small>
-                {card.typeLine}
-                {card.releasesOn && ` · Not out until ${card.releasesOn}`}
-                {card.owned > 0 && ` · You own ${card.owned}`}
-              </small>
-            </button>
-            <Mana cost={card.faces[0]?.manaCost ?? ""} />
-            <span className="actions">{actions(card)}</span>
+            <span {...peek(card)}>
+              <CardImage card={card} />
+            </span>
+            <div>
+              <p className="title">
+                <button
+                  type="button"
+                  className="open"
+                  onClick={() => onShow(card)}
+                >
+                  {card.name}
+                </button>
+                <Mana cost={card.faces[0]?.manaCost ?? ""} />
+              </p>
+              <p className="type">{card.typeLine}</p>
+              <p className="rules short-rules">
+                <RulesText text={rulesOf(card)} />
+              </p>
+              <p className="foot">
+                <small>
+                  {priceText(card.usd)}
+                  {card.releasesOn && ` · Not out until ${card.releasesOn}`}
+                  {card.owned > 0 && ` · You own ${card.owned}`}
+                </small>
+                <span className="actions">{actions(card)}</span>
+              </p>
+            </div>
           </li>
         ))}
       </ul>

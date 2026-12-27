@@ -1,7 +1,6 @@
 import {
   type Goal,
   type RoleAnalysis,
-  THEME_IDS,
   THEMES,
   type Theme,
   type ThemeId,
@@ -12,13 +11,11 @@ import { ROLE_NAMES } from "../role-names.ts";
 export function RoleReport({
   analysis: { parts, roles, untagged, suggestedLands },
   theme: themeId,
-  onTheme,
   lands,
   nameOf,
 }: {
   analysis: RoleAnalysis;
   theme: ThemeId | undefined;
-  onTheme: (theme: ThemeId | null) => void;
   lands: number;
   nameOf: (oracleId: string) => string;
 }) {
@@ -38,6 +35,7 @@ export function RoleReport({
               {`aim for about ${goal.aim}, ${goal.min} to ${goal.max} is fine`}
             </Advice>
           )}
+          {goal && <Meter count={count} goal={goal} />}
         </summary>
         <p>
           {cards.length > 0
@@ -49,25 +47,8 @@ export function RoleReport({
   );
   const others = roles.filter(({ goal }) => !goal);
   return (
-    <details className="role-report">
-      <summary>What your cards do</summary>
-      <p className="check">
-        <label htmlFor="deck-theme">Deck theme</label>{" "}
-        <select
-          id="deck-theme"
-          value={themeId ?? ""}
-          onChange={(event) =>
-            onTheme((event.target.value || null) as ThemeId | null)
-          }
-        >
-          <option value="">No theme</option>
-          {THEME_IDS.map((id) => (
-            <option key={id} value={id}>
-              {THEMES[id].name}
-            </option>
-          ))}
-        </select>
-      </p>
+    <section className="role-report" aria-label="What your cards do">
+      <h2>What your cards do</h2>
       {theme && (
         <p>
           {theme.summary} Watch out for {theme.weakness}.
@@ -107,7 +88,22 @@ export function RoleReport({
           ? "The numbers are starting points for this theme, not rules."
           : "The numbers are general starting points, not rules. Choose a theme for closer advice."}
       </p>
-    </details>
+    </section>
+  );
+}
+
+/** The filled part is what the deck has, and the outline a good amount. The words beside it say the same. */
+function Meter({ count, goal: { min, max } }: { count: number; goal: Goal }) {
+  const share = (n: number) => `${(n / (Math.max(max, count) * 1.05)) * 100}%`;
+  return (
+    <span
+      className="meter"
+      data-off={count < min || count > max || undefined}
+      aria-hidden
+    >
+      <i style={{ width: share(count) }} />
+      <u style={{ left: share(min), width: share(max - min) }} />
+    </span>
   );
 }
 

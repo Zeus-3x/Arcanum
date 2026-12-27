@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { CardView } from "../card-view.ts";
 import { COLOR_NAMES, goalName } from "../explain-reason.ts";
 import type { SwapsView, SwapView } from "../find-swaps.ts";
-import { Mana } from "./mana.tsx";
+import { CardImage } from "./card-image.tsx";
+import { usePeek } from "./card-peek.tsx";
+import { rulesOf } from "./card-text.tsx";
+import { Mana, RulesText } from "./mana.tsx";
 
 /** Give it the card and deck revision as its key, so old suggestions never stay. */
 export function Swaps({
@@ -14,6 +17,7 @@ export function Swaps({
   card: CardView;
   onSwap: (next: CardView) => void;
 }) {
+  const peek = usePeek();
   const [found, setFound] = useState<SwapsView | "loading">();
   const request = useRef<AbortController>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -49,22 +53,29 @@ export function Swaps({
             {found.swaps.length === 0 && (
               <p>No other card with a similar job fits your limits.</p>
             )}
-            <ul>
+            <ul className="finds">
               {found.swaps.map((swap) => (
                 <li key={swap.card.oracleId}>
-                  <b>{swap.card.name}</b>{" "}
-                  <Mana cost={swap.card.faces[0]?.manaCost ?? ""} />{" "}
-                  <button
-                    type="button"
-                    aria-label={`Swap ${card.name} for ${swap.card.name}`}
-                    onClick={() => onSwap(swap.card)}
-                  >
-                    Swap
-                  </button>
-                  <p className="rules">
-                    {swap.card.faces.map((face) => face.oracleText).join("\n")}
-                  </p>
-                  <p className="type">{describeSwap(card, swap).join(" ")}</p>
+                  <span {...peek(swap.card)}>
+                    <CardImage card={swap.card} />
+                  </span>
+                  <div>
+                    <p className="title">
+                      <b>{swap.card.name}</b>
+                      <Mana cost={swap.card.faces[0]?.manaCost ?? ""} />
+                    </p>
+                    <p className="rules">
+                      <RulesText text={rulesOf(swap.card)} />
+                    </p>
+                    <p className="type">{describeSwap(card, swap).join(" ")}</p>
+                    <button
+                      type="button"
+                      aria-label={`Swap ${card.name} for ${swap.card.name}`}
+                      onClick={() => onSwap(swap.card)}
+                    >
+                      Swap
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

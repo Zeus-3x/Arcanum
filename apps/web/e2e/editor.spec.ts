@@ -12,10 +12,26 @@ const status = (page: Page) =>
   page.getByRole("status", { name: "Deck status" });
 const alert = (page: Page) => page.locator(".editor .alerts");
 
-/** Phones show one side at a time. */
-async function look(page: Page, at: "Find cards" | "Deck") {
-  const toggle = page.locator(".switch").getByRole("button", { name: at });
-  if (await toggle.isVisible()) await toggle.click();
+type Place = "Deck" | "Add cards" | "Guide" | "Improve" | "Stats" | "More";
+/** On a wide screen the deck is always in sight, so it has no button. */
+async function look(page: Page, at: Place) {
+  const places = page.getByRole("navigation", { name: "Deck tools" });
+  // The deck may still be opening.
+  await expect(page.locator(".editor")).toBeVisible();
+  const close = button(page, "Close");
+  if (await close.isVisible()) await close.click();
+  const place = places.getByRole("button", { name: at, exact: true });
+  if (!(await place.isVisible())) return;
+  await place.click();
+  await expect(place).toHaveAttribute("aria-current", "page");
+}
+const details = (page: Page) =>
+  page.getByRole("complementary", { name: "Card details" });
+/** Opens a card of the deck, where it can be locked, removed and replaced. */
+async function open(page: Page, name: string) {
+  await look(page, "Deck");
+  await deck(page).getByRole("button", { name, exact: true }).click();
+  await expect(details(page)).toContainText(name);
 }
 
 async function create(page: Page, list = "") {
@@ -32,6 +48,7 @@ test("build a deck from nothing", async ({ page }) => {
   await button(page, "Make Goblin Boss the commander").click();
   await expect(status(page)).toContainText("1 / 100");
   // Now it offers cards in the commander's colors.
+  await page.getByText("More filters").click();
   await page.getByLabel("Type").fill("instant");
   await expect(search(page).getByRole("listitem")).toHaveCount(1);
   await button(page, "Add Bolt").click();
@@ -49,6 +66,7 @@ test("build a deck from nothing", async ({ page }) => {
 test("locks survive edits and undo", async ({ page }) => {
   await create(page, LIST);
   await expect(status(page)).toContainText("Legal deck");
+  await open(page, "Ring");
   await button(page, "Lock Ring").click();
   await button(page, "Remove one Ring").click();
   await expect(alert(page)).toContainText("Ring is locked");
@@ -62,6 +80,7 @@ test("locks survive edits and undo", async ({ page }) => {
 
 test("fast clicks all count", async ({ page }) => {
   await create(page, LIST);
+  await open(page, "Mountain");
   const remove = button(page, "Remove one Mountain");
   for (let n = 0; n < 8; n++) await remove.click();
   await expect(status(page)).toContainText("92 / 100");
@@ -71,10 +90,12 @@ test("fast clicks all count", async ({ page }) => {
 
 test("excluded cards stay out until allowed", async ({ page }) => {
   await create(page, LIST);
-  await look(page, "Find cards");
+  await look(page, "Add cards");
   await page.getByLabel("Card name").fill("bolt");
+  await search(page).getByRole("button", { name: "Bolt", exact: true }).click();
   await button(page, "Exclude Bolt").click();
-  await button(page, "Allow Bolt again").first().click();
+  await button(page, "Close").click();
+  await button(page, "Allow Bolt again").click();
   await expect(button(page, "Add Bolt")).toBeVisible();
 });
 
@@ -82,9 +103,12 @@ test("replacing a commander asks first and rechecks colors", async ({
   page,
 }) => {
   await create(page, LIST);
-  await look(page, "Find cards");
+  await look(page, "Add cards");
   await page.getByLabel("Only cards in my colors").uncheck();
   await page.getByLabel("Card name").fill("pixie");
+  await search(page)
+    .getByRole("button", { name: "Pixie Queen", exact: true })
+    .click();
   await button(page, "Make Pixie Queen the commander").click();
   await expect(
     page.getByRole("region", { name: "Change commander" }),
@@ -101,8 +125,10 @@ test("two tabs cannot overwrite each other", async ({ page, context }) => {
   await create(page, LIST);
   const other = await context.newPage();
   await other.goto(page.url());
+  await open(page, "Ring");
   await button(page, "Remove one Ring").click();
   await expect(status(page)).toContainText("99 / 100");
+  await open(other, "Mountain");
   await button(other, "Remove one Mountain").click();
   await expect(alert(other)).toContainText("changed somewhere else");
   await expect(status(other)).toContainText("99 / 100");
@@ -124,7 +150,7 @@ test("a bad list is explained and kept for fixing", async ({ page }) => {
 
 test("search shows more results and card details", async ({ page }) => {
   await create(page, LIST);
-  await look(page, "Find cards");
+  await look(page, "Add cards");
   await page.getByLabel("Card name").fill("relic");
   await expect(search(page)).toContainText("70 cards");
   await expect(search(page).getByRole("listitem")).toHaveCount(60);
@@ -133,29 +159,33 @@ test("search shows more results and card details", async ({ page }) => {
   await page.getByLabel("Card name").fill("ring");
   await expect(search(page).getByRole("listitem")).toHaveCount(1);
   await search(page).getByRole("button", { name: /^Ring/ }).click();
-  const details = page.getByRole("complementary", { name: "Card details" });
-  await expect(details).toContainText("Add two mana.");
-  await details.getByText("Rulings (1)").click();
-  await expect(details.getByText("The ring is round.")).toBeVisible();
-  await expect(details).toContainText("Wizards of the Coast, 2020-01-02");
+  await expect(details(page)).toContainText("Add two mana.");
+  await details(page).getByText("Rulings (1)").click();
+  await expect(details(page).getByText("The ring is round.")).toBeVisible();
+  await expect(details(page)).toContainText("Wizards of the Coast, 2020-01-02");
+  await button(page, "Close").click();
   await page.getByLabel("Card name").fill("bolt");
   await search(page).getByRole("button", { name: /^Bolt/ }).click();
-  await expect(details).toContainText("No rulings");
+  await expect(details(page)).toContainText("No rulings");
 });
 
 test("rename, restore and delete", async ({ page }) => {
   await create(page, LIST);
   const name = `Renamed on ${test.info().project.name}`;
+  await open(page, "Ring");
   await button(page, "Remove one Ring").click();
+  await look(page, "More");
   await page.getByText("History", { exact: true }).click();
   await button(page, "Go to version 1").click();
   await expect(status(page)).toContainText("100 / 100");
   await page.getByText("Rename or delete").click();
   await page.getByLabel("Deck name").fill(name);
   await button(page, "Rename").click();
+  await look(page, "Deck");
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await page.goto("/");
   await page.getByRole("link", { name }).click();
+  await look(page, "More");
   await page.getByText("Rename or delete").click();
   await button(page, "Delete deck").click();
   await button(page, "Delete for good").click();
@@ -170,15 +200,23 @@ test("pages fit the screen", async ({ page }) => {
     );
   await create(page, LIST);
   expect(await overflow()).toBeLessThanOrEqual(0);
-  await look(page, "Find cards");
+  await look(page, "Add cards");
   await expect(search(page).getByRole("listitem").first()).toBeVisible();
+  expect(await overflow()).toBeLessThanOrEqual(0);
+  for (const place of ["Improve", "Stats", "More"] as const) {
+    await look(page, place);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  }
+  await open(page, "Ring");
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
 test("a backup restores the deck with its locks", async ({ page }) => {
   await create(page, LIST);
+  await open(page, "Ring");
   await button(page, "Lock Ring").click();
   await expect(button(page, "Unlock Ring")).toBeVisible();
+  await look(page, "More");
   await page.getByText("Export", { exact: true }).click();
   const downloading = page.waitForEvent("download");
   await page.getByRole("link", { name: "Full backup" }).click();
@@ -197,12 +235,14 @@ test("a backup restores the deck with its locks", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Restored" }),
   ).toBeVisible();
   await expect(status(page)).toContainText("Legal deck");
+  await open(page, "Ring");
   await expect(button(page, "Unlock Ring")).toBeVisible();
 });
 
 test("copy as text", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await create(page, LIST);
+  await look(page, "More");
   await page.getByText("Export", { exact: true }).click();
   await button(page, "Copy as text").click();
   await expect(page.getByText("Copied.")).toBeVisible();
@@ -215,7 +255,7 @@ test("upcoming cards can be planned for, and say when they come out", async ({
   page,
 }) => {
   await create(page, LIST);
-  await look(page, "Find cards");
+  await look(page, "Add cards");
   await page.getByLabel("Card name").fill("future");
   await expect(search(page)).toContainText("0 cards");
   await page.getByLabel("Include cards that are not out yet").check();
@@ -232,8 +272,11 @@ test("upcoming cards can be planned for, and say when they come out", async ({
 
 test("a companion stays outside the 100 cards", async ({ page }) => {
   await create(page, LIST);
-  await look(page, "Find cards");
+  await look(page, "Add cards");
   await page.getByLabel("Card name").fill("otter");
+  await search(page)
+    .getByRole("button", { name: "Loyal Otter", exact: true })
+    .click();
   await button(page, "Make Loyal Otter the companion").click();
   await expect(status(page)).toContainText("100 / 100");
   await expect(status(page)).toContainText("Needs a manual check");
@@ -247,14 +290,16 @@ test("a companion stays outside the 100 cards", async ({ page }) => {
 
 test("the mana report follows the deck", async ({ page }) => {
   await create(page, LIST.replace("98 Mountain", "38 Mountain\n60 Bolt"));
-  await look(page, "Deck");
-  const report = deck(page).locator(".mana-report");
-  await report.getByText("Mana: 38 lands, average cost 1.0").click();
+  await look(page, "Stats");
+  const report = page.locator(".mana-report");
+  await expect(report).toContainText("Mana: 38 lands, average cost 1.0");
   await expect(report.getByRole("row", { name: "1 62" })).toBeVisible();
   await expect(report).toContainText("Red: 38 lands");
   await expect(report).toContainText("On target. Hardest card: Bolt, 100%");
   await expect(report).toContainText("Turn 4: 76%");
+  await open(page, "Mountain");
   await button(page, "Remove one Mountain").click();
+  await look(page, "Stats");
   await expect(report).toContainText("Mana: 37 lands");
   await expect(report).toContainText("Odds appear once the deck has 100 cards");
 });
@@ -264,9 +309,8 @@ test("the role report counts cards and suggests lands", async ({ page }) => {
     page,
     LIST.replace("98 Mountain", "37 Mountain\n60 Bolt\n1 Relic 00"),
   );
-  await look(page, "Deck");
-  const report = deck(page).locator(".role-report");
-  await report.getByText("What your cards do").click();
+  await look(page, "Stats");
+  const report = page.locator(".role-report");
   await expect(report).toContainText("Lands: 37 High: suggested 31 to 34");
   await expect(report).toContainText("Single removal: 60 High: aim for");
   await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
@@ -275,7 +319,9 @@ test("the role report counts cards and suggests lands", async ({ page }) => {
   await expect(report).toContainText(
     "Not known yet for: Goblin Boss, Relic 00",
   );
+  await open(page, "Bolt");
   await button(page, "Remove one Bolt").click();
+  await look(page, "Stats");
   await expect(report).toContainText("Single removal: 59 aim for");
   await expect(report).not.toContainText("suggested");
 });
@@ -284,25 +330,29 @@ test("a theme changes the goals, and undo brings the old one back", async ({
   page,
 }) => {
   await create(page, LIST.replace("98 Mountain", "38 Mountain\n60 Bolt"));
-  await look(page, "Deck");
-  const report = deck(page).locator(".role-report");
-  const theme = report.getByLabel("Deck theme");
-  await report.getByText("What your cards do").click();
+  const report = page.locator(".role-report");
+  const theme = page.getByLabel("Deck theme");
+  await look(page, "Stats");
   await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
+  await look(page, "Deck");
   await theme.selectOption("Spellslinger");
+  await look(page, "Stats");
   await expect(report).toContainText(
     "Instants and sorceries: 60 High: aim for about 34",
   );
   await expect(report).toContainText("Board wipes: 0 Low: aim for about 4");
   await expect(report).toContainText("leans heavily on your commander");
   await page.reload();
-  await report.getByText("What your cards do").click();
   await expect(theme).toHaveValue("spellslinger");
+  await look(page, "Deck");
   await theme.selectOption("Typal (one creature type)");
+  await look(page, "Stats");
   await expect(report).toContainText("Creatures of your main type (Goblin): 1");
   await button(page, "Undo").click();
   await expect(theme).toHaveValue("spellslinger");
+  await look(page, "Deck");
   await theme.selectOption("No theme");
+  await look(page, "Stats");
   await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
 });
 
@@ -310,12 +360,13 @@ test("the problem list names weak spots once the deck is full", async ({
   page,
 }) => {
   await create(page, LIST.replace("98 Mountain", "20 Mountain\n78 Bolt"));
-  await look(page, "Deck");
+  await look(page, "Improve");
   const problems = page.getByRole("region", { name: "Worth a look" });
   await expect(problems).toContainText("Too few lands for these costs: 20");
   await expect(problems).toContainText("Little card draw: 0");
   await expect(problems).toContainText("Few ways to win: 0 cards");
   await expect(problems).not.toContainText("Few answers");
+  await open(page, "Bolt");
   await button(page, "Remove one Bolt").click();
   await expect(problems).toBeHidden();
 });
@@ -324,12 +375,14 @@ test("building limits are saved, and say when nothing can fit", async ({
   page,
 }) => {
   await create(page, LIST);
-  await look(page, "Deck");
-  const limits = deck(page).locator(".limits");
+  await look(page, "More");
+  const limits = page.locator(".limits");
   await limits.getByText("Build this deck").click();
   await expect(limits).toContainText("fit together");
+  await open(page, "Ring");
   await button(page, "Lock Ring").click();
   await expect(button(page, "Unlock Ring")).toBeVisible();
+  await look(page, "More");
   await limits.getByLabel("Budget for new cards (US$)").fill("10");
   await limits.getByLabel("Budget for new cards (US$)").press("Enter");
   await expect(limits).toContainText(
@@ -340,6 +393,7 @@ test("building limits are saved, and say when nothing can fit", async ({
   await expect(limits).toContainText("import your collection");
   await expect(status(page)).toContainText("Saved");
   await page.reload();
+  await look(page, "More");
   await limits.getByText("Build this deck").click();
   await expect(limits.getByLabel("Budget for new cards (US$)")).toHaveValue(
     "10",
@@ -355,26 +409,27 @@ test("building fills the deck around locks, and can be undone", async ({
   page,
 }) => {
   await create(page, "Commander\n1 Goblin Boss\n\nDeck\n1 Ring");
-  await look(page, "Deck");
+  await open(page, "Ring");
   await button(page, "Lock Ring").click();
   await expect(button(page, "Unlock Ring")).toBeVisible();
-  await deck(page).getByText("Build this deck").click();
+  await look(page, "More");
+  await page.getByText("Build this deck").click();
   await button(page, "Fill the empty slots").click();
   await expect(page.getByText("Built the deck: added 98 cards")).toBeAttached();
-  await expect(deck(page)).toContainText("Bolt");
-  await expect(button(page, "Unlock Ring")).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Worth a look" }),
-  ).toBeVisible();
-  await deck(page).getByRole("button", { name: "Bolt", exact: true }).click();
-  const why = page.getByRole("region", { name: "Why Arcanum added it" });
-  await expect(why).toContainText("Single removal: the deck had 0");
-  // On a wide screen the panel sits beside the deck and has no close button.
-  const close = page.getByRole("button", { name: "Close", exact: true });
-  if (await close.isVisible()) await close.click();
   // It is full now, so building again only says so.
   await button(page, "Fill the empty slots").click();
   await expect(page.getByRole("alert").first()).toContainText("already full");
+  await button(page, "Dismiss").click();
+  await look(page, "Improve");
+  await expect(
+    page.getByRole("region", { name: "Worth a look" }),
+  ).toBeVisible();
+  await open(page, "Ring");
+  await expect(button(page, "Unlock Ring")).toBeVisible();
+  await button(page, "Close").click();
+  await open(page, "Bolt");
+  const why = page.getByRole("region", { name: "Why Arcanum added it" });
+  await expect(why).toContainText("Single removal: the deck had 0");
   await button(page, "Undo").click();
   await expect(deck(page)).not.toContainText("Bolt");
 });
@@ -383,10 +438,9 @@ test("build step by step: pick, turn down, skip, undo and finish", async ({
   page,
 }) => {
   await create(page, "Commander\n1 Goblin Boss");
-  await look(page, "Deck");
-  await button(page, "Guide me").click();
+  await look(page, "Guide");
   const guide = page.getByRole("region", { name: "Build step by step" });
-  const step = guide.getByRole("heading", { level: 3 });
+  const step = guide.getByRole("heading", { level: 2 });
   const pick = guide.getByRole("button", { name: /^Pick / });
   const nameOfFirst = async () =>
     (await pick.first().getAttribute("aria-label"))?.slice("Pick ".length) ??
@@ -396,7 +450,7 @@ test("build step by step: pick, turn down, skip, undo and finish", async ({
 
   const picked = await nameOfFirst();
   await pick.first().click();
-  await expect(button(page, `Remove one ${picked}`)).toBeAttached();
+  await expect(status(page)).toContainText("2 / 100");
   await expect(step).not.toHaveText(before);
   await expect(step).toBeFocused();
   await button(page, "Undo").click();
@@ -404,7 +458,6 @@ test("build step by step: pick, turn down, skip, undo and finish", async ({
   await expect(button(page, `Pick ${picked}`)).toBeVisible();
 
   await button(page, `Do not offer ${picked} again`).click();
-  await expect(button(page, `Allow ${picked} again`)).toBeAttached();
   await expect(button(page, `Pick ${picked}`)).toHaveCount(0);
 
   const skipped = (await step.innerText()).split(":")[0] ?? "";
@@ -415,7 +468,11 @@ test("build step by step: pick, turn down, skip, undo and finish", async ({
   await button(page, "Finish the deck for me").click();
   await expect(status(page)).toContainText("Legal deck");
   await expect(guide).toHaveCount(0);
-  await expect(button(page, `Remove one ${picked}`)).toHaveCount(0);
+  await expect(
+    deck(page).getByRole("button", { name: picked, exact: true }),
+  ).toHaveCount(0);
+  await look(page, "More");
+  await expect(button(page, `Allow ${picked} again`)).toBeVisible();
 });
 
 test("replace a card with a suggestion", async ({ page }) => {
@@ -429,7 +486,7 @@ test("replace a card with a suggestion", async ({ page }) => {
   await expect(swaps.getByRole("listitem")).toHaveCount(5);
   await expect(swaps).toContainText("About $12.50.");
   await button(page, "Swap Relic 00 for Ring").click();
-  await expect(name("Ring")).toBeAttached();
+  await expect(name("Ring")).toBeVisible();
   await expect(name("Relic 00")).toHaveCount(0);
   // The panel now shows the new card, ready for another try.
   await expect(
@@ -443,9 +500,10 @@ test("find the weakest card and swap it", async ({ page }) => {
     page,
     "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n1 Relic 01\n97 Mountain",
   );
-  await look(page, "Deck");
+  await open(page, "Relic 01");
   await button(page, "Lock Relic 01").click();
   await expect(button(page, "Unlock Relic 01")).toBeVisible();
+  await look(page, "Improve");
   await button(page, "Find the weakest cards").click();
   const weak = page.getByRole("region", { name: "Replace first" });
   await expect(weak.getByRole("listitem")).toHaveCount(1);
@@ -454,9 +512,36 @@ test("find the weakest card and swap it", async ({ page }) => {
   const swap = weak.getByRole("button", { name: /^Swap Relic 00 for / });
   const next = (await swap.getAttribute("aria-label"))?.split(" for ")[1] ?? "";
   await swap.click();
-  await expect(
-    deck(page).getByRole("button", { name: `Remove one ${next}` }),
-  ).toBeAttached();
+  await expect(page.locator(".deck .open", { hasText: next })).toBeAttached();
   // It looks again by itself. The locked card is never listed.
   await expect(weak).toContainText("No card stands out");
+});
+
+test("pointing at a card shows its picture and text", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "Touch screens cannot point");
+  await create(page, LIST);
+  await deck(page)
+    .getByRole("button", { name: "Ring", exact: true })
+    .hover({ position: { x: 30, y: 10 } });
+  await expect(page.locator(".peek")).toContainText("Add two mana.");
+  await page.mouse.move(2, 2);
+  await expect(page.locator(".peek")).toHaveCount(0);
+});
+
+test("the deck can be shown as a list or cards, by type or cost", async ({
+  page,
+}) => {
+  await create(page, LIST);
+  for (const view of ["List", "Cards"]) {
+    await button(page, view).click();
+    await button(page, "Cost").click();
+    await expect(deck(page)).toContainText("1 mana");
+    await button(page, "Type").click();
+    await expect(
+      deck(page).getByRole("heading", { name: "Artifacts 1" }),
+    ).toBeVisible();
+  }
 });

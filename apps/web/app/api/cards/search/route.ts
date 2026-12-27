@@ -1,4 +1,4 @@
-import { ownedCounts, searchCards } from "@arcanum/db";
+import { cheapestUsd, ownedCounts, searchCards } from "@arcanum/db";
 import {
   PAGE_SIZE,
   parseCardSearch,
@@ -22,13 +22,11 @@ export async function GET(request: Request) {
       ...parsed.search,
       ownedBy: parsed.owned ? ownerId : undefined,
     });
-    const owned = ownerId
-      ? await ownedCounts(
-          getDb(),
-          ownerId,
-          cards.map((card) => card.oracleId),
-        )
-      : new Map<string, number>();
+    const ids = cards.map((card) => card.oracleId);
+    const [owned, usd] = await Promise.all([
+      ownerId ? ownedCounts(getDb(), ownerId, ids) : new Map<string, number>(),
+      cheapestUsd(getDb(), ids),
+    ]);
     return Response.json(
       {
         total,
@@ -37,6 +35,7 @@ export async function GET(request: Request) {
         cards: cards.map((card) => ({
           ...cardView(card, card.printing),
           owned: owned.get(card.oracleId) ?? 0,
+          usd: usd.get(card.oracleId) ?? null,
         })),
       },
       { headers: { "cache-control": "private, no-store" } },

@@ -1,54 +1,56 @@
 import type { BuildReason } from "@arcanum/core";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { CardView } from "../card-view.ts";
 import { explainReason } from "../explain-reason.ts";
-import { Mana } from "./mana.tsx";
+import { CardImage } from "./card-image.tsx";
+import { CardText } from "./card-text.tsx";
 import { Rulings } from "./rulings.tsx";
 
 export function CardDetails({
   card,
+  price,
   reasons = [],
   children,
   onClose,
 }: {
   card: CardView;
+  price: string;
   /** Why the deck builder added it, if it did. */
   reasons?: BuildReason[] | undefined;
-  /** Shown under the card, above the rulings. */
+  /** What the player can do with it, right under the card. */
   children?: ReactNode;
   onClose: () => void;
 }) {
+  // Keyboard and screen reader users continue from here.
+  const panel = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only another card moves the focus
+  useEffect(() => {
+    panel.current?.focus({ preventScroll: true });
+    panel.current?.scrollTo(0, 0);
+  }, [card.oracleId]);
   const LEGALITY: Record<string, string> = {
     legal: "Legal in Commander",
     banned: "Banned in Commander",
   };
   return (
-    <aside className="details" aria-label="Card details">
+    <aside
+      ref={panel}
+      className="details"
+      aria-label="Card details"
+      tabIndex={-1}
+      onKeyDown={(event) => event.key === "Escape" && onClose()}
+    >
       <button type="button" className="close" onClick={onClose}>
         Close
       </button>
-      {card.images[0]?.normal && (
-        // biome-ignore lint/performance/noImgElement: Scryfall already serves sized images from its own CDN
-        <img
-          key={card.oracleId}
-          src={card.images[0].normal}
-          alt=""
-          width={488}
-          height={680}
-        />
-      )}
-      {card.faces.map((face) => (
-        <section key={face.name}>
-          <h2>
-            {face.name} <Mana cost={face.manaCost} />
-          </h2>
-          <p className="type">
-            {face.typeLine}
-            {face.stats && ` · ${face.stats}`}
-          </p>
-          <p className="rules">{face.oracleText}</p>
-        </section>
-      ))}
+      <div className="both">
+        <CardImage card={card} size="normal" />
+        <div>
+          <CardText card={card} />
+          <p className="price">{price}</p>
+        </div>
+      </div>
+      {children}
       <p className="type">
         {LEGALITY[card.commanderLegality] ?? "Not legal in Commander"}
         {card.gameChanger && " · Game Changer"}
@@ -65,7 +67,6 @@ export function CardDetails({
           </ul>
         </section>
       )}
-      {children}
       <Rulings key={`rulings ${card.oracleId}`} oracleId={card.oracleId} />
     </aside>
   );

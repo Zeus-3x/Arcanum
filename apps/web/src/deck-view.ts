@@ -47,6 +47,8 @@ export interface DeckView {
   buildCheck: BuildCheck;
   /** Why the deck builder added a card, by Oracle ID. */
   reasons: Record<string, BuildReason[]>;
+  /** The cheapest known price of each card in US dollars, by Oracle ID. Unknown ones are missing. */
+  usd: Record<string, number>;
   /** When the prices are from. */
   pricesFrom: string | null;
   mana: ManaAnalysis;
@@ -115,6 +117,7 @@ export async function deckView(
       deck.cards,
       { usd, owned: hasCollection ? owned : null },
     ),
+    usd: Object.fromEntries(usd),
     pricesFrom:
       priceDate?.toLocaleDateString("en", { dateStyle: "medium" }) ?? null,
     mana,

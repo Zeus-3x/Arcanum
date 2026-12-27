@@ -3,5 +3,13 @@
   "files": {
     "includes": ["**", "!packages/db/migrations", "!apps/web/next-env.d.ts"]
   },
-  "formatter": { "indentStyle": "space" }
+  "formatter": { "indentStyle": "space" },
+  "overrides": [
+    {
+      "includes": ["**/*.css"],
+      "linter": {
+        "rules": { "style": { "noDescendingSpecificity": "off" } }
+      }
+    }
+  ]
 }

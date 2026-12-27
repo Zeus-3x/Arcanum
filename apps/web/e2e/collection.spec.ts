@@ -81,6 +81,7 @@ test("import a collection and use it while building", async ({ page }) => {
   await expect(
     page.getByText("You are missing 1 card, not counting basic lands."),
   ).toBeVisible();
+  await button("Add cards").click();
   await page.getByLabel("Only cards I own").check();
   await expect(
     page.getByRole("region", { name: "Find cards" }).getByRole("listitem"),

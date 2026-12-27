@@ -5,6 +5,8 @@ const NAMES: Record<string, string> = {
   R: "red",
   G: "green",
   C: "colorless",
+  T: "tap",
+  Q: "untap",
 };
 
 /** Mana symbols such as "{2}{R}". The letter shows as well, so color is never the only clue. */
@@ -23,5 +25,17 @@ export function Mana({ cost }: { cost: string }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** Rules text with its symbols drawn, as on the card. */
+export function RulesText({ text }: { text: string }) {
+  return text.split(/((?:\{[^}]+\})+)/).map((part, index) =>
+    part.startsWith("{") ? (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one text never reorder
+      <Mana key={index} cost={part} />
+    ) : (
+      part
+    ),
   );
 }

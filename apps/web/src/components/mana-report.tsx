@@ -24,11 +24,11 @@ export function ManaReport({
   const tallest = Math.max(1, ...mana.curve);
   const last = mana.curve.length - 1;
   return (
-    <details className="mana-report">
-      <summary>
+    <section className="mana-report" aria-label="Mana">
+      <h2>
         Mana: {mana.lands} {landWord(mana.lands)}, average cost{" "}
         {mana.averageManaValue.toFixed(1)}
-      </summary>
+      </h2>
       {mana.spellsWithLandBack > 0 && (
         <p className="note">
           Plus {mana.spellsWithLandBack}{" "}
@@ -90,7 +90,7 @@ export function ManaReport({
       ) : (
         <p className="note">Odds appear once the deck has 100 cards.</p>
       )}
-    </details>
+    </section>
   );
 }
 

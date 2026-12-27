@@ -23,7 +23,13 @@ export interface CardView {
   canLead: boolean;
   canBeCompanion: boolean;
   /** One per printed side. */
-  images: { small: string | undefined; normal: string | undefined }[];
+  images: {
+    normal: string | undefined;
+    /** Smaller, for lists. */
+    grid: string | undefined;
+    /** Only the art. Show the whole card on the same screen, as it names the artist. */
+    art: string | undefined;
+  }[];
 }
 
 export function cardView(
@@ -72,6 +78,10 @@ export function cardView(
       /^Legendary Enchantment — .*\bBackground\b/.test(card.typeLine),
     canBeCompanion: card.keywords.includes("Companion"),
     images:
-      printing?.images.map(({ small, normal }) => ({ small, normal })) ?? [],
+      printing?.images.map(({ normal, grid, art, art_crop }) => ({
+        normal,
+        grid: grid ?? normal,
+        art: art ?? art_crop,
+      })) ?? [],
   };
 }
