@@ -53,6 +53,16 @@ npm run deck -- history "My deck"
 npm run deck                                    # lists every command
 ```
 
+## Search cards
+
+With `npm run dev` running, search the catalog at `/api/cards/search`:
+
+```
+http://localhost:3000/api/cards/search?commander=true&type=goblin&identity=R
+```
+
+Filters: `name`, `type` (whole words), `text` (a phrase), `identity` (such as `WU`, or `C` for colorless), `minManaValue`, `maxManaValue`, `commander=true`, `includeNotLegal=true` and `page`.
+
 ## Change the database
 
 After editing `packages/db/src/schema.ts`, run `npm run db:generate`, review the SQL it creates, then migrate.
