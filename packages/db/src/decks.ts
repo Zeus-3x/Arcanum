@@ -254,21 +254,35 @@ const advance = (
     .set({ currentVersion, revision: deck.revision + 1, updatedAt: new Date() })
     .where(eq(decks.id, deck.id));
 
+/** Creates a deck, with constraints when restoring a backup. Refused if the contents break one. */
 export async function createDeck(
   db: Database,
   ownerId: string,
   name: string,
   content: CommanderDeck = { commanders: [], cards: [] },
+  constraints: Constraint[] = [],
 ): Promise<Deck> {
   const clean = normalize(content);
   const id = await db.transaction(async (tx) => {
-    await assertKnown(tx, cardIds(clean));
+    await assertKnown(tx, [
+      ...cardIds(clean),
+      ...constraints.map((constraint) => constraint.oracleId),
+    ]);
+    for (const { printingId, oracleId } of constraints)
+      if (printingId) await assertPrintingOf(tx, printingId, oracleId);
+    await assertConstraintsHold(tx, clean, constraints);
     const [deck] = await tx
       .insert(decks)
       .values({ ownerId, name, currentVersion: 1 })
       .returning({ id: decks.id });
     if (!deck) throw new Error("Could not create the deck");
     await writeVersion(tx, deck.id, null, clean, "Created");
+    if (constraints.length > 0)
+      await tx
+        .insert(deckConstraints)
+        .values(
+          constraints.map((constraint) => ({ deckId: deck.id, ...constraint })),
+        );
     return deck.id;
   });
   return loadDeck(db, ownerId, id);
