@@ -1,0 +1,27 @@
+import { connect, databaseUrl } from "@arcanum/db";
+import { applyMigrations } from "@arcanum/db/migrate";
+import { addTestCatalog, recreateTemplate } from "@arcanum/db/testing";
+
+await recreateTemplate(databaseUrl());
+await applyMigrations();
+const db = connect();
+await addTestCatalog(db, [
+  {
+    name: "Goblin Boss",
+    typeLine: "Legendary Creature — Goblin",
+    colors: ["R"],
+  },
+  {
+    name: "Pixie Queen",
+    typeLine: "Legendary Creature — Faerie",
+    colors: ["U"],
+  },
+  { name: "Mountain", typeLine: "Basic Land — Mountain", colors: ["R"] },
+  { name: "Bolt", typeLine: "Instant", colors: ["R"] },
+  { name: "Counter", typeLine: "Instant", colors: ["U"] },
+  { name: "Ring", oracleText: "Add two mana." },
+  ...Array.from({ length: 70 }, (_, n) => ({
+    name: `Relic ${String(n).padStart(2, "0")}`,
+  })),
+]);
+await db.$client.end();

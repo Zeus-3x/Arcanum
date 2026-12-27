@@ -18,6 +18,7 @@
     "format": "biome check --write .",
     "test": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:e2e": "npm run build && npm run test:e2e -w @arcanum/web",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:generate": "npm run generate -w @arcanum/db",
