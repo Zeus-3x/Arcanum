@@ -162,6 +162,44 @@ it("fills a legal deck with a bit of everything", () => {
   expect(count("Island Fan")).toBe(0);
 });
 
+it("only marks down cards whose support is missing", () => {
+  const best = { sets: 60, manaValue: 2 };
+  const candidates = [
+    ...pool,
+    make("Signet", "Artifact", {
+      ...best,
+      tags: ["ramp", "synergy-commander"],
+    }),
+    make("Glitter", "Enchantment — Aura", {
+      ...best,
+      tags: ["synergy-enchantment"],
+    }),
+    make("Gardener", "Creature — Elemental", {
+      ...best,
+      power: "5",
+      tags: ["typal-plant"],
+      oracleText: "When this enters, create a 0/1 green Plant creature token.",
+    }),
+    make("Plant Fan", "Creature — Elf", {
+      ...best,
+      power: "5",
+      tags: ["typal-plant"],
+      oracleText: "Plants you control get +1/+1.",
+    }),
+  ];
+  const plain = built({ candidates });
+  expect(plain.count("Signet")).toBe(1);
+  expect(plain.count("Gardener")).toBe(1);
+  expect(plain.count("Plant Fan")).toBe(0);
+  expect(plain.count("Glitter")).toBe(0);
+  // Voltron asks for auras.
+  const voltron = built({
+    candidates,
+    deck: { commanders: ["Boss"], cards: [], theme: "voltron" },
+  });
+  expect(voltron.count("Glitter")).toBe(1);
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });

@@ -108,6 +108,8 @@ const MEANINGFUL =
 /** Cards that do little unless the rest of the deck plays along. */
 const NEEDS_SUPPORT =
   /^synergy-(?!instant$|sorcery$|token|creature$)|^typal-(?!creature$)/;
+/** Support that every Commander deck has. */
+const ALWAYS_SUPPORTED = ["synergy-commander", "synergy-color-share"];
 const DRAWBACKS = ["drawback", "group-hug", "symmetrical"];
 
 export const isLand = (card: RulesCard) => hasType(card, "Land");
@@ -230,7 +232,11 @@ export function openWorkbench(
     deck.commanders.flatMap((id) => tagsOf.get(id) ?? []),
   );
   const lockedTags = [...start.keys()].flatMap((id) => tagsOf.get(id) ?? []);
-  const supported = new Set([...leaderTags, ...lockedTags]);
+  const supported = new Set([
+    ...ALWAYS_SUPPORTED,
+    ...leaderTags,
+    ...lockedTags,
+  ]);
   const mainType = theme?.parts.some((part) => part.mainType)
     ? chooseType(commanders, known(start, cards), allowed, leaderTags)
     : undefined;
@@ -300,7 +306,18 @@ export function openWorkbench(
         1.5,
         shared.reduce((total, tag) => total + rarity(tag), 0) / 5,
       );
-      const needs = tags.filter((tag) => NEEDS_SUPPORT.test(tag));
+      const fits = goals.flatMap((goal, index) =>
+        goal.fits(card, tags) ? [index] : [],
+      );
+      // A card the theme asks for has its support, except that a creature type is never a given.
+      const inTheme = fits.some((index) => goals[index]?.part);
+      const needs = tags.filter(
+        (tag) =>
+          NEEDS_SUPPORT.test(tag) &&
+          !(tag.startsWith("typal-")
+            ? makesType(card, tag.slice("typal-".length))
+            : inTheme),
+      );
       const strict = deckFaces(card).reduce((most, { manaCost }) => {
         const counts = [..."WUBRG"].map(
           (color) => manaCost.split(`{${color}}`).length - 1,
@@ -326,9 +343,7 @@ export function openWorkbench(
         score,
         shared,
         sets: candidate.sets,
-        fits: goals.flatMap((goal, index) =>
-          goal.fits(card, tags) ? [index] : [],
-        ),
+        fits,
         used: false,
       };
     });
@@ -438,6 +453,8 @@ function fitsCompanion(companion: RulesCard, card: RulesCard): boolean {
 
 interface BuildGoal {
   label: string;
+  /** It is a part of the theme, not a role any deck needs. */
+  part?: true;
   goal: Goal;
   weight: number;
   fits: (card: RulesCard, tags: readonly string[]) => boolean;
@@ -460,6 +477,7 @@ function buildGoals(
     ...(theme?.parts ?? []).map(
       (part): BuildGoal => ({
         label: part.name,
+        part: true,
         goal: part.goal,
         weight: 1.3,
         fits: part.mainType
@@ -484,6 +502,12 @@ function buildGoals(
     { label: "threat", goal: THREATS, weight: 0.8, fits: isThreat },
   ];
 }
+
+/** Avenger of Zendikar brings its own Plants. */
+const makesType = (card: RulesCard, type: string) =>
+  new RegExp(`\\bcreates?\\b[^.]*\\b${type}\\b[^.]*\\btokens?\\b`, "i").test(
+    text(card),
+  );
 
 /** A card that rewards Elves is no payoff for Goblins. */
 const rewardsType = (card: RulesCard, type: string | undefined) =>
