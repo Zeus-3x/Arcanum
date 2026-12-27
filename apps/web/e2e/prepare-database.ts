@@ -1,4 +1,4 @@
-import { connect, databaseUrl, rulings } from "@arcanum/db";
+import { cardTags, connect, databaseUrl, rulings } from "@arcanum/db";
 import { applyMigrations } from "@arcanum/db/migrate";
 import { addTestCatalog, cardId, recreateTemplate } from "@arcanum/db/testing";
 
@@ -39,4 +39,8 @@ await db.insert(rulings).values({
   publishedAt: "2020-01-02",
   comment: "The ring is round.",
 });
+await db.insert(cardTags).values([
+  { oracleId: cardId("Ring"), tags: ["mana-rock", "ramp"] },
+  { oracleId: cardId("Bolt"), tags: ["spot-removal"] },
+]);
 await db.$client.end();

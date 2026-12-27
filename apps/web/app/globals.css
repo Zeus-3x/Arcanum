@@ -348,6 +348,23 @@ h3 {
 .color-needs li {
   padding: 0.4rem 0;
 }
+.role-report ul {
+  list-style: none;
+  padding: 0;
+}
+.role-report li {
+  padding: 0.3rem 0;
+}
+.role-report li details {
+  margin: 0;
+}
+.role-report li small {
+  margin-left: 0.5rem;
+}
+.role-report .off {
+  color: var(--ink);
+}
+.off::before,
 .short::before {
   content: "▲ ";
   color: var(--accent);

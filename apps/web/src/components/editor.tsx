@@ -14,6 +14,7 @@ import { CardDetails } from "./card-details.tsx";
 import { CardSearch } from "./card-search.tsx";
 import { Mana } from "./mana.tsx";
 import { ManaReport } from "./mana-report.tsx";
+import { RoleReport } from "./role-report.tsx";
 
 const STATUS = {
   legal: "Legal deck",
@@ -429,6 +430,13 @@ export function Editor({ initial }: { initial: DeckView }) {
             </p>
           )}
           {size > 0 && <ManaReport mana={deck.mana} nameOf={nameOf} />}
+          {size > 0 && deck.roles && (
+            <RoleReport
+              analysis={deck.roles}
+              lands={deck.mana.lands}
+              nameOf={nameOf}
+            />
+          )}
           <label className="check">
             <input
               type="checkbox"

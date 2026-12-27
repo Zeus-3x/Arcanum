@@ -258,3 +258,24 @@ test("the mana report follows the deck", async ({ page }) => {
   await expect(report).toContainText("Mana: 37 lands");
   await expect(report).toContainText("Odds appear once the deck has 100 cards");
 });
+
+test("the role report counts cards and suggests lands", async ({ page }) => {
+  await create(
+    page,
+    LIST.replace("98 Mountain", "37 Mountain\n60 Bolt\n1 Relic 00"),
+  );
+  await look(page, "Deck");
+  const report = deck(page).locator(".role-report");
+  await report.getByText("What your cards do").click();
+  await expect(report).toContainText("Lands: 37 High: suggested 31 to 34");
+  await expect(report).toContainText("Single removal: 60 High: aim for");
+  await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
+  await report.getByText("Ramp: 1").click();
+  await expect(report.getByText("Ring", { exact: true })).toBeVisible();
+  await expect(report).toContainText(
+    "Not known yet for: Goblin Boss, Relic 00",
+  );
+  await button(page, "Remove one Bolt").click();
+  await expect(report).toContainText("Single removal: 59 aim for");
+  await expect(report).not.toContainText("suggested");
+});

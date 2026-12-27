@@ -1,13 +1,17 @@
 import {
   analyzeMana,
+  analyzeRoles,
   type CommanderDeck,
   type Conflict,
   type ManaAnalysis,
+  type RoleAnalysis,
   type ValidationResult,
 } from "@arcanum/core";
 import {
   type Database,
   type Deck,
+  findCardTags,
+  hasCardTags,
   listVersions,
   newestPrintings,
   ownedCounts,
@@ -31,6 +35,8 @@ export interface DeckView {
   validation: ValidationResult;
   lockConflicts: Conflict[];
   mana: ManaAnalysis;
+  /** Null until card tags have been downloaded. */
+  roles: RoleAnalysis | null;
   /** By Oracle ID. A card that has left the catalog is missing. */
   cards: Record<string, CardView>;
   /** Copies owned, by Oracle ID. Null if the player has not imported a collection. */
@@ -44,12 +50,15 @@ export async function deckView(
   deck: Deck,
 ): Promise<DeckView> {
   const cards = [...deck.cards.values()];
-  const [printings, versions, owned, hasCollection] = await Promise.all([
-    newestPrintings(db, cards),
-    listVersions(db, ownerId, deck.id),
-    ownedCounts(db, ownerId, [...deck.cards.keys()]),
-    ownsAnything(db, ownerId),
-  ]);
+  const [printings, versions, owned, hasCollection, tags, hasTags] =
+    await Promise.all([
+      newestPrintings(db, cards),
+      listVersions(db, ownerId, deck.id),
+      ownedCounts(db, ownerId, [...deck.cards.keys()]),
+      ownsAnything(db, ownerId),
+      findCardTags(db, deck.cards.keys()),
+      hasCardTags(db),
+    ]);
   return {
     id: deck.id,
     name: deck.name,
@@ -71,6 +80,7 @@ export async function deckView(
         cardView(card, printings.get(card.oracleId)),
       ]),
     ),
+    roles: hasTags ? analyzeRoles(deck.content, deck.cards, tags) : null,
     owned: hasCollection ? Object.fromEntries(owned) : null,
     history: versions.map(({ number, summary, createdAt }) => ({
       number,
