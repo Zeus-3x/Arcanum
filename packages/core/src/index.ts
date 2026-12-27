@@ -14,6 +14,11 @@ export {
   type ManaAnalysis,
 } from "./analysis/mana.ts";
 export {
+  findProblems,
+  type Problem,
+  type ProblemCode,
+} from "./analysis/problems.ts";
+export {
   isThemeId,
   THEME_IDS,
   THEMES,

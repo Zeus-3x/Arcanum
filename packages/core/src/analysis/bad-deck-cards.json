@@ -1,0 +1,518 @@
+[
+  {
+    "oracleId": "1816eede-c5bd-49df-958f-a3af64cb2932",
+    "name": "Omnath, Locus of Rage",
+    "layout": "normal",
+    "manaValue": 7,
+    "colorIdentity": ["G", "R"],
+    "keywords": ["Landfall"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Legendary Creature — Elemental",
+        "manaCost": "{3}{R}{R}{G}{G}",
+        "oracleText": "Landfall — Whenever a land you control enters, create a 5/5 red and green Elemental creature token.\nWhenever Omnath or another Elemental you control dies, Omnath deals 3 damage to any target.",
+        "power": "5"
+      }
+    ],
+    "tags": [
+      "landfall",
+      "repeatable-creature-tokens",
+      "spot-removal",
+      "typal-creature"
+    ]
+  },
+  {
+    "oracleId": "4ba5b3f6-503b-43e6-b66e-4f8c55cffed7",
+    "name": "Avenger of Zendikar",
+    "layout": "normal",
+    "manaValue": 7,
+    "colorIdentity": ["G"],
+    "keywords": ["Landfall"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Elemental",
+        "manaCost": "{5}{G}{G}",
+        "oracleText": "When this creature enters, create a 0/1 green Plant creature token for each land you control.\nLandfall — Whenever a land you control enters, you may put a +1/+1 counter on each Plant creature you control.",
+        "power": "5"
+      }
+    ],
+    "tags": ["landfall", "multiple-bodies", "typal-creature"]
+  },
+  {
+    "oracleId": "8c52bd39-0586-48ca-b263-17210cf9feb6",
+    "name": "Craterhoof Behemoth",
+    "layout": "normal",
+    "manaValue": 8,
+    "colorIdentity": ["G"],
+    "keywords": ["Haste"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Beast",
+        "manaCost": "{5}{G}{G}{G}",
+        "oracleText": "Haste\nWhen this creature enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.",
+        "power": "5"
+      }
+    ],
+    "tags": ["overrun"]
+  },
+  {
+    "oracleId": "2d3e6549-6cc6-434f-a189-ba3b55e64c34",
+    "name": "Rampaging Baloths",
+    "layout": "normal",
+    "manaValue": 6,
+    "colorIdentity": ["G"],
+    "keywords": ["Trample", "Landfall"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Beast",
+        "manaCost": "{4}{G}{G}",
+        "oracleText": "Trample\nLandfall — Whenever a land you control enters, create a 4/4 green Beast creature token.",
+        "power": "6"
+      }
+    ],
+    "tags": ["landfall", "repeatable-creature-tokens"]
+  },
+  {
+    "oracleId": "b34bb2dc-c1af-4d77-b0b3-a0fb342a5fc6",
+    "name": "Forest",
+    "layout": "normal",
+    "manaValue": 0,
+    "colorIdentity": ["G"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Basic Land — Forest",
+        "manaCost": "",
+        "oracleText": "({T}: Add {G}.)"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "oracleId": "a3fb7228-e76b-4e96-a40e-20b5fed75685",
+    "name": "Mountain",
+    "layout": "normal",
+    "manaValue": 0,
+    "colorIdentity": ["R"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Basic Land — Mountain",
+        "manaCost": "",
+        "oracleText": "({T}: Add {R}.)"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "oracleId": "a019e34d-00c4-4687-9d41-fe550bf1dbdc",
+    "name": "Talion, the Kindly Lord",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["B", "U"],
+    "keywords": ["Flying"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Legendary Creature — Faerie Noble",
+        "manaCost": "{2}{U}{B}",
+        "oracleText": "Flying\nAs Talion enters, choose a number between 1 and 10.\nWhenever an opponent casts a spell with mana value, power, or toughness equal to the chosen number, that player loses 2 life and you draw a card.",
+        "power": "3"
+      }
+    ],
+    "tags": ["draw-engine", "pure-draw", "tax"]
+  },
+  {
+    "oracleId": "b2c6aa39-2d2a-459c-a555-fb48ba993373",
+    "name": "Island",
+    "layout": "normal",
+    "manaValue": 0,
+    "colorIdentity": ["U"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Basic Land — Island",
+        "manaCost": "",
+        "oracleText": "({T}: Add {U}.)"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "oracleId": "56719f6a-1a6c-4c0a-8d21-18f7d7350b68",
+    "name": "Swamp",
+    "layout": "normal",
+    "manaValue": 0,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Basic Land — Swamp",
+        "manaCost": "",
+        "oracleText": "({T}: Add {B}.)"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "oracleId": "ee579a32-a048-4335-b966-231ba731cdea",
+    "name": "Phyrexian Arena",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Enchantment",
+        "manaCost": "{1}{B}{B}",
+        "oracleText": "At the beginning of your upkeep, you draw a card and lose 1 life."
+      }
+    ],
+    "tags": ["draw-engine", "pure-draw"]
+  },
+  {
+    "oracleId": "93cf50cf-0ecc-4d3e-abea-778c1ebacec4",
+    "name": "Massacre Wurm",
+    "layout": "normal",
+    "manaValue": 6,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Phyrexian Wurm",
+        "manaCost": "{3}{B}{B}{B}",
+        "oracleText": "When this creature enters, creatures your opponents control get -2/-2 until end of turn.\nWhenever a creature an opponent controls dies, that player loses 2 life.",
+        "power": "6"
+      }
+    ],
+    "tags": ["sweeper"]
+  },
+  {
+    "oracleId": "41820f91-27cf-41c0-bb5e-9adf6845a6a4",
+    "name": "Phyrexian Obliterator",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["B"],
+    "keywords": ["Trample"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Phyrexian Horror",
+        "manaCost": "{B}{B}{B}{B}",
+        "oracleText": "Trample\nWhenever a source deals damage to this creature, that source's controller sacrifices that many permanents of their choice.",
+        "power": "5"
+      }
+    ],
+    "tags": ["removal-land", "spot-removal"]
+  },
+  {
+    "oracleId": "644eeefd-e684-4ca8-8aef-a892ca130c07",
+    "name": "Teysa Karlov",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["B", "W"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Legendary Creature — Human Advisor",
+        "manaCost": "{2}{W}{B}",
+        "oracleText": "If a creature dying causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.\nCreature tokens you control have vigilance and lifelink.",
+        "power": "2"
+      }
+    ],
+    "tags": ["synergy-token"]
+  },
+  {
+    "oracleId": "bc71ebf6-2056-41f7-be35-b2e5c34afa99",
+    "name": "Plains",
+    "layout": "normal",
+    "manaValue": 0,
+    "colorIdentity": ["W"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Basic Land — Plains",
+        "manaCost": "",
+        "oracleText": "({T}: Add {W}.)"
+      }
+    ],
+    "tags": []
+  },
+  {
+    "oracleId": "310f141c-7f37-4729-aed6-dd9c09db448d",
+    "name": "Blood Artist",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Vampire",
+        "manaCost": "{1}{B}",
+        "oracleText": "Whenever this creature or another creature dies, target player loses 1 life and you gain 1 life.",
+        "power": "0"
+      }
+    ],
+    "tags": ["blood-artist-ability"]
+  },
+  {
+    "oracleId": "76b003e0-15af-4f22-bdf2-1ade5430964a",
+    "name": "Zulaport Cutthroat",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Creature — Human Rogue Ally",
+        "manaCost": "{1}{B}",
+        "oracleText": "Whenever this creature or another creature you control dies, each opponent loses 1 life and you gain 1 life.",
+        "power": "1"
+      }
+    ],
+    "tags": ["blood-artist-ability"]
+  },
+  {
+    "oracleId": "c7f33cea-2ec8-4081-9208-a5b1d86721b3",
+    "name": "Bastion of Remembrance",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Enchantment",
+        "manaCost": "{2}{B}",
+        "oracleText": "When this enchantment enters, create a 1/1 white Human Soldier creature token.\nWhenever a creature you control dies, each opponent loses 1 life and you gain 1 life."
+      }
+    ],
+    "tags": ["blood-artist-ability"]
+  },
+  {
+    "oracleId": "ea1eb902-a23c-44ff-9169-19baf71de238",
+    "name": "Talrand, Sky Summoner",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["U"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Legendary Creature — Merfolk Wizard",
+        "manaCost": "{2}{U}{U}",
+        "oracleText": "Whenever you cast an instant or sorcery spell, create a 2/2 blue Drake creature token with flying.",
+        "power": "2"
+      }
+    ],
+    "tags": ["repeatable-creature-tokens", "synergy-instant", "synergy-sorcery"]
+  },
+  {
+    "oracleId": "cc187110-1148-4090-bbb8-e205694a39f5",
+    "name": "Counterspell",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["U"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Instant",
+        "manaCost": "{U}{U}",
+        "oracleText": "Counter target spell."
+      }
+    ],
+    "tags": ["counterspell"]
+  },
+  {
+    "oracleId": "02090581-61aa-4348-ad57-451be8ee91c2",
+    "name": "Ponder",
+    "layout": "normal",
+    "manaValue": 1,
+    "colorIdentity": ["U"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Sorcery",
+        "manaCost": "{U}",
+        "oracleText": "Look at the top three cards of your library, then put them back in any order. You may shuffle.\nDraw a card."
+      }
+    ],
+    "tags": ["cantrip", "pure-draw"]
+  },
+  {
+    "oracleId": "0310dfdb-0498-488d-9f1a-279f8239e024",
+    "name": "Meren of Clan Nel Toth",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["B", "G"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Legendary Creature — Human Shaman",
+        "manaCost": "{2}{B}{G}",
+        "oracleText": "Whenever another creature you control dies, you get an experience counter.\nAt the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield. Otherwise, put it into your hand.",
+        "power": "3"
+      }
+    ],
+    "tags": ["reanimate-creature", "recursion"]
+  },
+  {
+    "oracleId": "240e85d3-e495-4877-8609-4b4056c402f7",
+    "name": "Victimize",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Sorcery",
+        "manaCost": "{2}{B}",
+        "oracleText": "Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return the chosen cards to the battlefield tapped."
+      }
+    ],
+    "tags": [
+      "reanimate-creature",
+      "recursion",
+      "sacrifice-outlet",
+      "sacrifice-outlet-creature"
+    ]
+  },
+  {
+    "oracleId": "c0d8fef4-65f4-4769-982d-b397d2b7e977",
+    "name": "Animate Dead",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["B"],
+    "keywords": ["Enchant"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Enchantment — Aura",
+        "manaCost": "{1}{B}",
+        "oracleText": "Enchant creature card in a graveyard\nWhen this Aura enters, if it's on the battlefield, it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura.\" Return enchanted creature card to the battlefield under your control and attach this Aura to it. When this Aura leaves the battlefield, that creature's controller sacrifices it.\nEnchanted creature gets -1/-0."
+      }
+    ],
+    "tags": ["reanimate-creature", "recursion"]
+  },
+  {
+    "oracleId": "994e27e1-0bff-47c9-a1e6-b9e3ae4ffb1e",
+    "name": "Planar Void",
+    "layout": "normal",
+    "manaValue": 1,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Enchantment",
+        "manaCost": "{B}",
+        "oracleText": "Whenever another card is put into a graveyard from anywhere, exile that card."
+      }
+    ],
+    "tags": ["hate-graveyard"]
+  },
+  {
+    "oracleId": "f4e32fc1-1b8d-441e-8e76-71f19f98e925",
+    "name": "Leyline of the Void",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["B"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Enchantment",
+        "manaCost": "{2}{B}{B}",
+        "oracleText": "If this card is in your opening hand, you may begin the game with it on the battlefield.\nIf a card would be put into an opponent's graveyard from anywhere, exile it instead."
+      }
+    ],
+    "tags": ["hate-graveyard"]
+  },
+  {
+    "oracleId": "613a41b8-0b4f-4995-bf1e-ca41f96e6438",
+    "name": "Blue Sun's Zenith",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["U"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "typeLine": "Instant",
+        "manaCost": "{X}{U}{U}{U}",
+        "oracleText": "Target player draws X cards. Shuffle Blue Sun's Zenith into its owner's library."
+      }
+    ],
+    "tags": ["burst-draw", "pure-draw", "recursion", "recursion-self"]
+  }
+]
