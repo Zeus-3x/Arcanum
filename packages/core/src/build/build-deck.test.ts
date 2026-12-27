@@ -638,6 +638,32 @@ describe("findWeakCards", () => {
       withCard(make("Fine", "Instant", { tags: ["spot-removal"], sets: 30 })),
     ).toEqual([]);
   });
+  it("keeps the first few cards that protect others", () => {
+    const shield = (n: number) =>
+      make(`Shield ${n}`, "Artifact", { tags: ["protection"] });
+    expect(withCard(shield(0))).toEqual([]);
+
+    const shields = [0, 1, 2, 3, 4].map(shield);
+    const bolts = deck.cards.filter((c) => c.oracleId.startsWith("Bolt"));
+    const weak = findWeakCards(
+      inputFor({
+        candidates: [...pool, star, ...shields],
+        deck: {
+          ...deck,
+          cards: deck.cards.map((c) => {
+            const oracleId = shields[bolts.indexOf(c)]?.card.oracleId;
+            return oracleId ? { oracleId, quantity: 1 } : c;
+          }),
+        },
+      }),
+    );
+    expect(weak[0]?.reasons).toContainEqual({
+      kind: "enough",
+      goal: "protection",
+      count: 5,
+      aim: 4,
+    });
+  });
   it("leaves locked and preferred cards alone", () => {
     for (const kind of ["require", "prefer"] as const)
       expect(

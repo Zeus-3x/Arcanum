@@ -1,3 +1,4 @@
+import { rolesOf } from "../analysis/card-roles.ts";
 import { supportsPayoff } from "../analysis/problems.ts";
 import { hasCreatureType, hasType } from "../commander/card-facts.ts";
 import type { RulesCard } from "../commander/types.ts";
@@ -38,6 +39,11 @@ const CLEAR_GAIN = 1.5;
 /** Enough options to give every listed card its own, even if a few break a rule. */
 const SHORTLIST = MOST_LISTED * 3;
 const COSTLY = 5;
+/**
+ * Three in four official decks play at most this many cards that protect others. The builder has no goal
+ * for them outside Voltron, but that does not make the first few a waste.
+ */
+const SOME_PROTECTION = 4;
 
 /** With this many cards of a type, a card that needs them has something to work with. */
 const ENOUGH_OF_TYPE = 4;
@@ -90,6 +96,9 @@ export function findWeakCards(input: BuildInput): WeakCard[] {
     const card = cards.get(id);
     return card ? [{ card, tags: tagsOf.get(id) ?? [] }] : [];
   });
+  const protects = (tags: readonly string[]) =>
+    rolesOf(tags).includes("protection");
+  const protection = list.filter(({ tags }) => protects(tags)).length;
   const bench = openWorkbench(
     input,
     new Map(deck.cards.map((c) => [c.oracleId, c.quantity])),
@@ -104,6 +113,10 @@ export function findWeakCards(input: BuildInput): WeakCard[] {
 
   const found = olds.flatMap((old) => {
     const { card, id: oracleId } = old;
+    const extraProtection =
+      protects(tagsOf.get(oracleId) ?? []) &&
+      !bench.goals.some(({ label }) => label === "protection");
+    if (extraProtection && protection <= SOME_PROTECTION) return [];
     const needs = bench.needs(old.fits);
     const score = (spell: Spell) =>
       bench.scoreNow(spell, needs, bench.expensive);
@@ -132,7 +145,14 @@ export function findWeakCards(input: BuildInput): WeakCard[] {
     const reasons: WeakReason[] = [];
     if (lacking) reasons.push({ kind: "lacks", ...lacking });
     if (old.strayCost > 0 && !works) reasons.push({ kind: "stray" });
-    if (old.fits.length === 0 && old.shared.length === 0)
+    if (extraProtection)
+      reasons.push({
+        kind: "enough",
+        goal: "protection",
+        count: protection,
+        aim: SOME_PROTECTION,
+      });
+    else if (old.fits.length === 0 && old.shared.length === 0)
       reasons.push({ kind: "no_job" });
     if (old.fits.every((index) => (needs[index] ?? 0) <= 0))
       for (const index of old.fits) {
