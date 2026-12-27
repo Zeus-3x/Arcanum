@@ -217,3 +217,58 @@ export const deckConstraints = pgTable(
     check("constraint_quantity", sql`${table.quantity} > 0`),
   ],
 );
+
+/** A record of each collection import. */
+export const collectionImports = pgTable(
+  "collection_imports",
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ownerId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    fileName: text().notNull(),
+    sha256: text().notNull(),
+    /** Whether it replaced the collection or added to it. */
+    replaced: boolean().notNull(),
+    copies: integer().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index().on(table.ownerId, table.createdAt)],
+);
+
+export const finish = pgEnum("finish", ["normal", "foil", "etched"]);
+
+/** Cards a player owns. Card and printing IDs are not foreign keys, for the same reason as in decks. */
+export const collectionItems = pgTable(
+  "collection_items",
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ownerId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    importId: uuid()
+      .notNull()
+      .references(() => collectionImports.id, { onDelete: "cascade" }),
+    oracleId: uuid().notNull(),
+    /** The Scryfall ID of the exact printing. Null when the file did not say clearly. */
+    printingId: uuid(),
+    quantity: integer().notNull(),
+    finish: finish().notNull(),
+    condition: text(),
+    language: text(),
+    binder: text(),
+    /** For one copy. Null means unknown, not free. */
+    purchasePrice: numeric(),
+    purchaseCurrency: text(),
+    misprint: boolean().notNull(),
+    altered: boolean().notNull(),
+    signed: boolean().notNull(),
+    /** Kept, but not counted as owned. */
+    proxy: boolean().notNull(),
+  },
+  (table) => [
+    index().on(table.ownerId, table.oracleId),
+    index().on(table.importId),
+    check("collection_item_quantity", sql`${table.quantity} > 0`),
+  ],
+);

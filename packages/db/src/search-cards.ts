@@ -11,7 +11,12 @@ import {
 } from "drizzle-orm";
 import { type Card, NOT_DECK_CARDS } from "./find-cards.ts";
 import type { Database } from "./index.ts";
-import { cards, catalogSnapshots, printings } from "./schema.ts";
+import {
+  cards,
+  catalogSnapshots,
+  collectionItems,
+  printings,
+} from "./schema.ts";
 
 export type Printing = typeof printings.$inferSelect;
 
@@ -30,6 +35,8 @@ export interface CardSearch {
   commander?: boolean | undefined;
   /** Also show banned cards and cards that no Commander deck can use. */
   includeNotLegal?: boolean | undefined;
+  /** Only cards this player owns. */
+  ownedBy?: string | undefined;
   limit: number;
   offset: number;
 }
@@ -73,6 +80,9 @@ export async function searchCards(
       : undefined,
     identity
       ? sql`${cards.colorIdentity} <@ ${sql.param([...identity])}::text[]`
+      : undefined,
+    search.ownedBy
+      ? sql`exists (select from ${collectionItems} where ${collectionItems.ownerId} = ${search.ownedBy} and ${collectionItems.oracleId} = ${cards.oracleId} and not ${collectionItems.proxy})`
       : undefined,
     minManaValue === undefined
       ? undefined

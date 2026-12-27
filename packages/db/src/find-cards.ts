@@ -20,7 +20,7 @@ const LEGALITY_ORDER = ["legal", "banned", "not_legal"];
  * If several cards share a name, one that Commander allows wins.
  */
 export async function findCardsByName(
-  db: Database,
+  db: Database | Transaction,
   names: Iterable<string>,
 ): Promise<Map<string, Card>> {
   const wanted = [...new Set([...names].map(normalizeCardName))];
