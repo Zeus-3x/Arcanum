@@ -43,6 +43,8 @@ export interface Theme {
   /** The plan often stops without the commander. */
   needsCommander?: true;
   parts: Part[];
+  /** Tags that further the plan when the commander has them too, though the theme does not need them. */
+  supports?: string[];
   /** Used instead of the general goals. */
   goals: Partial<Record<Role, Goal>>;
   /** Used instead of the range from the deck's costs. */
@@ -224,6 +226,7 @@ export const THEMES = {
     summary: "Make many creatures, then make them all matter at once.",
     weakness:
       "an opponent's board wipe, and token makers without payoffs or the reverse",
+    supports: ["attacking-matters"],
     parts: [
       {
         name: "Team payoffs",
@@ -268,6 +271,7 @@ export const THEMES = {
       "Build up one creature, usually the commander, and knock players out with it.",
     weakness: "removal in response to an aura, and forced sacrifice",
     needsCommander: true,
+    supports: ["attacking-matters"],
     parts: [
       {
         name: "Auras and equipment",

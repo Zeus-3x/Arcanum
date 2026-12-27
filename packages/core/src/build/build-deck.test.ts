@@ -286,6 +286,35 @@ it("gives a landfall deck something to spend its lands on", () => {
   expect(count("Land Counter") + count("Giant")).toBeGreaterThanOrEqual(7);
 });
 
+it("puts the theme before a common ability of the commander", () => {
+  const candidates = [
+    ...pool,
+    ...many(40, "Life Trinket", "Artifact", { tags: ["lifegain"] }),
+    make("Rare Friend", "Artifact", { tags: ["synergy-energy"], sets: 7 }),
+  ];
+  const countWith = (theme?: "voltron") => {
+    const input = inputFor({
+      candidates,
+      deck: { commanders: ["Boss"], cards: [], ...(theme && { theme }) },
+    });
+    const result = buildDeck({
+      ...input,
+      tagsOf: new Map([
+        ...input.tagsOf,
+        ["Boss", ["lifegain", "synergy-energy"]],
+      ]),
+    });
+    if (!result.ok) throw new Error("not built");
+    return (name: string) =>
+      result.deck.cards.filter(({ oracleId }) => oracleId.startsWith(name))
+        .length;
+  };
+  // Without a theme, what the commander does is the best clue there is.
+  expect(countWith()("Life Trinket")).toBeGreaterThan(0);
+  expect(countWith("voltron")("Life Trinket")).toBe(0);
+  expect(countWith("voltron")("Rare Friend")).toBe(1);
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });

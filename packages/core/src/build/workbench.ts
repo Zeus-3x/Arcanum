@@ -109,6 +109,11 @@ const OFTEN_PRINTED = 10;
 /** Tags that say what a commander cares about. The rest describe names, cycles or card styles, or a cost like giving up a land. */
 const MEANINGFUL =
   /-matters$|^synergy-|^typal-(?!creature$)|landfall|^reanimate|^sacrifice-outlet-(?:creature|artifact|universal)$|repeatable-creature-tokens|cast-trigger-you|blood-artist|lifegain|mill|flicker/;
+/**
+ * Outside the chosen theme, only a link that at most about 1 in 65 cards share counts. Hundreds of cards gain
+ * life or fill the graveyard, so one small ability of the commander would outweigh the theme.
+ */
+const RARE_LINK = Math.log(65);
 /** Cards that do little unless the rest of the deck plays along. */
 const NEEDS_SUPPORT =
   /^synergy-(?!instant$|sorcery$|token|creature$)|^typal-(?!creature$)/;
@@ -316,16 +321,25 @@ export function openWorkbench(
     .map((candidate): Spell => {
       const { card, tags } = candidate;
       const id = card.oracleId;
-      const shared = linked.filter((tag) => tags.includes(tag));
-      const synergy = Math.min(
-        1.5,
-        shared.reduce((total, tag) => total + rarity(tag), 0) / 5,
-      );
       const fits = goals.flatMap((goal, index) =>
         goal.fits(card, tags) ? [index] : [],
       );
       // A card the theme asks for has its support, except that a creature type is never a given.
       const inTheme = fits.some((index) => goals[index]?.part);
+      const helpsTheme =
+        inTheme || fits.some((index) => goals[index]?.themeRole);
+      const shared = linked.filter(
+        (tag) =>
+          tags.includes(tag) &&
+          (!theme ||
+            helpsTheme ||
+            theme.supports?.includes(tag) ||
+            rarity(tag) >= RARE_LINK),
+      );
+      const synergy = Math.min(
+        1.5,
+        shared.reduce((total, tag) => total + rarity(tag), 0) / 5,
+      );
       const needs = tags.filter(
         (tag) =>
           NEEDS_SUPPORT.test(tag) &&
@@ -472,6 +486,8 @@ interface BuildGoal {
   label: string;
   /** It is a part of the theme, not a role any deck needs. */
   part?: true;
+  /** A role that only this theme asks for, like making tokens. */
+  themeRole?: true;
   goal: Goal;
   weight: number;
   fits: (card: RulesCard, tags: readonly string[]) => boolean;
@@ -525,6 +541,7 @@ function buildGoals(
     ...roles.map(
       ([role, goal]): BuildGoal => ({
         label: role,
+        ...(!(role in ROLE_GOALS) && { themeRole: true }),
         goal,
         weight: 1,
         fits: (_, tags) => rolesOf(tags).some((each) => each === role),
