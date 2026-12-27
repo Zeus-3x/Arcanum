@@ -1,6 +1,10 @@
 "use client";
 
-import { type RowProblem, writeCsv } from "@arcanum/core";
+import {
+  type CollectionColumns,
+  type RowProblem,
+  writeCsv,
+} from "@arcanum/core";
 import type { CollectionPreview } from "@arcanum/db";
 import { useState } from "react";
 import {
@@ -9,6 +13,7 @@ import {
   deleteCollection,
   saveCollection,
 } from "../collection-actions.ts";
+import { ColumnChoices } from "./column-choices.tsx";
 
 const SHOWN = 50;
 const number = (value: number) => value.toLocaleString("en");
@@ -20,6 +25,8 @@ export function CollectionImport({
 }) {
   const [upload, setUpload] = useState<CollectionUpload>();
   const [preview, setPreview] = useState<CollectionPreview>();
+  /** Column choices that the preview does not show yet. */
+  const [columns, setColumns] = useState<CollectionColumns>();
   const [replace, setReplace] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,15 +46,20 @@ export function CollectionImport({
   };
   const check = (next: CollectionUpload) =>
     work(async () => {
-      setPreview(undefined);
+      // The same file read another way keeps its preview on screen meanwhile.
+      if (next.text !== upload?.text) setPreview(undefined);
+      setColumns(undefined);
       setUpload(next);
       const result = await checkCollection(next);
-      if ("error" in result) setMessage(result.error);
-      else setPreview(result.preview);
+      if ("error" in result) {
+        setPreview(undefined);
+        setMessage(result.error);
+      } else setPreview(result.preview);
     });
   const reset = () => {
     setUpload(undefined);
     setPreview(undefined);
+    setColumns(undefined);
     setAttempt((n) => n + 1);
   };
   const save = (input: CollectionUpload, expectedCopies: number) =>
@@ -94,10 +106,34 @@ export function CollectionImport({
       <p role="status">{busy ? "Working…" : message}</p>
       {preview && upload && (
         <form onSubmit={(event) => event.preventDefault()}>
-          <p>
-            <span className="big">{number(preview.copies)} cards</span> ready to
-            import, {number(preview.differentCards)} of them different.
-          </p>
+          {preview.needsColumns ? (
+            <p role="alert">
+              We do not know the columns in this file. Choose the card name, or
+              the set and collector number.
+            </p>
+          ) : (
+            <p>
+              <span className="big">{number(preview.copies)} cards</span> ready
+              to import, {number(preview.differentCards)} of them different.
+            </p>
+          )}
+          {preview.columns && (
+            <ColumnChoices
+              key={upload.text}
+              value={columns ?? preview.columns}
+              firstRows={preview.firstRows}
+              open={preview.needsColumns}
+              onChange={setColumns}
+            >
+              <button
+                type="button"
+                disabled={busy || !columns}
+                onClick={() => check({ ...upload, columns })}
+              >
+                Use these columns
+              </button>
+            </ColumnChoices>
+          )}
           {preview.proxies > 0 && (
             <p>
               {number(preview.proxies)} are proxies. They are kept but not
@@ -163,7 +199,7 @@ export function CollectionImport({
             <button
               type="button"
               className="primary"
-              disabled={busy || preview.copies === 0}
+              disabled={busy || !!columns || preview.copies === 0}
               onClick={() => save(upload, preview.copies)}
             >
               Import {number(preview.copies)} cards

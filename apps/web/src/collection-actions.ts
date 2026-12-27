@@ -1,6 +1,6 @@
 "use server";
 
-import { CsvError } from "@arcanum/core";
+import { COLLECTION_COLUMNS, CsvError } from "@arcanum/core";
 import {
   type CollectionPreview,
   clearCollection,
@@ -25,6 +25,12 @@ const upload = z.strictObject({
       "This does not look like a text or CSV file",
     ),
   includeLists: z.boolean(),
+  columns: z
+    .strictObject({
+      hasHeader: z.boolean(),
+      at: z.partialRecord(z.enum(COLLECTION_COLUMNS), z.int().min(0).max(999)),
+    })
+    .optional(),
 });
 const commit = upload.extend({ replace: z.boolean(), expectedCopies: z.int() });
 

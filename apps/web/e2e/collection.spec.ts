@@ -40,6 +40,25 @@ test("import a collection and use it while building", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Your collection is empty")).toBeVisible();
 
+  // Unknown columns are chosen by hand. The first row is a card here, not column names.
+  await choose("Ring;2\nBolt;1");
+  await expect(
+    page.getByText("We do not know the columns in this file"),
+  ).toBeVisible();
+  await expect(button("Import 0 cards")).toBeDisabled();
+  await page.getByLabel("The first row has column names").uncheck();
+  await page.getByLabel("Card name").selectOption("Column 1 (Ring)");
+  await page.getByLabel("Quantity").selectOption("Column 2 (2)");
+  await button("Use these columns").click();
+  await expect(
+    page.getByText("3 cards ready to import, 2 of them different."),
+  ).toBeVisible();
+  await page.getByLabel("Quantity").selectOption("Not in this file");
+  await expect(button("Import 3 cards")).toBeDisabled();
+  await button("Use these columns").click();
+  await expect(button("Import 2 cards")).toBeEnabled();
+  await button("Cancel").click();
+
   await choose(CSV);
   await button("Import 3 cards").click();
   await expect(page.getByText("3 cards owned, 2 different.")).toBeVisible();

@@ -288,6 +288,15 @@ button.name:hover {
 .mana [data-mana="G"] {
   background: #97cfa8;
 }
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin-block: 0.75rem;
+}
+.columns select {
+  width: 100%;
+}
 .inline {
   display: flex;
   align-items: end;
@@ -393,6 +402,9 @@ summary {
 .big {
   font-size: 1.5rem;
   font-weight: 600;
+}
+.collection details:has(.columns) {
+  justify-self: stretch;
 }
 .collection .actions {
   margin-left: 0;
