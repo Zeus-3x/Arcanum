@@ -6,6 +6,7 @@ import { gzipSync } from "node:zlib";
 import {
   combos,
   combosNear,
+  combosToPlan,
   combosUpdates,
   findCombos,
   hasCombos,
@@ -119,6 +120,10 @@ it("finds combos that need at most one more card, in the right colors", async ()
   expect(await near([A])).toEqual(["1", "2", "5", "6"]);
   expect(await twoCardCombos(db, [A, B])).toEqual([[A, B]]);
   expect(await twoCardCombos(db)).toHaveLength(4);
+  const toPlan = async (commander: string) =>
+    (await combosToPlan(db, [commander], ["B", "G"])).map(({ id }) => id);
+  expect(await toPlan(B)).toEqual(["1", "6"]);
+  expect(await toPlan(D)).toEqual(["1", "3", "6"]);
 });
 
 it.each([

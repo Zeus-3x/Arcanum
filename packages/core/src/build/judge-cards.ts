@@ -1,7 +1,9 @@
 import { rolesOf } from "../analysis/card-roles.ts";
+import { barsTwoCardCombos } from "../analysis/combos.ts";
 import { supportsPayoff } from "../analysis/problems.ts";
 import { hasCreatureType, hasType } from "../commander/card-facts.ts";
 import type { RulesCard } from "../commander/types.ts";
+import { completeCombos } from "./plan-combo.ts";
 import {
   type BuildInput,
   indexCards,
@@ -75,6 +77,14 @@ export function judgeCards(input: BuildInput) {
       .filter(({ kind }) => kind === "require" || kind === "prefer")
       .map(({ oracleId }) => oracleId),
   );
+  const { bracket, noCombos } = input.limits;
+  // A piece may look weak alone.
+  if (!barsTwoCardCombos(bracket) && !noCombos)
+    for (const { cards } of completeCombos(
+      input.combos ?? [],
+      new Set([...deck.commanders, ...deck.cards.map((c) => c.oracleId)]),
+    ))
+      for (const id of cards) wanted.add(id);
   const inDeck = new Set(
     deck.cards
       // Several copies are allowed only for cards made to be played in numbers.

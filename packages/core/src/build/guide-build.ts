@@ -4,11 +4,13 @@ import type { Conflict } from "../constraints.ts";
 import { withCopies } from "../edit-deck.ts";
 import {
   buildDeck,
+  comboReason,
   landMoneyFrom,
   mostToSpend,
   startBuild,
 } from "./build-deck.ts";
 import { colorShares } from "./build-lands.ts";
+import { completeCombos, rankCombos } from "./plan-combo.ts";
 import {
   type BuildInput,
   type BuildReason,
@@ -50,6 +52,8 @@ export type GuideResult =
 
 export const OPEN_SLOTS = "open_slots";
 export const LANDS = "lands";
+/** Pieces of a combo that wins, in the brackets built around one. */
+export const COMBO = "combo";
 const USUAL_OPTIONS = 5;
 
 /**
@@ -82,7 +86,10 @@ export function guideBuild(
   const planned = new Map(plan.deck.cards.map((c) => [c.oracleId, c.quantity]));
   const plannedSpells = copiesOf(planned, false);
   const spellsNow = total(copiesOf(start, false));
+  const have = new Set([...input.deck.commanders, ...start.keys()]);
+  const combos = input.combos ?? [];
   const steps: GuideStep[] = [
+    ...(bench.wantsCombo ? [comboStep()] : []),
     ...goals.map(({ label, goal, fits }, index) => {
       const inPlan = total(
         [
@@ -120,7 +127,9 @@ export function guideBuild(
   let more = false;
   for (const { card, id, reasons } of current.step === LANDS
     ? landOptions()
-    : spellOptions()) {
+    : current.step === COMBO
+      ? comboOptions()
+      : spellOptions()) {
     const next = withCopies(kept, id, (n) => n + 1);
     if (countErrors(next, cards) > errors) continue;
     if (options.length === most) {
@@ -135,6 +144,42 @@ export function guideBuild(
     });
   }
   return { ok: true, steps, current: current.step, options, more };
+
+  function comboStep(): GuideStep {
+    const [done] = completeCombos(combos, have);
+    const pieces = (
+      done ?? rankCombos(combos, bench, have, bench.money)[0]?.combo
+    )?.cards.filter((id) => !input.deck.commanders.includes(id));
+    return {
+      step: COMBO,
+      have: pieces?.filter((id) => have.has(id)).length ?? 0,
+      want: pieces?.length ?? 0,
+    };
+  }
+
+  /** The pieces that the best combos still lack. A card in several is offered for the best one. */
+  function comboOptions() {
+    const needs = bench.needs();
+    const offered = new Map<
+      string,
+      { card: RulesCard; id: string; reasons: () => BuildReason[] }
+    >();
+    if (completeCombos(combos, have).length === 0)
+      for (const { combo, missing } of rankCombos(combos, bench, have, money))
+        for (const spell of missing)
+          if (!offered.has(spell.id))
+            offered.set(spell.id, {
+              card: spell.card,
+              id: spell.id,
+              reasons: () => [
+                comboReason(combo, spell.id, cards),
+                ...bench
+                  .reasonsFor(spell, needs)
+                  .filter(({ kind }) => kind !== "best_left"),
+              ],
+            });
+    return offered.values();
+  }
 
   function spellOptions() {
     const goal = goals.findIndex(({ label }) => label === current?.step);

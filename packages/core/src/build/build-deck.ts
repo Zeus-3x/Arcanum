@@ -5,6 +5,7 @@ import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
 import type { Conflict } from "../constraints.ts";
 import { colorShares, colorsGiven, splitBasics } from "./build-lands.ts";
+import { completeCombos, rankCombos, winningResult } from "./plan-combo.ts";
 import {
   type BuildInput,
   type BuildReason,
@@ -15,6 +16,7 @@ import {
   PRICE_SHARE,
   type Spell,
   sum,
+  type WinningCombo,
 } from "./workbench.ts";
 
 export type BuildResult =
@@ -129,6 +131,18 @@ export function buildDeck(input: BuildInput): BuildResult {
       .filter((id) => !inDeck.has(id))
       .map((id) => [id, [{ kind: "locked" }]]),
   );
+  const pick = (spell: Spell, why: BuildReason[]) => {
+    spell.used = true;
+    picked.push(spell);
+    money -= cents(spell.id);
+    noteCard(spell.id);
+    spellCount++;
+    manaValue += spell.card.manaValue;
+    if (cheapHelp(spell.card, tagsOf.get(spell.id) ?? [])) cheap++;
+    reasons.set(spell.id, why);
+    for (const index of spell.fits) counts[index] = (counts[index] ?? 0) + 1;
+  };
+  if (bench.wantsCombo) addCombo();
   while (picked.length + Math.max(0, landsWanted() - landsNow) < room) {
     const left = room - picked.length - Math.max(0, landsWanted() - landsNow);
     const most = Math.max(0, money - landMoney);
@@ -148,15 +162,7 @@ export function buildDeck(input: BuildInput): BuildResult {
       }
     }
     if (!best) break;
-    best.used = true;
-    picked.push(best);
-    money -= cents(best.id);
-    noteCard(best.id);
-    spellCount++;
-    manaValue += best.card.manaValue;
-    if (cheapHelp(best.card, tagsOf.get(best.id) ?? [])) cheap++;
-    reasons.set(best.id, bench.reasonsFor(best, needs));
-    for (const index of best.fits) counts[index] = (counts[index] ?? 0) + 1;
+    pick(best, bench.reasonsFor(best, needs));
   }
 
   const finalCards = new Map(start);
@@ -195,6 +201,23 @@ export function buildDeck(input: BuildInput): BuildResult {
           ]
         : [],
   };
+
+  /** The best combo for this deck, unless it has one. Tutors are a goal of their own in these brackets. */
+  function addCombo() {
+    const have = new Set([...deck.commanders, ...start.keys()]);
+    const combos = input.combos ?? [];
+    if (completeCombos(combos, have).length > 0) return;
+    const [plan] = rankCombos(combos, bench, have, money);
+    if (!plan || plan.missing.length > room) return;
+    const needs = bench.needs();
+    for (const spell of plan.missing)
+      pick(spell, [
+        comboReason(plan.combo, spell.id, cards),
+        ...bench
+          .reasonsFor(spell, needs)
+          .filter(({ kind }) => kind !== "best_left"),
+      ]);
+  }
 
   function addLands(count: number) {
     if (basics.length === 0)
@@ -249,6 +272,18 @@ export function buildDeck(input: BuildInput): BuildResult {
     }
   }
 }
+
+export const comboReason = (
+  { cards: pieces, results }: WinningCombo,
+  id: string,
+  cards: ReadonlyMap<string, RulesCard>,
+): BuildReason => ({
+  kind: "combo",
+  with: pieces.flatMap((each) =>
+    each === id ? [] : (cards.get(each)?.name ?? []),
+  ),
+  result: winningResult(results) ?? "",
+});
 
 const refuse = (
   code: string,

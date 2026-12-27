@@ -34,6 +34,7 @@ export {
 export { type BuildResult, buildDeck } from "./build/build-deck.ts";
 export { findWeakCards, type WeakCard } from "./build/find-weak-cards.ts";
 export {
+  COMBO,
   type GuideOption,
   type GuideResult,
   type GuideStep,
@@ -57,6 +58,7 @@ export type {
   BuildInput,
   BuildReason,
   Candidate,
+  WinningCombo,
 } from "./build/workbench.ts";
 export {
   type BuildCheck,

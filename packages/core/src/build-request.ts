@@ -16,6 +16,8 @@ export interface BuildLimits {
   ownedOnly?: boolean | undefined;
   /** The highest bracket the deck should fit, from 1 to 5. */
   bracket?: number | undefined;
+  /** Brackets 4 and 5 are built around a combo unless the player does not want that. */
+  noCombos?: boolean | undefined;
 }
 
 export interface CardSupply {

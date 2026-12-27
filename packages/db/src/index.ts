@@ -8,6 +8,7 @@ export * from "./collection.ts";
 export {
   type Combo,
   combosNear,
+  combosToPlan,
   findCombos,
   hasCombos,
   twoCardCombos,

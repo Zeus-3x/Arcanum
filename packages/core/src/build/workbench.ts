@@ -61,6 +61,20 @@ export interface BuildInput {
   supply: CardSupply;
   /** Pairs of cards that are a combo by themselves, by Oracle ID. */
   twoCardCombos?: readonly (readonly [string, string])[];
+  /** Combos to build around in the brackets that allow it. Those that do not win are ignored. */
+  combos?: readonly WinningCombo[];
+}
+
+/** A combo of two cards, or three if one is the commander. */
+export interface WinningCombo {
+  id: string;
+  /** Oracle IDs. */
+  cards: string[];
+  results: string[];
+  /** Mana it takes, in symbols and sometimes words. */
+  mana: string;
+  /** One condition per line. */
+  prerequisites: string;
 }
 
 /** Why the builder added a card, as facts from the moment it was chosen. */
@@ -70,6 +84,8 @@ export type BuildReason =
   /** Scryfall tags the card shares with a commander. */
   | { kind: "commander"; tags: string[] }
   | { kind: "printed"; sets: number }
+  /** A piece of the combo that the deck is built around. `with` are the names of the others. */
+  | { kind: "combo"; with: string[]; result: string }
   | { kind: "locked" | "preferred" | "owned" }
   | { kind: "land"; colors: Color[] }
   | { kind: "basic_land" }
@@ -138,6 +154,8 @@ interface Pace {
   /** For a land that always enters tapped, beside what every deck loses. */
   tapped: number;
   fast: boolean;
+  /** For choosing a combo: how much good cards count, and what each mana takes off. */
+  combo: { quality: number; mana: number };
 }
 const NORMAL: Pace = {
   cost: 0.12,
@@ -145,6 +163,7 @@ const NORMAL: Pace = {
   high: 3.3,
   tapped: 0,
   fast: false,
+  combo: { quality: 1, mana: 0.2 },
 };
 const PACES: Record<number, Pace> = {
   4: {
@@ -154,8 +173,16 @@ const PACES: Record<number, Pace> = {
 
     tapped: 0.5,
     fast: true,
+    combo: { quality: 1, mana: 0.2 },
   },
-  5: { cost: 0.35, costWhenHigh: 0.5, high: 2.1, tapped: 1, fast: true },
+  5: {
+    cost: 0.35,
+    costWhenHigh: 0.5,
+    high: 2.1,
+    tapped: 1,
+    fast: true,
+    combo: { quality: 0.6, mana: 0.5 },
+  },
 };
 /** Mana to add for cards that cost more than their mana value. */
 const HIDDEN_COST = 3;
@@ -402,7 +429,7 @@ export function openWorkbench(
   );
   const changers = { all: 0, fastMana: 0 };
   const partners = new Map<string, Set<string>>();
-  if (!useBracket?.allows_intentional_two_card_combos)
+  if (!useBracket?.allows_intentional_two_card_combos || limits.noCombos)
     for (const [a, b] of input.twoCardCombos ?? []) {
       partners.set(a, (partners.get(a) ?? new Set()).add(b));
       partners.set(b, (partners.get(b) ?? new Set()).add(a));
@@ -423,18 +450,25 @@ export function openWorkbench(
     ...start.keys(),
   ])
     noteCard(id);
-  const fitsBracket = (id: string) => {
+  const fitsBracket = (
+    id: string,
+    /** Cards to be added at the same time. */
+    alongside: readonly string[] = [],
+  ) => {
     for (const other of partners.get(id) ?? [])
       if (present.has(other)) return false;
     const kind = GAME_CHANGERS.get(id);
     if (!kind || !useBracket) return true;
+    const others = alongside.flatMap((each) => GAME_CHANGERS.get(each) ?? []);
     const { max_game_changers: most, max_permanent_fast_mana_game_changers } =
       useBracket;
     return (
-      (most === null || changers.all < most) &&
+      (most === null || changers.all + others.length < most) &&
       (kind !== "permanent_fast_mana" ||
         max_permanent_fast_mana_game_changers === null ||
-        changers.fastMana < max_permanent_fast_mana_game_changers)
+        changers.fastMana +
+          others.filter((each) => each === "permanent_fast_mana").length <
+          max_permanent_fast_mana_game_changers)
     );
   };
 
@@ -589,6 +623,9 @@ export function openWorkbench(
     startSpells,
     landCards,
     wantedLands,
+    /** Whether to build around a combo. */
+    comboPace: pace.combo,
+    wantsCombo: pace.fast && !limits.noCombos,
     /** Whether the deck's cards cost a lot on average. */
     expensive: isExpensive(manaValue, spellCount, pace.high),
     isExpensive: (manaValue: number, spells: number) =>

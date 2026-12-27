@@ -8,7 +8,7 @@ import { findWeakCards } from "./find-weak-cards.ts";
 import { type GuideResult, guideBuild } from "./guide-build.ts";
 import { suggestPackages } from "./suggest-packages.ts";
 import { suggestSwaps } from "./suggest-swaps.ts";
-import type { BuildInput, Candidate } from "./workbench.ts";
+import type { BuildInput, Candidate, WinningCombo } from "./workbench.ts";
 
 const make = (
   oracleId: string,
@@ -203,6 +203,150 @@ describe("a two-card combo", () => {
   it("stays if the player put it in", () => {
     expect(count({ bracket: 2 }, ["Combo A"])).toBe(1);
     expect(count({ bracket: 2 }, ["Combo A", "Combo B"])).toBe(2);
+  });
+});
+
+describe("a deck built around a combo", () => {
+  const piece = (name: string, sets = 1) =>
+    make(name, "Enchantment", { ...RED, sets });
+  const extra = [piece("P1"), piece("P2"), piece("P3", 40), piece("P4", 40)];
+  const combo = (
+    id: string,
+    cards: string[],
+    more: Partial<WinningCombo> = {},
+  ): WinningCombo => ({
+    id,
+    cards,
+    results: ["Infinite lifegain", "Infinite damage"],
+    mana: "",
+    prerequisites: "",
+    ...more,
+  });
+  const inputWith = (
+    combos: WinningCombo[],
+    { start = [], ...options }: Options & { start?: string[] } = {},
+  ): BuildInput => {
+    const input = inputFor({
+      limits: { bracket: 4 },
+      candidates: [...pool, ...extra],
+      ...options,
+      deck: {
+        commanders: ["Boss"],
+        cards: start.map((oracleId) => ({ oracleId, quantity: 1 })),
+      },
+    });
+    return {
+      ...input,
+      cards: new Map([
+        ...input.cards,
+        ...extra.map(({ card }) => [card.oracleId, card] as const),
+      ]),
+      combos,
+    };
+  };
+  const pieces = (...args: Parameters<typeof inputWith>) => {
+    const result = buildDeck(inputWith(...args));
+    if (!result.ok) throw new Error("No deck");
+    return [...result.reasons]
+      .filter(([, why]) => why.some(({ kind }) => kind === "combo"))
+      .map(([id]) => id)
+      .sort();
+  };
+  const plain = combo("1", ["P1", "P2"]);
+
+  it("has the pieces, and says what they do together", () => {
+    const result = buildDeck(inputWith([plain]));
+    expect(result.ok && result.reasons.get("P1")?.[0]).toEqual({
+      kind: "combo",
+      with: ["P2"],
+      result: "Infinite damage",
+    });
+    expect(result.ok && result.deck.cards.map((c) => c.oracleId)).toEqual(
+      expect.arrayContaining(["P1", "P2"]),
+    );
+  });
+
+  it("is only made in brackets 4 and 5, unless the player wants none", () => {
+    expect(pieces([plain], { limits: { bracket: 5 } })).toEqual(["P1", "P2"]);
+    expect(pieces([plain], { limits: { bracket: 3 } })).toEqual([]);
+    expect(pieces([plain], { limits: {} })).toEqual([]);
+    expect(pieces([plain], { limits: { bracket: 4, noCombos: true } })).toEqual(
+      [],
+    );
+  });
+
+  it("uses a combo that wins, with good cards and few conditions", () => {
+    const better = combo("2", ["P3", "P4"]);
+    expect(pieces([plain, better])).toEqual(["P3", "P4"]);
+    for (const worse of [
+      { results: ["Infinite lifegain"] },
+      { prerequisites: "You have a way to give P3 lifelink." },
+      { mana: "{9}{9}" },
+    ])
+      expect(pieces([plain, { ...better, ...worse }])).toEqual(["P1", "P2"]);
+  });
+
+  it("prefers one with the commander, or with cards already there", () => {
+    const leader = combo("2", ["P1", "Boss"]);
+    expect(pieces([plain, leader])).toEqual(["P1"]);
+    const other = combo("3", ["P2", "P3"]);
+    expect(pieces([plain, other], { start: ["P1"] })).toEqual(["P2"]);
+    expect(pieces([plain, other], { start: ["P1", "P2"] })).toEqual([]);
+  });
+
+  it("respects exclusions and the budget", () => {
+    expect(
+      pieces([plain], {
+        constraints: [{ oracleId: "P2", kind: "exclude", quantity: 1 }],
+      }),
+    ).toEqual([]);
+    const usd = Object.fromEntries(
+      [BOSS, ...pool, ...extra].map(({ card }) => [card.oracleId, 0.1]),
+    );
+    const limits = { bracket: 4, budgetUsd: 100 };
+    expect(pieces([plain], { limits, usd })).toEqual(["P1", "P2"]);
+    expect(pieces([plain], { limits, usd: { ...usd, P2: 60 } })).toEqual([]);
+  });
+
+  it("gets a step in the guide, until the combo is there", () => {
+    const step = (start: string[]) => {
+      const guide = guideBuild(inputWith([plain], { start }), {
+        step: "combo",
+      });
+      if (!guide.ok) throw new Error("No guide");
+      return [
+        guide.steps[0],
+        guide.options.map(({ card }) => card.oracleId).sort(),
+      ];
+    };
+    expect(step([])).toEqual([
+      { step: "combo", have: 0, want: 2 },
+      ["P1", "P2"],
+    ]);
+    expect(step(["P1"])).toEqual([{ step: "combo", have: 1, want: 2 }, ["P2"]]);
+    expect(step(["P1", "P2"])).toEqual([
+      { step: "combo", have: 2, want: 2 },
+      [],
+    ]);
+  });
+
+  it("is not advised to give up a piece", () => {
+    const built = buildDeck(inputWith([plain]));
+    if (!built.ok) throw new Error("No deck");
+    const stars = Array.from({ length: 5 }, (_, n) =>
+      make(`Star ${n}`, "Instant", {
+        ...RED,
+        tags: ["spot-removal"],
+        sets: 60,
+      }),
+    );
+    const weak = (combos: WinningCombo[]) =>
+      findWeakCards({
+        ...inputWith(combos, { candidates: [...pool, ...extra, ...stars] }),
+        deck: built.deck,
+      }).map(({ card }) => card.oracleId);
+    expect(weak([])).toEqual(expect.arrayContaining(["P1", "P2"]));
+    expect(weak([plain]).filter((id) => id.startsWith("P"))).toEqual([]);
   });
 });
 
