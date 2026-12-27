@@ -4,6 +4,7 @@ import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
 import type { CardConstraint } from "../constraints.ts";
 import { buildDeck } from "./build-deck.ts";
+import { findWeakCards } from "./find-weak-cards.ts";
 import { suggestSwaps } from "./suggest-swaps.ts";
 import type { BuildInput, Candidate } from "./workbench.ts";
 
@@ -595,5 +596,68 @@ describe("suggestSwaps", () => {
     expect(reason(old, [lock(old)])).toMatchObject({ reason: "locked" });
     expect(reason("Mountain")).toMatchObject({ reason: "basic_land" });
     expect(reason("Nothing")).toMatchObject({ reason: "not_in_deck" });
+  });
+});
+
+describe("findWeakCards", () => {
+  const { deck } = built();
+  const star = make("Star", "Instant", { tags: ["spot-removal"], sets: 40 });
+  /** The built deck with one card swapped for another, and one clearly better card outside it. */
+  const withCard = (candidate: Candidate, options: Options = {}) => {
+    const [first] = deck.cards.filter((c) => c.oracleId.startsWith("Bolt"));
+    const { oracleId } = candidate.card;
+    return findWeakCards(
+      inputFor({
+        ...options,
+        candidates: [...pool, star, candidate],
+        deck: {
+          ...deck,
+          ...options.deck,
+          cards: deck.cards.map((c) =>
+            c === first ? { oracleId, quantity: 1 } : c,
+          ),
+        },
+      }),
+    );
+  };
+
+  it("finds nothing to replace in a deck it built", () => {
+    expect(findWeakCards(inputFor({ deck }))).toEqual([]);
+  });
+  it("names a card without a job, and a better one to try", () => {
+    const [weak, ...rest] = withCard(make("Dud", "Artifact"));
+    expect(weak).toMatchObject({
+      card: { name: "Dud" },
+      reasons: [{ kind: "no_job" }],
+    });
+    expect(weak?.better.card.name).toBe("Star");
+    expect(rest).toEqual([]);
+  });
+  it("does not call a card weak when nothing is clearly better", () => {
+    expect(
+      withCard(make("Fine", "Instant", { tags: ["spot-removal"], sets: 30 })),
+    ).toEqual([]);
+  });
+  it("leaves locked and preferred cards alone", () => {
+    for (const kind of ["require", "prefer"] as const)
+      expect(
+        withCard(make("Dud", "Artifact"), {
+          constraints: [{ oracleId: "Dud", kind, quantity: 1 }],
+        }),
+      ).toEqual([]);
+  });
+  it("claims missing support only for types it can count", () => {
+    const reasonsFor = (tag: string) =>
+      withCard(make("Helper", "Artifact", { tags: [tag] })).flatMap(
+        ({ reasons }) => reasons,
+      );
+    expect(reasonsFor("synergy-vehicle")).toContainEqual({
+      kind: "lacks",
+      type: "Vehicle",
+      count: 0,
+    });
+    expect(reasonsFor("synergy-tapped").map(({ kind }) => kind)).not.toContain(
+      "lacks",
+    );
   });
 });

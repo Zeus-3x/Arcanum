@@ -98,18 +98,51 @@ const STOPS_ALL_GRAVEYARDS = [
   /^cards in graveyards can't be the targets/im,
 ];
 
+const strayPairs = (
+  card: RulesCard,
+  tags: readonly string[],
+  theme: ThemeId | undefined,
+) =>
+  PAIRS.filter(
+    (pair) =>
+      pair.theme !== theme &&
+      fitsNamedPart(pair.theme, pair.payoff, card, tags),
+  );
+
+const partOf = (theme: ThemeId, name: string) =>
+  (THEMES[theme] as Theme).parts.find((part) => part.name === name);
+const fitsNamedPart = (
+  theme: ThemeId,
+  name: string,
+  card: RulesCard,
+  tags: readonly string[],
+) => {
+  const part = partOf(theme, name);
+  return part !== undefined && fitsPart(part, card, tags);
+};
+
 /** A payoff for another theme that would do nothing without that theme's other half. */
 export const isStrayPayoff = (
   card: RulesCard,
   tags: readonly string[],
   theme: ThemeId | undefined,
+) => strayPairs(card, tags, theme).length > 0;
+
+/** Whether a deck has enough of the other half for its stray payoffs to work anyway. */
+export const supportsPayoff = (
+  card: RulesCard,
+  tags: readonly string[],
+  theme: ThemeId | undefined,
+  list: readonly { card: RulesCard; tags: readonly string[] }[],
 ) =>
-  PAIRS.some(
+  strayPairs(card, tags, theme).every(
     (pair) =>
-      pair.theme !== theme &&
-      (THEMES[pair.theme] as Theme).parts.some(
-        (part) => part.name === pair.payoff && fitsPart(part, card, tags),
-      ),
+      // Every deck plays lands, so landfall always does something.
+      pair.theme === "landfall" ||
+      list.filter((other) =>
+        fitsNamedPart(pair.theme, pair.needs, other.card, other.tags),
+      ).length >=
+        (partOf(pair.theme, pair.needs)?.goal.min ?? 0) / 2,
   );
 
 export const stopsAllGraveyards = (card: RulesCard) =>

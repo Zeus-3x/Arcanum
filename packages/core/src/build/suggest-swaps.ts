@@ -3,13 +3,12 @@ import { analyzeMana } from "../analysis/mana.ts";
 import { findProblems } from "../analysis/problems.ts";
 import { hasType, isBasicLand } from "../commander/card-facts.ts";
 import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
-import { validateCommanderDeck } from "../commander/validate.ts";
 import { withCopies } from "../edit-deck.ts";
 import { colorShares, colorsGiven } from "./build-lands.ts";
 import {
   type BuildInput,
+  countErrors,
   indexCards,
-  isExpensive,
   isLand,
   openWorkbench,
 } from "./workbench.ts";
@@ -78,12 +77,6 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
       .filter(({ id }) => id !== oracleId && affordable(id));
   else {
     const needs = bench.needs();
-    const spellCount = startSpells.reduce((n, s) => n + s.quantity, 0);
-    const manaValue = startSpells.reduce(
-      (n, { card, quantity }) => n + card.manaValue * quantity,
-      0,
-    );
-    const expensive = isExpensive(manaValue, spellCount);
     const weigh = (indexes: readonly number[]) =>
       indexes.reduce(
         (sum, index) => sum + jobWeight(goals[index]?.label ?? ""),
@@ -103,7 +96,7 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
               {
                 card: spell.card,
                 score:
-                  bench.scoreNow(spell, needs, expensive) +
+                  bench.scoreNow(spell, needs, bench.expensive) +
                   SIMILAR_WEIGHT * similar -
                   COST_DISTANCE *
                     Math.abs(spell.card.manaValue - old.manaValue),
@@ -122,19 +115,15 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
         }) ?? []
       ).map(({ code, message }) => [`${code} ${kindOf(message)}`, message]),
     );
-  const errorsOf = (next: CommanderDeck) =>
-    validateCommanderDeck(next, cards).issues.filter(
-      ({ severity }) => severity === "error",
-    ).length;
   const before = problemsOf(deck);
-  const errors = errorsOf(deck);
+  const errors = countErrors(deck, cards);
 
   const swaps: Swap[] = [];
   for (const { card } of ranked.slice(0, SHORTLIST)) {
     if (swaps.length === MOST_SWAPS) break;
     const id = card.oracleId;
     const next = withCopies(without, id, (n) => n + 1);
-    if (errorsOf(next) > errors) continue;
+    if (countErrors(next, cards) > errors) continue;
     const after = problemsOf(next);
     const newJobs = jobsOf(card);
     swaps.push({

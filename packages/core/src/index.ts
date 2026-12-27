@@ -27,6 +27,11 @@ export {
 } from "./analysis/themes.ts";
 export { type BuildResult, buildDeck } from "./build/build-deck.ts";
 export {
+  findWeakCards,
+  type WeakCard,
+  type WeakReason,
+} from "./build/find-weak-cards.ts";
+export {
   type Swap,
   type SwapResult,
   suggestSwaps,

@@ -77,6 +77,13 @@ export interface Spell {
   sets: number;
   /** Indexes of the goals it helps with. */
   fastMana: boolean;
+  /** Tags of cards it needs, if nothing suggests that the deck has them, and what it loses for that. */
+  lacks: string[];
+  lacksCost: number;
+  /** What it loses for rewarding a plan that is not the theme. */
+  strayCost: number;
+  /** What its price takes off the score. A card already in the deck should not lose points for that. */
+  priceCost: number;
   fits: number[];
   used: boolean;
 }
@@ -188,6 +195,15 @@ const needFor = ({ min, aim, max }: Goal, count: number, part = false) =>
 export const isExpensive = (manaValue: number, spells: number) =>
   spells > 0 && manaValue / spells > HIGH_AVERAGE;
 
+/** How many rules the deck breaks. */
+export const countErrors = (
+  deck: CommanderDeck,
+  cards: ReadonlyMap<string, RulesCard>,
+) =>
+  validateCommanderDeck(deck, cards).issues.filter(
+    ({ severity }) => severity === "error",
+  ).length;
+
 /** Every card the input knows, and its tags. */
 export function indexCards(input: BuildInput) {
   const cards = new Map(input.cards);
@@ -206,6 +222,8 @@ export function indexCards(input: BuildInput) {
 export function openWorkbench(
   input: BuildInput,
   start: ReadonlyMap<string, number>,
+  /** Cards of `start` to score too, as if they could be added. */
+  scored: ReadonlySet<string> = new Set(),
 ) {
   const { deck, constraints, limits, supply } = input;
   const { cards, tagsOf } = indexCards(input);
@@ -239,6 +257,7 @@ export function openWorkbench(
       const id = card.oracleId;
       if (excluded.has(id) || isMeldResult(card)) return false;
       if (isBasicLand(card)) return true;
+      if (scored.has(id)) return true;
       if (start.has(id) || deck.commanders.includes(id)) return false;
       if (id === deck.companion) return false;
       if (limits.ownedOnly && !own(id)) return false;
@@ -269,12 +288,14 @@ export function openWorkbench(
   const leaderTags = new Set(
     deck.commanders.flatMap((id) => tagsOf.get(id) ?? []),
   );
-  const lockedTags = [...start.keys()].flatMap((id) => tagsOf.get(id) ?? []);
-  const supported = new Set([
-    ...ALWAYS_SUPPORTED,
-    ...leaderTags,
-    ...lockedTags,
-  ]);
+  const providers = new Map<string, number>();
+  for (const id of start.keys())
+    for (const tag of new Set(tagsOf.get(id)))
+      providers.set(tag, (providers.get(tag) ?? 0) + 1);
+  const supported = new Set([...ALWAYS_SUPPORTED, ...leaderTags]);
+  // A card cannot support itself.
+  const hasSupport = (tag: string, id: string) =>
+    supported.has(tag) || (providers.get(tag) ?? 0) > (start.has(id) ? 1 : 0);
   const mainType = theme?.parts.some((part) => part.mainType)
     ? chooseType(commanders, known(start, cards), allowed, leaderTags)
     : undefined;
@@ -372,6 +393,13 @@ export function openWorkbench(
         );
         return Math.max(most, ...counts);
       }, 0);
+      const unsupported =
+        needs.length > 0 && !needs.some((tag) => hasSupport(tag, id));
+      const lacksCost = unsupported ? WEIGHTS.wrongSupport : 0;
+      const strayCost = isStrayPayoff(card, tags, deck.theme)
+        ? WEIGHTS.strayPayoff
+        : 0;
+      const priceCost = WEIGHTS.price * Math.log(1 + cents(id) / 500);
       const score =
         WEIGHTS.quality * qualityOf(candidate, newSince, usd.get(id) ?? 0) +
         WEIGHTS.synergy * synergy +
@@ -380,12 +408,10 @@ export function openWorkbench(
         (owned && own(id) ? WEIGHTS.owned : 0) -
         WEIGHTS.cost * Math.max(0, card.manaValue - 2) -
         WEIGHTS.strictColors * Math.max(0, strict - 1) * (identity.length - 1) -
-        WEIGHTS.price * Math.log(1 + cents(id) / 500) -
+        priceCost -
         (DRAWBACKS.some((tag) => tags.includes(tag)) ? WEIGHTS.drawback : 0) -
-        (needs.length > 0 && !needs.some((tag) => supported.has(tag))
-          ? WEIGHTS.wrongSupport
-          : 0) -
-        (isStrayPayoff(card, tags, deck.theme) ? WEIGHTS.strayPayoff : 0) -
+        lacksCost -
+        strayCost -
         (fits.length === 0 && shared.length === 0 ? WEIGHTS.noJob : 0);
       return {
         card,
@@ -395,6 +421,10 @@ export function openWorkbench(
         sets: candidate.sets,
         fits,
         fastMana,
+        lacks: unsupported ? needs : [],
+        lacksCost,
+        strayCost,
+        priceCost,
         used: false,
       };
     });
@@ -410,6 +440,11 @@ export function openWorkbench(
       if (goal.fits(card, tagsOf.get(card.oracleId) ?? []))
         counts[index] = (counts[index] ?? 0) + quantity;
     });
+
+  const spellCount = sum(startSpells.map(({ quantity }) => quantity));
+  const manaValue = sum(
+    startSpells.map(({ card, quantity }) => card.manaValue * quantity),
+  );
 
   const wantedLands = landTypesWanted(commanders);
   const landCards = allowed.filter(({ card }) => isLand(card));
@@ -428,16 +463,23 @@ export function openWorkbench(
     spells,
     basics,
     startSpells,
+    /** Whether the deck's cards cost a lot on average. */
+    expensive: isExpensive(manaValue, spellCount),
     /** Cents left of the budget. Infinite without one. */
     money,
     cents,
     fitsBracket,
     countChanger,
-    /** How much each goal wants another card now. */
-    needs: () =>
+    /** How much each goal wants another card now, or would without a card that fits the goals in `without`. */
+    needs: (without: readonly number[] = []) =>
       goals.map(
         ({ goal, weight, part }, index) =>
-          weight * needFor(goal, counts[index] ?? 0, part),
+          weight *
+          needFor(
+            goal,
+            (counts[index] ?? 0) - (without.includes(index) ? 1 : 0),
+            part,
+          ),
       ),
     scoreNow: (spell: Spell, needs: readonly number[], expensive: boolean) =>
       spell.score +
