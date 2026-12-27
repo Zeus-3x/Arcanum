@@ -38,15 +38,23 @@ export type BuildResult =
 /** A single card may use this many times an even share of the money left. */
 const PRICE_SHARE = 4;
 const LAND_BUDGET = 0.12;
+
+/** The most one card may cost when `slots` more must come out of the same money. */
+export const mostToSpend = (money: number, slots: number) =>
+  Math.min(money, (money / Math.max(1, slots)) * PRICE_SHARE);
+/** Money kept back for lands. Without a budget there is nothing to keep back. */
+export const landMoneyFrom = (money: number, colors: number) =>
+  colors > 1 && Number.isFinite(money) ? money * LAND_BUDGET : 0;
+
 /** Lands above the usual number before we say so. */
 const EXTRA_LANDS = 3;
 
-/**
- * Fills a deck to its full size. It adds one card at a time, choosing what the deck needs most, then
- * lands to match. The same input always gives the same deck. Every lock, exclusion and limit holds, or
- * it returns the conflicts instead.
- */
-export function buildDeck(input: BuildInput): BuildResult {
+/** The deck with every locked card in it and the slots still empty, or what makes building impossible. */
+export function startBuild(
+  input: BuildInput,
+):
+  | { ok: true; start: Map<string, number>; room: number }
+  | { ok: false; conflicts: Conflict[] } {
   const { deck, constraints, limits, supply } = input;
   const { cards } = indexCards(input);
 
@@ -80,14 +88,26 @@ export function buildDeck(input: BuildInput): BuildResult {
         : "The deck and locked cards take more slots than a deck has",
       ["remove_from_deck"],
     );
-  const kept = checkKept(input, start, cards);
-  if (kept) return kept;
+  return checkKept(input, start, cards) ?? { ok: true, start, room };
+}
+
+/**
+ * Fills a deck to its full size. It adds one card at a time, choosing what the deck needs most, then
+ * lands to match. The same input always gives the same deck. Every lock, exclusion and limit holds, or
+ * it returns the conflicts instead.
+ */
+export function buildDeck(input: BuildInput): BuildResult {
+  const { deck } = input;
+  const { cards } = indexCards(input);
+  const started = startBuild(input);
+  if (!started.ok) return started;
+  const { start, room } = started;
 
   const bench = openWorkbench(input, start);
-  const { identity, commanders, tagsOf, theme, goals, counts, spells } = bench;
+  const { identity, commanders, tagsOf, theme, counts, spells } = bench;
   const { basics, startSpells, cents, fitsBracket, countChanger } = bench;
   let { money } = bench;
-  const landMoney = identity.length > 1 ? money * LAND_BUDGET : 0;
+  const landMoney = landMoneyFrom(money, identity.length);
 
   const startLands = known(start, cards).filter(({ card }) => isLand(card));
   const landsNow = startLands.reduce((n, { quantity }) => n + quantity, 0);
@@ -119,7 +139,7 @@ export function buildDeck(input: BuildInput): BuildResult {
   while (picked.length + Math.max(0, landsWanted() - landsNow) < room) {
     const left = room - picked.length - Math.max(0, landsWanted() - landsNow);
     const most = Math.max(0, money - landMoney);
-    const share = (most / left) * PRICE_SHARE;
+    const share = mostToSpend(most, left);
     const high = isExpensive(manaValue, spellCount);
     const needs = bench.needs();
     let best: Spell | undefined;
@@ -127,7 +147,7 @@ export function buildDeck(input: BuildInput): BuildResult {
     for (const spell of spells) {
       if (spell.used) continue;
       const price = cents(spell.id);
-      if (price > most || price > share || !fitsBracket(spell.id)) continue;
+      if (price > share || !fitsBracket(spell.id)) continue;
       const score = bench.scoreNow(spell, needs, high);
       if (score > bestScore) {
         best = spell;
@@ -142,31 +162,7 @@ export function buildDeck(input: BuildInput): BuildResult {
     spellCount++;
     manaValue += best.card.manaValue;
     if (cheapHelp(best.card, tagsOf.get(best.id) ?? [])) cheap++;
-    const why: BuildReason[] = [
-      ...[...best.fits]
-        .sort((a, b) => (needs[b] ?? 0) - (needs[a] ?? 0))
-        .flatMap((index) => {
-          const entry = goals[index];
-          const had = counts[index] ?? 0;
-          return entry && had < entry.goal.aim
-            ? [
-                {
-                  kind: "need" as const,
-                  goal: entry.label,
-                  had,
-                  aim: entry.goal.aim,
-                },
-              ]
-            : [];
-        }),
-      ...(best.shared.length > 0
-        ? [{ kind: "commander" as const, tags: best.shared }]
-        : []),
-    ];
-    reasons.set(best.id, [
-      ...(why.length > 0 ? why : [{ kind: "best_left" as const }]),
-      ...bench.generalReasons(best.id, best.sets),
-    ]);
+    reasons.set(best.id, bench.reasonsFor(best, needs));
     for (const index of best.fits) counts[index] = (counts[index] ?? 0) + 1;
   }
 
@@ -236,8 +232,8 @@ export function buildDeck(input: BuildInput): BuildResult {
     let added = 0;
     for (const { id, colors, sets } of ranked) {
       if (added >= mostNow) break;
-      const share = (money / (mostNow - added)) * PRICE_SHARE;
-      if (cents(id) > money || cents(id) > share || !fitsBracket(id)) continue;
+      if (cents(id) > mostToSpend(money, mostNow - added) || !fitsBracket(id))
+        continue;
       finalCards.set(id, 1);
       countChanger(id);
       money -= cents(id);
@@ -265,7 +261,7 @@ const refuse = (
   code: string,
   message: string,
   resolutions: Conflict["resolutions"],
-): BuildResult => ({
+): { ok: false; conflicts: Conflict[] } => ({
   ok: false,
   conflicts: [{ code, message, cards: [], resolutions }],
 });

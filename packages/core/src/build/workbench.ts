@@ -453,6 +453,13 @@ export function openWorkbench(
     identity,
   );
 
+  /** Reasons that hold for spells and lands alike. */
+  const generalReasons = (id: string, sets: number): BuildReason[] => [
+    ...(preferred.has(id) ? [{ kind: "preferred" as const }] : []),
+    ...(owned && own(id) ? [{ kind: "owned" as const }] : []),
+    ...(sets >= OFTEN_PRINTED ? [{ kind: "printed" as const, sets }] : []),
+  ];
+
   return {
     identity,
     commanders,
@@ -520,12 +527,35 @@ export function openWorkbench(
           return [{ id, card, colors, sets, score }];
         })
         .sort((a, b) => b.score - a.score),
-    /** Reasons that hold for spells and lands alike. */
-    generalReasons: (id: string, sets: number): BuildReason[] => [
-      ...(preferred.has(id) ? [{ kind: "preferred" as const }] : []),
-      ...(owned && own(id) ? [{ kind: "owned" as const }] : []),
-      ...(sets >= OFTEN_PRINTED ? [{ kind: "printed" as const, sets }] : []),
-    ],
+    generalReasons,
+    /** Why this card is worth adding now, the strongest need first. */
+    reasonsFor: (spell: Spell, needs: readonly number[]): BuildReason[] => {
+      const why: BuildReason[] = [
+        ...[...spell.fits]
+          .sort((a, b) => (needs[b] ?? 0) - (needs[a] ?? 0))
+          .flatMap((index) => {
+            const entry = goals[index];
+            const had = counts[index] ?? 0;
+            return entry && had < entry.goal.aim
+              ? [
+                  {
+                    kind: "need" as const,
+                    goal: entry.label,
+                    had,
+                    aim: entry.goal.aim,
+                  },
+                ]
+              : [];
+          }),
+        ...(spell.shared.length > 0
+          ? [{ kind: "commander" as const, tags: spell.shared }]
+          : []),
+      ];
+      return [
+        ...(why.length > 0 ? why : [{ kind: "best_left" as const }]),
+        ...generalReasons(spell.id, spell.sets),
+      ];
+    },
   };
 }
 

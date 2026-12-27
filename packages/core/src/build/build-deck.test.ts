@@ -5,6 +5,7 @@ import { validateCommanderDeck } from "../commander/validate.ts";
 import type { CardConstraint } from "../constraints.ts";
 import { buildDeck } from "./build-deck.ts";
 import { findWeakCards } from "./find-weak-cards.ts";
+import { type GuideResult, guideBuild } from "./guide-build.ts";
 import { suggestSwaps } from "./suggest-swaps.ts";
 import type { BuildInput, Candidate } from "./workbench.ts";
 
@@ -719,5 +720,111 @@ describe("findWeakCards", () => {
     expect(reasonsFor("synergy-tapped").map(({ kind }) => kind)).not.toContain(
       "lacks",
     );
+  });
+});
+
+describe("guideBuild", () => {
+  const deckOf = (...ids: string[]): CommanderDeck => ({
+    commanders: ["Boss"],
+    cards: ids.map((oracleId) => ({ oracleId, quantity: 1 })),
+  });
+  const guide = (
+    options: Options = {},
+    place?: Parameters<typeof guideBuild>[1],
+  ): Extract<GuideResult, { ok: true }> => {
+    const result = guideBuild(inputFor(options), place);
+    if (!result.ok) throw new Error(result.conflicts[0]?.message);
+    return result;
+  };
+  const names = ({ options }: { options: { card: RulesCard }[] }) =>
+    options.map(({ card }) => card.name);
+
+  it("starts with the first thing the deck needs", () => {
+    const { steps, current, options } = guide();
+    expect(current).toBe("ramp");
+    expect(steps.map(({ step }) => step)).toEqual([
+      "ramp",
+      "card_draw",
+      "spot_removal",
+      "sweeper",
+      "threat",
+      "open_slots",
+      "lands",
+    ]);
+    expect(options).toHaveLength(5);
+    expect(options[0]?.reasons[0]).toMatchObject({
+      kind: "need",
+      goal: "ramp",
+      had: 0,
+    });
+  });
+  it("reaches a legal deck when every step is followed", () => {
+    const picks: string[] = [];
+    const seen: (string | null)[] = [];
+    for (;;) {
+      const { current, options } = guide({ deck: deckOf(...picks) });
+      if (seen.at(-1) !== current) seen.push(current);
+      const [first] = options;
+      if (!first) break;
+      picks.push(first.card.oracleId);
+    }
+    expect(new Set(picks).size).toBe(picks.length);
+    // Each step comes once. Only basic lands are left at the end.
+    expect(seen).toEqual([...new Set(seen)]);
+    expect(seen.at(-1)).toBe("lands");
+    const { deck, cards, added } = built({ deck: deckOf(...picks) });
+    expect(added).toBeLessThan(40);
+    expect(validateCommanderDeck(deck, cards).status).toBe("legal");
+  });
+  it("goes past skipped steps, but still opens them by hand", () => {
+    expect(guide({}, { skip: ["ramp"] }).current).toBe("card_draw");
+    expect(guide({}, { skip: ["ramp"], step: "ramp" }).current).toBe("ramp");
+    expect(guide({}, { step: "nonsense" }).current).toBe("ramp");
+    const skip = guide().steps.map(({ step }) => step);
+    expect(guide({}, { skip })).toMatchObject({ current: null, options: [] });
+  });
+  it("offers another card for one that was turned down", () => {
+    const [first] = names(guide());
+    if (!first) throw new Error("No options");
+    const after = names(
+      guide({
+        constraints: [{ oracleId: first, kind: "exclude", quantity: 1 }],
+      }),
+    );
+    expect(after).toHaveLength(5);
+    expect(after).not.toContain(first);
+  });
+  it("counts locked cards that are not in the deck yet", () => {
+    const place = { step: "ramp" };
+    const { steps, options } = guide({ constraints: [lock("Rock 3")] }, place);
+    expect(steps[0]).toMatchObject({ step: "ramp", have: 1 });
+    expect(names({ options })).not.toContain("Rock 3");
+  });
+  it("keeps to owned cards and the budget", () => {
+    expect(
+      names(
+        guide({
+          limits: { ownedOnly: true },
+          owned: { Boss: 1, "Rock 2": 1 },
+        }),
+      ),
+    ).toEqual(["Rock 2"]);
+    const usd = Object.fromEntries(
+      [BOSS, ...pool].map(({ card: { name } }) => [
+        name,
+        name === "Rock 6" ? 90 : 0,
+      ]),
+    );
+    expect(names(guide())).toContain("Rock 6");
+    expect(names(guide({ usd, limits: { budgetUsd: 100 } }))).not.toContain(
+      "Rock 6",
+    );
+  });
+  it("explains why a deck cannot be finished", () => {
+    const { deck } = built();
+    expect(guideBuild(inputFor({ deck }))).toMatchObject({
+      ok: false,
+      conflicts: [{ code: "deck_full" }],
+    });
   });
 });

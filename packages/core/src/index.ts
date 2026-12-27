@@ -32,6 +32,14 @@ export {
   type WeakReason,
 } from "./build/find-weak-cards.ts";
 export {
+  type GuideOption,
+  type GuideResult,
+  type GuideStep,
+  guideBuild,
+  LANDS,
+  OPEN_SLOTS,
+} from "./build/guide-build.ts";
+export {
   type Swap,
   type SwapResult,
   suggestSwaps,
