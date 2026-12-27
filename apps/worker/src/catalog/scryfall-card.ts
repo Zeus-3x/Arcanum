@@ -13,6 +13,7 @@ const face = z.object({
   loyalty: z.string().optional(),
   defense: z.string().optional(),
   image_uris: z.record(z.string(), z.string()).optional(),
+  artist: z.string().optional(),
 });
 
 /** The parts of a Scryfall card object that we store. */
@@ -107,7 +108,9 @@ export function toRows(card: ScryfallCard): {
       finishes: card.finishes,
       games: card.games,
       images: sides.flatMap((side) =>
-        side.image_uris ? [side.image_uris] : [],
+        side.image_uris
+          ? [{ ...side.image_uris, artist: side.artist ?? card.artist ?? "" }]
+          : [],
       ),
       prices: card.prices,
     },

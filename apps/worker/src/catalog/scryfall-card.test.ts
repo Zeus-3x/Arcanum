@@ -28,10 +28,12 @@ describe("toRows", () => {
       oracle_text: `${name} text`,
       colors: [color],
       image_uris: { normal: `https://cards.scryfall.io/${name}.jpg` },
+      ...(name === "Night" && { artist: "Second Artist" }),
     });
     const { card, printing } = rows(
       rawCard({
         layout: "transform",
+        artist: "First Artist",
         colors: undefined,
         image_uris: undefined,
         card_faces: [side("Day", "W"), side("Night", "B")],
@@ -42,7 +44,10 @@ describe("toRows", () => {
       "Day text",
       "Night text",
     ]);
-    expect(printing.images).toHaveLength(2);
+    expect(printing.images.map(({ artist }) => artist)).toEqual([
+      "First Artist",
+      "Second Artist",
+    ]);
   });
 
   it("treats a reversible card as a printing only", () => {

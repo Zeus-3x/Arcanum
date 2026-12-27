@@ -104,7 +104,7 @@ export const printings = pgTable(
     releasedAt: date().notNull(),
     finishes: text().array().notNull(),
     games: text().array().notNull(),
-    /** One entry per printed side. */
+    /** Addresses by size, and the "artist". One entry per printed side. */
     images: jsonb().$type<Record<string, string>[]>().notNull(),
     /** Decimal strings by currency and finish, dated by the snapshot's sourceUpdatedAt. Null means unknown, not free. */
     prices: jsonb().$type<Record<string, string | null>>().notNull(),
