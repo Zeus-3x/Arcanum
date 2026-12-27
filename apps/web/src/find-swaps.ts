@@ -1,4 +1,12 @@
-import { type Swap, type SwapResult, suggestSwaps } from "@arcanum/core";
+import {
+  type BuildInput,
+  findWeakCards,
+  type RulesCard,
+  type Swap,
+  type SwapResult,
+  suggestSwaps,
+  type WeakCard,
+} from "@arcanum/core";
 import {
   type Database,
   findCardsById,
@@ -26,29 +34,74 @@ export async function findSwaps(
   deckId: string,
   oracleId: string,
 ): Promise<SwapsView> {
+  const input = await openDeck(db, ownerId, deckId);
+  if ("message" in input) return input;
+  const result = suggestSwaps(input, oracleId);
+  if (!result.ok) return { message: MESSAGES[result.reason] };
+  const { swaps } = result;
+  const views = await viewCards(
+    db,
+    swaps.map(({ card }) => card),
+  );
+  return {
+    swaps: swaps.flatMap(({ card: { oracleId: id }, ...change }) => {
+      const card = views.get(id);
+      return card ? [{ ...change, card }] : [];
+    }),
+  };
+}
+
+export type WeakCardView = Pick<WeakCard, "reasons"> & {
+  oracleId: string;
+  better: Omit<WeakCard["better"], "card"> & { card: CardView };
+};
+export type WeakCardsView = { weak: WeakCardView[] } | { message: string };
+
+/** The cards to replace first, each with a better one to try. */
+export async function findWeak(
+  db: Database,
+  ownerId: string,
+  deckId: string,
+): Promise<WeakCardsView> {
+  const input = await openDeck(db, ownerId, deckId);
+  if ("message" in input) return input;
+  const weak = findWeakCards(input);
+  const views = await viewCards(
+    db,
+    weak.map(({ better }) => better.card),
+  );
+  return {
+    weak: weak.flatMap(({ card: { oracleId }, reasons, better }) => {
+      const card = views.get(better.card.oracleId);
+      return card ? [{ oracleId, reasons, better: { ...better, card } }] : [];
+    }),
+  };
+}
+
+/** What the builder needs to know about a deck, or why it cannot help yet. */
+async function openDeck(
+  db: Database,
+  ownerId: string,
+  deckId: string,
+): Promise<BuildInput | { message: string }> {
   const deck = await loadDeck(db, ownerId, deckId);
   if (deck.content.commanders.length === 0)
     return { message: "Choose a commander first." };
-  let result: SwapResult;
   try {
-    result = suggestSwaps(await buildInput(db, ownerId, deck), oracleId);
+    return await buildInput(db, ownerId, deck);
   } catch (error) {
     if (error instanceof RangeError) return { message: error.message };
     throw error;
   }
-  if (!result.ok) return { message: MESSAGES[result.reason] };
-  const { swaps } = result;
+}
+
+async function viewCards(db: Database, list: RulesCard[]) {
   const cards = await findCardsById(
     db,
-    swaps.map(({ card }) => card.oracleId),
+    list.map(({ oracleId }) => oracleId),
   );
   const printings = await newestPrintings(db, [...cards.values()]);
-  return {
-    swaps: swaps.flatMap(({ card: { oracleId: id }, ...change }) => {
-      const card = cards.get(id);
-      return card
-        ? [{ ...change, card: cardView(card, printings.get(id)) }]
-        : [];
-    }),
-  };
+  return new Map(
+    [...cards].map(([id, card]) => [id, cardView(card, printings.get(id))]),
+  );
 }

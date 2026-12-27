@@ -18,6 +18,7 @@ import { ManaReport } from "./mana-report.tsx";
 import { ProblemList } from "./problem-list.tsx";
 import { RoleReport } from "./role-report.tsx";
 import { Swaps } from "./swaps.tsx";
+import { WeakCards } from "./weak-cards.tsx";
 
 const STATUS = {
   legal: "Legal deck",
@@ -433,7 +434,19 @@ export function Editor({ initial }: { initial: DeckView }) {
             </p>
           )}
           {deck.problems && (
-            <ProblemList problems={deck.problems} nameOf={nameOf} />
+            <>
+              <ProblemList problems={deck.problems} nameOf={nameOf} />
+              <WeakCards
+                deckId={deck.id}
+                revision={deck.revision}
+                hasTheme={content.theme !== undefined}
+                cards={deck.cards}
+                onShow={(card) => show(card, true)}
+                onSwap={(oracleId, next) =>
+                  edit({ type: "swap", oracleId, for: next.oracleId })
+                }
+              />
+            </>
           )}
           {size > 0 && <ManaReport mana={deck.mana} nameOf={nameOf} />}
           {size > 0 && deck.roles && (

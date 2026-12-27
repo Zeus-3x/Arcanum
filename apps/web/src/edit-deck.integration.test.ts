@@ -7,7 +7,7 @@ import {
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import type { DeckView } from "./deck-view.ts";
 import { type DeckEdit, editDeck } from "./edit-deck.ts";
-import { findSwaps } from "./find-swaps.ts";
+import { findSwaps, findWeak } from "./find-swaps.ts";
 
 const database = await createTestDatabase();
 const { db } = database;
@@ -111,6 +111,27 @@ it("swaps a card in one step, and suggests what for", async () => {
     await send({ type: "swap", oracleId: RING, for: RELIC }),
   ).toMatchObject({ ok: false });
   await db.delete(cardTags);
+});
+
+it("finds the cards to replace first, but never a locked one", async () => {
+  const RELIC = cardId("Relic");
+  await db.insert(cardTags).values({ oracleId: RELIC, tags: ["ramp"] });
+  await ok({ type: "change", oracleId: RING, by: 1 });
+  expect(await findWeak(db, ownerId, deck.id)).toMatchObject({
+    weak: [
+      {
+        oracleId: RING,
+        reasons: [{ kind: "no_job" }],
+        better: { card: { name: "Relic" }, usd: null, owned: false },
+      },
+    ],
+  });
+  await ok({ type: "lock", oracleId: RING, quantity: 1 });
+  expect(await findWeak(db, ownerId, deck.id)).toEqual({ weak: [] });
+  await db.delete(cardTags);
+  expect(await findWeak(db, ownerId, deck.id)).toEqual({
+    message: expect.stringContaining("card tags"),
+  });
 });
 
 it("fills a deck, or says why it cannot", async () => {

@@ -1,4 +1,4 @@
-import type { BuildReason } from "@arcanum/core";
+import type { BuildReason, WeakReason } from "@arcanum/core";
 import { ROLE_NAMES } from "./role-names.ts";
 
 export const COLOR_NAMES = {
@@ -19,7 +19,7 @@ export const goalName = (goal: string) =>
 const tagName = (tag: string) =>
   tag
     .replace(/^(typal|synergy)-(.*)$/, "$2 $1")
-    .replace(/-matters$/, "")
+    .replace(/-matters?$/, "")
     .replaceAll("-", " ");
 
 /** "lifegain" already covers "repeatable-lifegain". */
@@ -49,5 +49,23 @@ export function explainReason(reason: BuildReason): string {
       return "Basic lands fill the rest, split by the colors your cards need.";
     case "best_left":
       return "Nothing in particular was missing. It scored best of the cards left.";
+  }
+}
+
+/** One reason a card is among the weakest, as a sentence. */
+export function explainWeakness(reason: WeakReason): string {
+  switch (reason.kind) {
+    case "lacks":
+      return `Needs ${reason.type} cards, and the deck has ${reason.count === 0 ? "none" : `only ${reason.count}`}.`;
+    case "stray":
+      return "Rewards a plan this deck does not follow.";
+    case "no_job":
+      return "Fills none of the deck's goals and shares nothing with your commander.";
+    case "enough":
+      return `${goalName(reason.goal)}: you have ${reason.count}, and about ${reason.aim} is enough.`;
+    case "costly":
+      return `Costs ${reason.manaValue} mana in a deck that is already expensive.`;
+    case "outclassed":
+      return "Nothing is wrong with it, but another card should help more.";
   }
 }

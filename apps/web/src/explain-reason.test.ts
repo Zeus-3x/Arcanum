@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { explainReason } from "./explain-reason.ts";
+import { explainReason, explainWeakness } from "./explain-reason.ts";
 
 it("explains reasons in plain words", () => {
   expect(
@@ -19,5 +19,21 @@ it("explains reasons in plain words", () => {
     "Death payoffs: the deck had 1 and aims for about 10.",
     "Shares this with your commander: goblin typal, lifegain, landfall.",
     "Makes or finds red, green mana.",
+  ]);
+});
+
+it("explains weak cards in plain words", () => {
+  expect(
+    [
+      { kind: "lacks", type: "Equipment", count: 0 },
+      { kind: "lacks", type: "Wizard", count: 2 },
+      { kind: "enough", goal: "ramp", count: 14, aim: 10 },
+      { kind: "costly", manaValue: 7 },
+    ].map((reason) => explainWeakness(reason as never)),
+  ).toEqual([
+    "Needs Equipment cards, and the deck has none.",
+    "Needs Wizard cards, and the deck has only 2.",
+    "Ramp: you have 14, and about 10 is enough.",
+    "Costs 7 mana in a deck that is already expensive.",
   ]);
 });

@@ -398,3 +398,26 @@ test("replace a card with a suggestion", async ({ page }) => {
   ).toContainText("Add two mana.");
   await expect(button(page, "Find replacements")).toBeVisible();
 });
+
+test("find the weakest card and swap it", async ({ page }) => {
+  await create(
+    page,
+    "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n1 Relic 01\n97 Mountain",
+  );
+  await look(page, "Deck");
+  await button(page, "Lock Relic 01").click();
+  await expect(button(page, "Unlock Relic 01")).toBeVisible();
+  await button(page, "Find the weakest cards").click();
+  const weak = page.getByRole("region", { name: "Replace first" });
+  await expect(weak.getByRole("listitem")).toHaveCount(1);
+  await expect(weak).toContainText("Fills none of the deck's goals");
+  await expect(weak).toContainText("No theme chosen.");
+  const swap = weak.getByRole("button", { name: /^Swap Relic 00 for / });
+  const next = (await swap.getAttribute("aria-label"))?.split(" for ")[1] ?? "";
+  await swap.click();
+  await expect(
+    deck(page).getByRole("button", { name: `Remove one ${next}` }),
+  ).toBeAttached();
+  // It looks again by itself. The locked card is never listed.
+  await expect(weak).toContainText("No card stands out");
+});

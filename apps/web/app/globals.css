@@ -344,6 +344,10 @@ h3 {
 .problems li {
   margin-block: 0.6rem;
 }
+.try {
+  display: block;
+  margin-top: 0.25rem;
+}
 .color-needs {
   list-style: none;
   padding: 0;
