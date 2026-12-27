@@ -28,7 +28,7 @@ export async function buildInput(
     ]),
   ];
   const [usd, hasCollection, owned, tagsOf] = await Promise.all([
-    cheapestUsd(db, ids),
+    cheapestUsd(db, ids, deck.printings.values()),
     ownsAnything(db, ownerId),
     ownedCounts(db, ownerId, ids),
     findCardTags(db, deck.cards.keys()),

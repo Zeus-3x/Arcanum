@@ -160,6 +160,36 @@ test("a list may name the version of a card", async ({ page }) => {
   await expect(deck(page)).toContainText("Relic 01");
 });
 
+test("any card can be shown in another version", async ({ page }) => {
+  await create(page, LIST);
+  await open(page, "Ring");
+  await expect(details(page)).toContainText("$12.50");
+  await details(page).getByText("Version: Test").click();
+  await details(page).getByRole("button", { name: "Set OLD 7" }).click();
+  await expect(details(page)).toContainText("Version: Set OLD 7");
+  await expect(details(page).locator(".price")).toHaveText("$30.00");
+  await page.reload();
+  await open(page, "Ring");
+  await expect(details(page)).toContainText("Version: Set OLD 7");
+  await button(page, "Undo").click();
+  await expect(details(page)).toContainText("Version: Test");
+
+  // It can be picked before adding the card, too.
+  await button(page, "Remove one Ring").click();
+  await expect(
+    details(page).getByRole("button", { name: "Add Ring" }),
+  ).toBeVisible();
+  await button(page, "Close").click();
+  await look(page, "Add cards");
+  await search(page).getByLabel("Card name").fill("Ring");
+  await search(page).getByRole("button", { name: "Ring", exact: true }).click();
+  await details(page).getByText("Version: Test").click();
+  await details(page).getByRole("button", { name: "Set OLD 7" }).click();
+  await details(page).getByRole("button", { name: "Add Ring" }).click();
+  await expect(details(page)).toContainText("1 in deck");
+  await expect(details(page)).toContainText("Version: Set OLD 7");
+});
+
 test("search shows more results and card details", async ({ page }) => {
   await create(page, LIST);
   await look(page, "Add cards");

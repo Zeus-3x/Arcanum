@@ -28,7 +28,12 @@ await addTestCatalog(db, [
     keywords: ["Companion"],
     oracleText: "Companion — Your deck is nice. (Reminder.)",
   },
-  { name: "Ring", oracleText: "Add two mana.", usd: "12.50" },
+  {
+    name: "Ring",
+    oracleText: "Add two mana.",
+    usd: "12.50",
+    alsoIn: [{ set: "old", number: "7", usd: "30.00" }],
+  },
   ...Array.from({ length: 70 }, (_, n) => ({
     name: `Relic ${String(n).padStart(2, "0")}`,
   })),

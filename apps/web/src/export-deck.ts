@@ -13,17 +13,29 @@ export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 type ExportedDeck = Pick<
   Deck,
-  "name" | "content" | "constraints" | "limits" | "cards" | "validation"
+  | "name"
+  | "content"
+  | "constraints"
+  | "limits"
+  | "cards"
+  | "printings"
+  | "validation"
 >;
 
 /** Every card with its section, commanders first, then by name. */
-function entries({ content, cards }: ExportedDeck) {
+function entries({ content, cards, printings }: ExportedDeck) {
   const nameOf = (oracleId: string) => cards.get(oracleId)?.name;
   const entry = (
     section: "Commander" | "Companion" | "Deck",
     oracleId: string,
     quantity = 1,
-  ) => ({ section, oracleId, quantity, name: nameOf(oracleId) });
+  ) => ({
+    section,
+    oracleId,
+    quantity,
+    name: nameOf(oracleId),
+    printing: printings.get(oracleId),
+  });
   return [
     ...content.commanders.map((id) => entry("Commander", id)),
     ...(content.companion ? [entry("Companion", content.companion)] : []),
@@ -41,9 +53,9 @@ function toText(deck: ExportedDeck): string {
       const lines = all
         .filter((entry) => entry.section === section)
         // A comment, so the gap is visible but the rest of the list still works.
-        .map(({ quantity, name, oracleId }) =>
+        .map(({ quantity, name, oracleId, printing }) =>
           name
-            ? `${quantity} ${name}`
+            ? `${quantity} ${name}${printing ? ` (${printing.setCode.toUpperCase()}) ${printing.collectorNumber}` : ""}`
             : `// ${quantity} card no longer in the catalog (${oracleId})`,
         );
       return lines.length > 0 ? [[section, ...lines].join("\n")] : [];
@@ -56,19 +68,23 @@ function toCsv(deck: ExportedDeck): string {
   const locks = new Map(
     deck.constraints.map((constraint) => [constraint.oracleId, constraint]),
   );
-  const rows = entries(deck).map(({ section, oracleId, quantity, name }) => {
-    const card = deck.cards.get(oracleId);
-    return [
-      String(quantity),
-      name ?? "",
-      section,
-      card?.typeLine ?? "",
-      card ? String(card.manaValue) : "",
-      locks.get(oracleId)?.kind === "require" ? "yes" : "no",
-      oracleId,
-    ];
-  });
-  return `\uFEFF${writeCsv([["Quantity", "Name", "Section", "Type", "Mana value", "Locked", "Oracle ID"], ...rows])}`;
+  const rows = entries(deck).map(
+    ({ section, oracleId, quantity, name, printing }) => {
+      const card = deck.cards.get(oracleId);
+      return [
+        String(quantity),
+        name ?? "",
+        section,
+        card?.typeLine ?? "",
+        card ? String(card.manaValue) : "",
+        locks.get(oracleId)?.kind === "require" ? "yes" : "no",
+        oracleId,
+        printing?.setCode.toUpperCase() ?? "",
+        printing?.collectorNumber ?? "",
+      ];
+    },
+  );
+  return `\uFEFF${writeCsv([["Quantity", "Name", "Section", "Type", "Mana value", "Locked", "Oracle ID", "Set", "Collector number"], ...rows])}`;
 }
 
 const BACKUP = "arcanum-deck";
@@ -83,6 +99,8 @@ const backup = z.object({
   cards: z.array(z.object({ ...named, quantity })).max(5000),
   companion: z.object(named).nullable(),
   chosenColors: z.record(oracleId, z.enum(["W", "U", "B", "R", "G"])),
+  /** Missing from older backups. */
+  printings: z.record(oracleId, z.uuid()).default({}),
   /** Missing from older backups. A theme we do not know is only advice, so the deck still opens. */
   theme: z.enum(THEME_IDS).nullish().catch(null),
   limits: buildLimits.default({}),
@@ -125,6 +143,7 @@ function toBackup({
     })),
     companion: content.companion ? withName(content.companion) : null,
     chosenColors: { ...content.chosenColors },
+    printings: { ...content.printings },
     theme: content.theme ?? null,
     limits,
     constraints: constraints.map(
@@ -177,6 +196,7 @@ export function readBackup(text: string): Backup | { error: string } {
     cards,
     companion,
     chosenColors,
+    printings,
     theme,
     limits,
     constraints,
@@ -192,6 +212,7 @@ export function readBackup(text: string): Backup | { error: string } {
       })),
       companion: companion?.oracleId,
       chosenColors,
+      printings,
       theme: theme ?? undefined,
     },
     constraints: constraints.map(

@@ -30,7 +30,12 @@ export default async function Home() {
                   key={deck.id}
                   deck={deck}
                   leader={
-                    leader && cardView(leader, printings.get(leader.oracleId))
+                    leader &&
+                    cardView(
+                      leader,
+                      deck.printings.get(leader.oracleId) ??
+                        printings.get(leader.oracleId),
+                    )
                   }
                 />
               );

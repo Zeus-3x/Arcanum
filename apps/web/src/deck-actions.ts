@@ -111,14 +111,22 @@ export async function createDeckFromForm(
 }
 
 /** Starts a deck with its commander. Returns a message if that failed. */
-export async function startDeck(commander: string): Promise<string> {
+export async function startDeck(
+  commander: string,
+  /** The version to use, by Scryfall ID. */
+  printingId?: string,
+): Promise<string> {
   let id: string;
   try {
     ({ id } = await createDeck(
       getDb(),
       await currentUserId(),
       await nameAfter([commander]),
-      { commanders: [commander], cards: [] },
+      {
+        commanders: [commander],
+        cards: [],
+        printings: printingId ? { [commander]: printingId } : {},
+      },
     ));
   } catch (error) {
     if (!(error instanceof DeckConflictError)) throw error;

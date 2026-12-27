@@ -5,6 +5,7 @@ import { CardDetails } from "./card-details.tsx";
 import { CardPeek } from "./card-peek.tsx";
 import { CardSearch, type FoundCard } from "./card-search.tsx";
 import { priceText } from "./card-text.tsx";
+import { inVersion } from "./versions.tsx";
 
 /** Cards to look through outside a deck, with details beside them. */
 export function CardBrowser({
@@ -39,6 +40,9 @@ export function CardBrowser({
           <CardDetails
             card={shown}
             price={priceText(shown.usd)}
+            onVersion={(version) =>
+              setShown({ ...inVersion(shown, version), usd: version.usd })
+            }
             onClose={() => {
               setShown(undefined);
               if (opener.current instanceof HTMLElement) opener.current.focus();

@@ -14,6 +14,7 @@ import {
   DeckNotFoundError,
   type DeckRef,
   findCardsById,
+  findPrintings,
   loadDeck,
   removeConstraint,
   renameDeck,
@@ -49,11 +50,21 @@ export const buildLimits = z.strictObject({
   bracket: z.int().min(1).max(5).optional(),
 });
 
+/** Scryfall IDs of versions to use for the cards being added, by Oracle ID. */
+const printings = z.record(oracleId, z.uuid()).optional();
+
 const deckEdit = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("change"),
     oracleId,
     by: z.int().min(-999).max(999),
+    printings,
+  }),
+  z.strictObject({
+    type: z.literal("version"),
+    oracleId,
+    /** Null goes back to the usual one. */
+    printingId: z.uuid().nullable(),
   }),
   z.strictObject({ type: z.literal("remove"), oracleId }),
   z.strictObject({ type: z.literal("swap"), oracleId, for: oracleId }),
@@ -62,6 +73,7 @@ const deckEdit = z.discriminatedUnion("type", [
     oracleIds: z.array(oracleId).max(2),
     /** Commanders are locked, so dropping one needs this. */
     replace: z.boolean(),
+    printings,
   }),
   z.strictObject({
     type: z.literal("chooseColor"),
@@ -74,6 +86,7 @@ const deckEdit = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("companion"),
     oracleId: oracleId.nullable(),
+    printings,
   }),
   z.strictObject({
     type: z.literal("theme"),
@@ -176,12 +189,41 @@ async function apply(
     const { content } = await loadDeck(db, ref.ownerId, ref.deckId);
     return saveDeck(db, ref, change(content), { summary, changeCommander });
   };
+  const picking =
+    (change: (content: CommanderDeck) => CommanderDeck, picked = {}) =>
+    (content: CommanderDeck) => {
+      const next = change(content);
+      return { ...next, printings: { ...next.printings, ...picked } };
+    };
   switch (edit.type) {
     case "change": {
       const count = Math.abs(edit.by) === 1 ? "" : `${Math.abs(edit.by)} `;
       return save(
-        (content) => withCopies(content, edit.oracleId, (n) => n + edit.by),
+        picking(
+          (content) => withCopies(content, edit.oracleId, (n) => n + edit.by),
+          edit.printings,
+        ),
         `${edit.by < 0 ? "Removed" : "Added"} ${count}${await nameOf(edit.oracleId)}`,
+      );
+    }
+    case "version": {
+      const { printingId } = edit;
+      const name = await nameOf(edit.oracleId);
+      const printing =
+        printingId && (await findPrintings(db, [printingId])).get(printingId);
+      return save(
+        (content) => {
+          const { [edit.oracleId]: _, ...others } = content.printings ?? {};
+          return {
+            ...content,
+            printings: printingId
+              ? { ...others, [edit.oracleId]: printingId }
+              : others,
+          };
+        },
+        printing
+          ? `${name}: ${printing.setName} version`
+          : `${name}: usual version`,
       );
     }
     case "remove":
@@ -204,7 +246,10 @@ async function apply(
       );
     case "commanders":
       return save(
-        (content) => withCommanders(content, edit.oracleIds),
+        picking(
+          (content) => withCommanders(content, edit.oracleIds),
+          edit.printings,
+        ),
         edit.oracleIds.length > 0
           ? `Commander: ${await nameOf(...edit.oracleIds)}`
           : "Removed the commander",
@@ -212,7 +257,10 @@ async function apply(
       );
     case "companion":
       return save(
-        (content) => withCompanion(content, edit.oracleId ?? undefined),
+        picking(
+          (content) => withCompanion(content, edit.oracleId ?? undefined),
+          edit.printings,
+        ),
         edit.oracleId
           ? `Companion: ${await nameOf(edit.oracleId)}`
           : "Removed the companion",

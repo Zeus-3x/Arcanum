@@ -47,7 +47,7 @@ export interface DeckView {
   buildCheck: BuildCheck;
   /** Why the deck builder added a card, by Oracle ID. */
   reasons: Record<string, BuildReason[]>;
-  /** The cheapest known price of each card in US dollars, by Oracle ID. Unknown ones are missing. */
+  /** The cheapest known price of each card in US dollars, in the version the player picked if any, by Oracle ID. Unknown ones are missing. */
   usd: Record<string, number>;
   /** When the prices are from. */
   pricesFrom: string | null;
@@ -85,7 +85,7 @@ export async function deckView(
     ownsAnything(db, ownerId),
     findCardTags(db, deck.cards.keys()),
     hasCardTags(db),
-    cheapestUsd(db, deck.cards.keys()),
+    cheapestUsd(db, deck.cards.keys(), deck.printings.values()),
     catalogDate(db),
   ]);
   const mana = analyzeMana(
@@ -132,7 +132,11 @@ export async function deckView(
     cards: Object.fromEntries(
       cards.map((card) => [
         card.oracleId,
-        cardView(card, printings.get(card.oracleId)),
+        cardView(
+          card,
+          deck.printings.get(card.oracleId) ?? printings.get(card.oracleId),
+          deck.printings.has(card.oracleId),
+        ),
       ]),
     ),
     roles,

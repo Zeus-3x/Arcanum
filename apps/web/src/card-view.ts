@@ -1,6 +1,15 @@
 import { canBeCommander } from "@arcanum/core";
 import type { Card, Printing } from "@arcanum/db";
 
+/** Which version of a card is shown. */
+export interface CardVersion {
+  /** Its Scryfall ID. */
+  id: string;
+  setName: string;
+  setCode: string;
+  number: string;
+}
+
 /** What the browser needs to show a card. */
 export interface CardView {
   oracleId: string;
@@ -24,6 +33,9 @@ export interface CardView {
   /** Can lead a deck alone, or beside another commander as a Background. */
   canLead: boolean;
   canBeCompanion: boolean;
+  version: CardVersion | null;
+  /** The player picked this version. Otherwise it is only the usual one. */
+  chosen: boolean;
   /** One per printed side. */
   images: {
     normal: string | undefined;
@@ -39,6 +51,7 @@ export interface CardView {
 export function cardView(
   card: Card,
   printing: Printing | null | undefined,
+  chosen = false,
 ): CardView {
   return {
     oracleId: card.oracleId,
@@ -83,12 +96,25 @@ export function cardView(
       canBeCommander(card) ||
       /^Legendary Enchantment — .*\bBackground\b/.test(card.typeLine),
     canBeCompanion: card.keywords.includes("Companion"),
-    images:
-      printing?.images.map(({ normal, grid, art, art_crop, artist }) => ({
-        normal,
-        grid: grid ?? normal,
-        art: art ?? art_crop,
-        artist: artist || undefined,
-      })) ?? [],
+    chosen,
+    ...(printing ? versionView(printing) : { version: null, images: [] }),
   };
 }
+
+/** The parts of a card that depend on its version. */
+export const versionView = (
+  printing: Printing,
+): Pick<CardView, "version" | "images"> & { version: CardVersion } => ({
+  version: {
+    id: printing.scryfallId,
+    setName: printing.setName,
+    setCode: printing.setCode,
+    number: printing.collectorNumber,
+  },
+  images: printing.images.map(({ normal, grid, art, art_crop, artist }) => ({
+    normal,
+    grid: grid ?? normal,
+    art: art ?? art_crop,
+    artist: artist || undefined,
+  })),
+});

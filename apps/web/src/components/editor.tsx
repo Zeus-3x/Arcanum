@@ -25,6 +25,7 @@ import { ProblemList } from "./problem-list.tsx";
 import { RoleReport } from "./role-report.tsx";
 import { Swaps } from "./swaps.tsx";
 import { ThemePicker } from "./theme-picker.tsx";
+import { inVersion } from "./versions.tsx";
 import { WeakCards } from "./weak-cards.tsx";
 
 const STATUS = {
@@ -150,9 +151,17 @@ export function Editor({ initial }: { initial: DeckView }) {
     if (to !== "deck") setPlace(to);
     window.scrollTo(0, 0);
   };
-  const lead = (oracleIds: string[], replace: boolean) => {
+  /** The version the player picked before adding a card. */
+  const versionOf = ({ oracleId, version, chosen }: CardView) =>
+    chosen && version ? { printings: { [oracleId]: version.id } } : {};
+  const lead = (oracleIds: string[], replace: boolean, added?: CardView) => {
     setCandidate(undefined);
-    edit({ type: "commanders", oracleIds, replace });
+    edit({
+      type: "commanders",
+      oracleIds,
+      replace,
+      ...(added && versionOf(added)),
+    });
   };
 
   const lockButton = (oracleId: string, quantity: number) => {
@@ -230,7 +239,7 @@ export function Editor({ initial }: { initial: DeckView }) {
             aria-label={`Make ${name} the commander`}
             onClick={() =>
               content.commanders.length === 0
-                ? lead([oracleId], false)
+                ? lead([oracleId], false, card)
                 : setCandidate(card)
             }
           >
@@ -241,7 +250,9 @@ export function Editor({ initial }: { initial: DeckView }) {
           <button
             type="button"
             aria-label={`Make ${name} the companion`}
-            onClick={() => edit({ type: "companion", oracleId })}
+            onClick={() =>
+              edit({ type: "companion", oracleId, ...versionOf(card) })
+            }
           >
             Companion
           </button>
@@ -259,7 +270,9 @@ export function Editor({ initial }: { initial: DeckView }) {
           type="button"
           className="primary"
           aria-label={`Add ${name}`}
-          onClick={() => edit({ type: "change", oracleId, by: 1 })}
+          onClick={() =>
+            edit({ type: "change", oracleId, by: 1, ...versionOf(card) })
+          }
         >
           {count ? `Add (${count})` : "Add"}
         </button>
@@ -295,6 +308,16 @@ export function Editor({ initial }: { initial: DeckView }) {
   const onTheme = (theme: typeof content.theme | null) =>
     edit({ type: "theme", theme: theme ?? null });
   const inDeck = shown && quantities.get(shown.card.oracleId);
+  const isInDeck =
+    shown !== undefined &&
+    (inDeck !== undefined ||
+      content.commanders.includes(shown.card.oracleId) ||
+      content.companion === shown.card.oracleId);
+  // A card in the deck looks as it does there, even after undoing.
+  const shownCard =
+    shown && isInDeck
+      ? (deck.cards[shown.card.oracleId] ?? shown.card)
+      : shown?.card;
   const places: [Place | "deck", string][] = [
     ["deck", "Deck"],
     ["add", "Add cards"],
@@ -388,7 +411,7 @@ export function Editor({ initial }: { initial: DeckView }) {
             <button
               type="button"
               className="primary"
-              onClick={() => lead([candidate.oracleId], true)}
+              onClick={() => lead([candidate.oracleId], true, candidate)}
             >
               Replace
             </button>
@@ -396,7 +419,11 @@ export function Editor({ initial }: { initial: DeckView }) {
               <button
                 type="button"
                 onClick={() =>
-                  lead([...content.commanders, candidate.oracleId], false)
+                  lead(
+                    [...content.commanders, candidate.oracleId],
+                    false,
+                    candidate,
+                  )
                 }
               >
                 Lead together
@@ -678,24 +705,46 @@ export function Editor({ initial }: { initial: DeckView }) {
               )}
             </div>
           </div>
-          {shown && (
+          {shown && shownCard && (
             <CardDetails
-              card={shown.card}
-              price={priceText(shown.usd)}
-              reasons={deck.reasons[shown.card.oracleId]}
+              card={shownCard}
+              price={priceText(
+                isInDeck ? deck.usd[shownCard.oracleId] : shown.usd,
+              )}
+              onVersion={(version) =>
+                isInDeck
+                  ? edit({
+                      type: "version",
+                      oracleId: shownCard.oracleId,
+                      printingId: version.version.id,
+                    })
+                  : setShown({
+                      card: inVersion(shownCard, version),
+                      usd: version.usd,
+                    })
+              }
+              {...(isInDeck && {
+                onResetVersion: () =>
+                  edit({
+                    type: "version",
+                    oracleId: shownCard.oracleId,
+                    printingId: null,
+                  }),
+              })}
+              reasons={deck.reasons[shownCard.oracleId]}
               onClose={close}
             >
               <div className="actions">
                 {inDeck ? (
                   <>
-                    {lockButton(shown.card.oracleId, inDeck)}
+                    {lockButton(shownCard.oracleId, inDeck)}
                     <button
                       type="button"
-                      aria-label={`Remove one ${shown.card.name}`}
+                      aria-label={`Remove one ${shownCard.name}`}
                       onClick={() =>
                         edit({
                           type: "change",
-                          oracleId: shown.card.oracleId,
+                          oracleId: shownCard.oracleId,
                           by: -1,
                         })
                       }
@@ -704,11 +753,11 @@ export function Editor({ initial }: { initial: DeckView }) {
                     </button>
                     <button
                       type="button"
-                      aria-label={`Add one ${shown.card.name}`}
+                      aria-label={`Add one ${shownCard.name}`}
                       onClick={() =>
                         edit({
                           type: "change",
-                          oracleId: shown.card.oracleId,
+                          oracleId: shownCard.oracleId,
                           by: 1,
                         })
                       }
@@ -718,18 +767,18 @@ export function Editor({ initial }: { initial: DeckView }) {
                     <span className="count">{inDeck} in deck</span>
                   </>
                 ) : (
-                  searchActions(shown.card, true)
+                  searchActions(shownCard, true)
                 )}
               </div>
-              {inDeck && !/^Basic .*\bLand\b/.test(shown.card.typeLine) && (
+              {inDeck && !/^Basic .*\bLand\b/.test(shownCard.typeLine) && (
                 <Swaps
-                  key={`${shown.card.oracleId} ${deck.revision}`}
+                  key={`${shownCard.oracleId} ${deck.revision}`}
                   deckId={deck.id}
-                  card={shown.card}
+                  card={shownCard}
                   onSwap={(next) => {
                     edit({
                       type: "swap",
-                      oracleId: shown.card.oracleId,
+                      oracleId: shownCard.oracleId,
                       for: next.oracleId,
                     });
                     setShown({ card: next });

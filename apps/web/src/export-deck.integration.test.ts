@@ -11,6 +11,7 @@ import {
   addTestCatalog,
   cardId,
   createTestDatabase,
+  printingId,
 } from "@arcanum/db/testing";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { attachment, exportDeck, readBackup } from "./export-deck.ts";
@@ -37,7 +38,7 @@ beforeAll(async () => {
       typeLine: "Legendary Creature — Cat",
       oracleText: "Companion — Anything.",
     },
-    { name: "Bolt" },
+    { name: "Bolt", alsoIn: [{ set: "old", number: "7" }] },
   ]);
   ownerId = await localUser(db);
   const id = (name: string) => cardId(name);
@@ -173,4 +174,21 @@ it("makes safe file names", () => {
   expect(attachment("Dé'ck.txt")).toBe(
     `attachment; filename="D_'ck.txt"; filename*=UTF-8''D%C3%A9%27ck.txt`,
   );
+});
+
+it("keeps the versions the player picked, in every format", async () => {
+  const bolt = cardId("Bolt");
+  const picked = await createDeck(db, ownerId, "Versions", {
+    commanders: [],
+    cards: [{ oracleId: bolt, quantity: 1 }],
+    printings: { [bolt]: printingId("Bolt", "old") },
+  });
+  const { body } = exportDeck(picked, "text");
+  expect(body).toBe("Deck\n1 Bolt (OLD) 7\n");
+  const printings = { [bolt]: printingId("Bolt", "old") };
+  expect((await readDeck(db, body)).content).toMatchObject({ printings });
+  expect(readBackup(exportDeck(picked, "backup").body)).toMatchObject({
+    content: { printings },
+  });
+  expect(exportDeck(picked, "csv").body).toContain(",OLD,7");
 });

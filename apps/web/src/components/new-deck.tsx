@@ -53,7 +53,12 @@ export function NewDeck({
                 onClick={() =>
                   start(async () => {
                     try {
-                      setProblem(await startDeck(card.oracleId));
+                      setProblem(
+                        await startDeck(
+                          card.oracleId,
+                          card.chosen ? card.version?.id : undefined,
+                        ),
+                      );
                     } catch (error) {
                       // Moving to the new deck also arrives here, and Next.js needs it back.
                       if (

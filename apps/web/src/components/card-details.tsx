@@ -1,17 +1,21 @@
 import type { BuildReason } from "@arcanum/core";
 import { type ReactNode, useEffect, useRef } from "react";
+import type { VersionChoice } from "../../app/api/cards/[id]/printings/route.ts";
 import type { CardView } from "../card-view.ts";
 import { explainReason } from "../explain-reason.ts";
 import { tcgplayerSearch } from "../tcgplayer.ts";
 import { CardImage } from "./card-image.tsx";
 import { CardText } from "./card-text.tsx";
 import { Rulings } from "./rulings.tsx";
+import { Versions } from "./versions.tsx";
 
 export function CardDetails({
   card,
   price,
   reasons = [],
   children,
+  onVersion,
+  onResetVersion,
   onClose,
 }: {
   card: CardView;
@@ -20,6 +24,8 @@ export function CardDetails({
   reasons?: BuildReason[] | undefined;
   /** What the player can do with it, right under the card. */
   children?: ReactNode;
+  onVersion: (version: VersionChoice) => void;
+  onResetVersion?: () => void;
   onClose: () => void;
 }) {
   // Keyboard and screen reader users continue from here.
@@ -79,6 +85,12 @@ export function CardDetails({
           </ul>
         </section>
       )}
+      <Versions
+        key={`versions ${card.oracleId}`}
+        card={card}
+        onChoose={onVersion}
+        onReset={onResetVersion}
+      />
       <Rulings key={`rulings ${card.oracleId}`} oracleId={card.oracleId} />
     </aside>
   );
