@@ -120,7 +120,7 @@ export const THEMES = {
     name: "Landfall",
     summary: "Play extra lands and trigger rewards each time.",
     weakness:
-      "running out of lands in hand, and payoffs without extra lands or the reverse",
+      "running out of lands in hand, and extra lands without anything worth spending them on",
     parts: [
       {
         name: "Extra land drops and land ramp",
@@ -130,7 +130,19 @@ export const THEMES = {
       {
         name: "Landfall payoffs",
         tags: ["landfall"],
-        goal: goal(7, 10, 12),
+        goal: goal(7, 10, 15),
+      },
+      {
+        // Without these, all the extra mana has nothing to do.
+        name: "Cards worth having many lands for",
+        tags: ["land-count-matters", "lands-in-graveyard-matter"],
+        best: {
+          name: "Cards that grow with your lands",
+          tag: "land-count-matters",
+          goal: goal(3, 5, 8),
+        },
+        test: "bigCreature",
+        goal: goal(7, 11, 16),
       },
     ],
     goals: {

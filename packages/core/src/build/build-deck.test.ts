@@ -258,6 +258,34 @@ it("picks the strongest cards for a theme, but only as many as it needs", () => 
   ).toContainEqual(expect.objectContaining({ goal: "Free sacrifice outlets" }));
 });
 
+it("gives a landfall deck something to spend its lands on", () => {
+  const green = { colors: ["G" as const], manaCost: "{G}" };
+  const { count } = built({
+    deck: { commanders: ["Boss"], cards: [], theme: "landfall" },
+    candidates: [
+      ...pool,
+      ...many(30, "Ramp Spell", "Sorcery", {
+        ...green,
+        tags: ["ramp", "land-ramp"],
+      }),
+      ...many(20, "Lander", "Enchantment", { ...green, tags: ["landfall"] }),
+      ...many(20, "Land Counter", "Enchantment", {
+        ...green,
+        manaValue: 5,
+        tags: ["land-count-matters"],
+      }),
+      ...many(20, "Giant", "Creature — Giant", {
+        ...green,
+        manaValue: 7,
+        power: "7",
+      }),
+    ],
+  });
+  expect(count("Lander")).toBeGreaterThanOrEqual(7);
+  expect(count("Land Counter")).toBeGreaterThanOrEqual(3);
+  expect(count("Land Counter") + count("Giant")).toBeGreaterThanOrEqual(7);
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });
