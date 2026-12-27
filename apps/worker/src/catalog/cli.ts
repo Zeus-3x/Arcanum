@@ -8,7 +8,7 @@ import { importLatest } from "./update.ts";
 
 const USAGE = `Usage: npm run catalog -- <command>
 
-  import                                    Download and publish the latest cards, rulings and tags
+  import                                    Download and publish the latest cards, rulings, tags and combos
   import --file <path> --updated-at <date>  Use a card file you already have
   rollback                                  Return to the previous catalog
   status                                    Show recent imports`;

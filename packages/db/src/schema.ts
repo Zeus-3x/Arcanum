@@ -163,6 +163,47 @@ export const cardTagsUpdates = pgTable("card_tags_updates", {
   importedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+/**
+ * Combos from Commander Spellbook (https://commanderspellbook.com), used with credit and a link. All are
+ * replaced together.
+ */
+export const combos = pgTable(
+  "combos",
+  {
+    /** Their number for it, as in the address of its page. */
+    id: text().primaryKey(),
+    /** Oracle IDs. */
+    cards: uuid().array().notNull(),
+    /** Those of the cards that must be a commander. */
+    commanders: uuid().array().notNull(),
+    /** Anything else it takes that many cards can be, such as "Haste Enabler". */
+    needs: text().array().notNull(),
+    /** Colors as letters, such as "BG", or "C" for none. */
+    identity: text().notNull(),
+    /** What it does, the most useful first. */
+    results: text().array().notNull(),
+    mana: text().notNull(),
+    prerequisites: text().notNull(),
+    /** One step per line. */
+    steps: text().notNull(),
+  },
+  (table) => [
+    index("combos_by_card").using("gin", table.cards),
+    index("two_card_combos")
+      .on(table.id)
+      .where(
+        sql`cardinality(${table.cards}) = 2 and cardinality(${table.needs}) = 0`,
+      ),
+  ],
+);
+
+/** A record of each combo file we loaded. The newest is the one in use. */
+export const combosUpdates = pgTable("combos_updates", {
+  sourceUpdatedAt: timestamp({ withTimezone: true }).primaryKey(),
+  comboCount: integer().notNull(),
+  importedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: uuid().primaryKey().default(sql`uuidv7()`),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

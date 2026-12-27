@@ -7,6 +7,12 @@ export {
   type RoleCount,
   TAGS_IN_USE,
 } from "./analysis/card-roles.ts";
+export {
+  barsTwoCardCombos,
+  type ComboCards,
+  type ComboPart,
+  sortCombos,
+} from "./analysis/combos.ts";
 export type { ManaColor } from "./analysis/land-colors.ts";
 export {
   analyzeMana,

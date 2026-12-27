@@ -4,40 +4,53 @@ import { join } from "node:path";
 import type { Database } from "@arcanum/db";
 import type { PgBoss } from "pg-boss";
 import { cardTagsDate, importCardTags } from "./card-tags.ts";
-import { type BulkFile, downloadBulkFile } from "./download.ts";
+import { combosDate, importCombos } from "./combos.ts";
+import { downloadBulkFile, downloadCombos } from "./download.ts";
 import { type CatalogFile, importCatalog } from "./import.ts";
 import { importRulings, rulingsDate } from "./rulings.ts";
 import { publishedSnapshot } from "./snapshots.ts";
 
 async function withDownload<T>(
-  kind: BulkFile,
-  since: Date | undefined,
+  download: (directory: string) => Promise<CatalogFile | undefined>,
   use: (file: CatalogFile) => Promise<T>,
 ): Promise<T | "already up to date"> {
   const directory = await mkdtemp(join(tmpdir(), "catalog-"));
   try {
-    const file = await downloadBulkFile(kind, directory, since);
+    const file = await download(directory);
     return file ? await use(file) : "already up to date";
   } finally {
     await rm(directory, { recursive: true });
   }
 }
 
-const updateCards = async (db: Database) =>
-  withDownload(
-    "default-cards",
-    (await publishedSnapshot(db))?.sourceUpdatedAt,
+const updateCards = async (db: Database) => {
+  const since = (await publishedSnapshot(db))?.sourceUpdatedAt;
+  return withDownload(
+    (directory) => downloadBulkFile("default-cards", directory, since),
     (file) => importCatalog(db, file),
   );
-const updateRulings = async (db: Database) =>
-  withDownload("rulings", await rulingsDate(db), (file) =>
-    importRulings(db, file),
+};
+const updateRulings = async (db: Database) => {
+  const since = await rulingsDate(db);
+  return withDownload(
+    (directory) => downloadBulkFile("rulings", directory, since),
+    (file) => importRulings(db, file),
   );
-
-const updateCardTags = async (db: Database) =>
-  withDownload("oracle-tags", await cardTagsDate(db), (file) =>
-    importCardTags(db, file),
+};
+const updateCardTags = async (db: Database) => {
+  const since = await cardTagsDate(db);
+  return withDownload(
+    (directory) => downloadBulkFile("oracle-tags", directory, since),
+    (file) => importCardTags(db, file),
   );
+};
+const updateCombos = async (db: Database) => {
+  const since = await combosDate(db);
+  return withDownload(
+    (directory) => downloadCombos(directory, since),
+    (file) => importCombos(db, file),
+  );
+};
 
 /** Tries every part even if one fails, then throws what went wrong. */
 export async function runAll(
@@ -56,18 +69,19 @@ export async function runAll(
   return results;
 }
 
-/** Downloads the latest cards, rulings and tags, skipping what we already have. */
+/** Downloads the latest cards, rulings, tags and combos, skipping what we already have. */
 export const importLatest = (db: Database) =>
   runAll({
     cards: () => updateCards(db),
     rulings: () => updateRulings(db),
     tags: () => updateCardTags(db),
+    combos: () => updateCombos(db),
   });
 
 export const CATALOG_UPDATE = "catalog-update";
 
 /**
- * Updates cards, rulings and tags every day and whenever the worker starts, in case it was off at the usual time.
+ * Updates cards, rulings, tags and combos every day and whenever the worker starts, in case it was off at the usual time.
  * A failed update is retried, and the current catalog stays in use.
  */
 export async function scheduleCatalogUpdates(

@@ -5,6 +5,13 @@ import * as schema from "./schema.ts";
 export { findCandidates } from "./candidates.ts";
 export { findCardTags, hasCardTags } from "./card-tags.ts";
 export * from "./collection.ts";
+export {
+  type Combo,
+  combosNear,
+  findCombos,
+  hasCombos,
+  twoCardCombos,
+} from "./combos.ts";
 export * from "./decks.ts";
 export {
   type Card,
