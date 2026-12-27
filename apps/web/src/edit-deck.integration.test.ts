@@ -1,0 +1,110 @@
+import { createDeck, localUser, users } from "@arcanum/db";
+import {
+  addTestCatalog,
+  cardId,
+  createTestDatabase,
+} from "@arcanum/db/testing";
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import type { DeckView } from "./deck-view.ts";
+import { type DeckEdit, editDeck } from "./edit-deck.ts";
+
+const database = await createTestDatabase();
+const { db } = database;
+afterAll(() => database.close());
+
+let ownerId: string;
+let deck: DeckView;
+const BOSS = cardId("Boss");
+const RING = cardId("Ring");
+
+beforeAll(async () => {
+  await addTestCatalog(db, [
+    { name: "Boss", typeLine: "Legendary Creature — Goblin", colors: ["R"] },
+    { name: "Queen", typeLine: "Legendary Creature — Elf", colors: ["G"] },
+    { name: "Ring" },
+  ]);
+  ownerId = await localUser(db);
+});
+beforeEach(async () => {
+  const { id } = await createDeck(db, ownerId, "Deck");
+  deck = await ok(
+    { type: "commanders", oracleIds: [BOSS], replace: false },
+    { id, revision: 1 },
+  );
+});
+
+const send = (edit: unknown, { id, revision } = deck, owner = ownerId) =>
+  editDeck(db, owner, { deckId: id, revision, edit });
+async function ok(edit: DeckEdit, to: { id: string; revision: number } = deck) {
+  const result = await send(edit, to as DeckView);
+  if (!result.ok) throw new Error(result.messages.join());
+  deck = result.deck;
+  return deck;
+}
+
+it("applies each kind of edit", async () => {
+  await ok({ type: "change", oracleId: RING, by: 3 });
+  await ok({ type: "change", oracleId: RING, by: -1 });
+  expect(deck.content.cards).toEqual([{ oracleId: RING, quantity: 2 }]);
+  expect(deck.cards[RING]?.name).toBe("Ring");
+  await ok({ type: "lock", oracleId: RING, quantity: 2 });
+  expect(await send({ type: "remove", oracleId: RING })).toEqual({
+    ok: false,
+    messages: [
+      "Ring is locked: the deck needs 2 and would have 0. You can lock fewer copies or unlock it.",
+    ],
+  });
+  await ok({ type: "unlock", oracleId: RING });
+  await ok({ type: "remove", oracleId: RING });
+  await ok({ type: "exclude", oracleId: RING });
+  expect(await send({ type: "undo" })).toMatchObject({ ok: false });
+  await ok({ type: "unlock", oracleId: RING });
+  await ok({ type: "undo" });
+  expect(deck.content.cards).toHaveLength(1);
+  await ok({ type: "restore", version: 1 });
+  expect(deck).toMatchObject({ canUndo: false, content: { commanders: [] } });
+  await ok({ type: "rename", name: "  New name " });
+  expect(deck.name).toBe("New name");
+  expect(deck.history.map((version) => version.summary)).toEqual([
+    "Removed Ring",
+    "Removed Ring",
+    "Added 3 Ring",
+    "Commander: Boss",
+    "Created",
+  ]);
+});
+
+it("replaces a commander only when confirmed", async () => {
+  const edit = { type: "commanders" as const, oracleIds: [cardId("Queen")] };
+  expect(await send({ ...edit, replace: false })).toMatchObject({ ok: false });
+  expect((await ok({ ...edit, replace: true })).content.commanders).toEqual([
+    cardId("Queen"),
+  ]);
+});
+
+it("returns the latest deck when the browser's copy is old", async () => {
+  const old = deck;
+  await ok({ type: "change", oracleId: RING, by: 1 });
+  expect(
+    await send({ type: "change", oracleId: RING, by: 1 }, old),
+  ).toMatchObject({
+    ok: false,
+    deck: { revision: deck.revision, content: deck.content },
+  });
+});
+
+it("refuses bad input and other people's decks", async () => {
+  for (const edit of [
+    null,
+    { type: "drop" },
+    { type: "change", oracleId: "x", by: 1 },
+    { type: "change", oracleId: RING, by: 1.5 },
+    { type: "rename", name: " " },
+  ])
+    expect(await send(edit)).toMatchObject({ ok: false });
+  const [stranger] = await db.insert(users).values({}).returning();
+  expect(await send({ type: "undo" }, deck, stranger?.id)).toEqual({
+    ok: false,
+    messages: ["This deck no longer exists."],
+  });
+});

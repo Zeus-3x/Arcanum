@@ -1,0 +1,547 @@
+"use client";
+
+import type { Color } from "@arcanum/core";
+import Link from "next/link";
+import { useRef, useState } from "react";
+import type { CardView } from "../card-view.ts";
+import { removeDeck, sendEdit } from "../deck-actions.ts";
+import type { DeckView } from "../deck-view.ts";
+import type { DeckEdit } from "../edit-deck.ts";
+import { explain } from "../explain.ts";
+import { GROUPS, groupOf } from "../group-cards.ts";
+import { CardDetails } from "./card-details.tsx";
+import { CardSearch } from "./card-search.tsx";
+import { Mana } from "./mana.tsx";
+
+const STATUS = {
+  legal: "Legal deck",
+  illegal: "Not legal yet",
+  unverified: "Needs a manual check",
+};
+const COLORS: [Color, string][] = [
+  ["W", "White"],
+  ["U", "Blue"],
+  ["B", "Black"],
+  ["R", "Red"],
+  ["G", "Green"],
+];
+
+export function Editor({ initial }: { initial: DeckView }) {
+  const [deck, setDeck] = useState(initial);
+  const [messages, setMessages] = useState<string[]>([]);
+  const [saving, setSaving] = useState(0);
+  const [shown, setShown] = useState<{ card: CardView; pinned: boolean }>();
+  const [candidate, setCandidate] = useState<CardView>();
+  const [view, setView] = useState<"deck" | "search">(
+    initial.content.commanders.length > 0 ? "deck" : "search",
+  );
+  const [onlyLocked, setOnlyLocked] = useState(false);
+
+  // Edits are sent one at a time, each based on the result of the one before, so fast clicks all count.
+  const latest = useRef(initial);
+  const queue = useRef(Promise.resolve());
+  const edit = (change: DeckEdit) => {
+    setSaving((n) => n + 1);
+    queue.current = queue.current.then(async () => {
+      try {
+        const result = await sendEdit(
+          latest.current.id,
+          latest.current.revision,
+          change,
+        );
+        if (result.deck) {
+          latest.current = result.deck;
+          setDeck(result.deck);
+        }
+        setMessages(result.ok ? [] : result.messages);
+      } catch {
+        setMessages([
+          "Could not save that change. Check your connection and try again.",
+        ]);
+      } finally {
+        setSaving((n) => n - 1);
+      }
+    });
+  };
+
+  const { content, validation } = deck;
+  const nameOf = (id: string) =>
+    deck.cards[id]?.name ?? "Card no longer in the catalog";
+  const constraints = new Map(
+    deck.constraints.map((constraint) => [constraint.oracleId, constraint]),
+  );
+  const quantities = new Map(
+    content.cards.map((card) => [card.oracleId, card.quantity]),
+  );
+  const problems = new Set(validation.issues.flatMap((issue) => issue.cards));
+  const size =
+    content.commanders.length +
+    content.cards.reduce((sum, card) => sum + card.quantity, 0);
+  const show = (card: CardView, pinned: boolean) =>
+    setShown((current) =>
+      current?.pinned && !pinned ? current : { card, pinned },
+    );
+  const lead = (oracleIds: string[], replace: boolean) => {
+    setCandidate(undefined);
+    edit({ type: "commanders", oracleIds, replace });
+  };
+
+  const lockButton = (oracleId: string, quantity: number) => {
+    const lock = constraints.get(oracleId);
+    const locked = lock?.kind === "require";
+    return (
+      <button
+        type="button"
+        aria-pressed={locked}
+        aria-label={`${locked ? "Unlock" : "Lock"} ${nameOf(oracleId)}`}
+        onClick={() =>
+          edit(
+            locked
+              ? { type: "unlock", oracleId }
+              : { type: "lock", oracleId, quantity },
+          )
+        }
+      >
+        {locked
+          ? `Locked${lock.quantity > 1 ? ` ×${lock.quantity}` : ""}`
+          : "Lock"}
+      </button>
+    );
+  };
+  const nameButton = (oracleId: string) => {
+    const card = deck.cards[oracleId];
+    return (
+      <button
+        type="button"
+        className="name"
+        disabled={!card}
+        onClick={() => card && show(card, true)}
+        onMouseEnter={() => card && show(card, false)}
+      >
+        <span>{nameOf(oracleId)}</span>
+        {problems.has(oracleId) && (
+          <small className="problem">Has a problem</small>
+        )}
+      </button>
+    );
+  };
+
+  const searchActions = (card: CardView) => {
+    const { oracleId, name } = card;
+    const count = quantities.get(oracleId);
+    if (content.commanders.includes(oracleId)) return <em>Commander</em>;
+    if (constraints.get(oracleId)?.kind === "exclude")
+      return (
+        <button
+          type="button"
+          aria-label={`Allow ${name} again`}
+          onClick={() => edit({ type: "unlock", oracleId })}
+        >
+          Excluded
+        </button>
+      );
+    return (
+      <>
+        {card.canLead && (
+          <button
+            type="button"
+            aria-label={`Make ${name} the commander`}
+            onClick={() =>
+              content.commanders.length === 0
+                ? lead([oracleId], false)
+                : setCandidate(card)
+            }
+          >
+            Commander
+          </button>
+        )}
+        {!count && (
+          <button
+            type="button"
+            aria-label={`Exclude ${name}`}
+            onClick={() => edit({ type: "exclude", oracleId })}
+          >
+            Exclude
+          </button>
+        )}
+        <button
+          type="button"
+          className="primary"
+          aria-label={`Add ${name}`}
+          onClick={() => edit({ type: "change", oracleId, by: 1 })}
+        >
+          {count ? `Add (${count})` : "Add"}
+        </button>
+      </>
+    );
+  };
+
+  const visible = content.cards.filter(
+    (card) => !onlyLocked || constraints.get(card.oracleId)?.kind === "require",
+  );
+  const groups = GROUPS.map((group) => ({
+    group,
+    cards: visible
+      .filter(
+        (card) => groupOf(deck.cards[card.oracleId]?.typeLine ?? "") === group,
+      )
+      .sort((a, b) => nameOf(a.oracleId).localeCompare(nameOf(b.oracleId))),
+  })).filter(({ cards }) => cards.length > 0);
+  const excluded = deck.constraints.filter(
+    (constraint) => constraint.kind === "exclude",
+  );
+  const colorChoosers = content.commanders.filter(
+    (id) =>
+      content.chosenColors?.[id] ||
+      validation.issues.some(
+        (issue) =>
+          issue.code === "missing_color_choice" && issue.cards.includes(id),
+      ),
+  );
+
+  return (
+    <div className="editor" data-view={view}>
+      <header className="bar">
+        <Link href="/">Decks</Link>
+        <h1>{deck.name}</h1>
+        <output aria-label="Deck status">
+          <b>{size} / 100</b>{" "}
+          <span data-status={validation.status}>
+            {STATUS[validation.status]}
+          </span>
+          <small>{saving > 0 ? "Saving…" : "Saved"}</small>
+        </output>
+        <button
+          type="button"
+          disabled={!deck.canUndo}
+          onClick={() => edit({ type: "undo" })}
+        >
+          Undo
+        </button>
+      </header>
+      <fieldset className="switch">
+        <legend className="hidden">Show</legend>
+        {(["search", "deck"] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            aria-pressed={view === name}
+            onClick={() => setView(name)}
+          >
+            {name === "search" ? "Find cards" : "Deck"}
+          </button>
+        ))}
+      </fieldset>
+      <div className="alerts" role="alert">
+        {messages.map((message) => (
+          <p key={message}>{message}</p>
+        ))}
+        {messages.length > 0 && (
+          <button type="button" onClick={() => setMessages([])}>
+            Dismiss
+          </button>
+        )}
+      </div>
+      {candidate && (
+        <section className="confirm" aria-label="Change commander">
+          <p>
+            {content.commanders.map(nameOf).join(" and ")}{" "}
+            {content.commanders.length > 1 ? "lead" : "leads"} this deck. What
+            should {candidate.name} do?
+          </p>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => lead([candidate.oracleId], true)}
+          >
+            Replace
+          </button>
+          {content.commanders.length === 1 && (
+            <button
+              type="button"
+              onClick={() =>
+                lead([...content.commanders, candidate.oracleId], false)
+              }
+            >
+              Lead together
+            </button>
+          )}
+          <button type="button" onClick={() => setCandidate(undefined)}>
+            Cancel
+          </button>
+        </section>
+      )}
+      <main>
+        <CardSearch
+          identity={validation.colorIdentity.join("") || "C"}
+          hasCommander={content.commanders.length > 0}
+          onShow={show}
+          actions={searchActions}
+        />
+        <section className="deck" aria-label="Deck">
+          <h2>{content.commanders.length > 1 ? "Commanders" : "Commander"}</h2>
+          {content.commanders.length === 0 && (
+            <p className="note">None yet. Find one and press “Commander”.</p>
+          )}
+          <ul className="cards">
+            {content.commanders.map((id) => (
+              <li key={id}>
+                {nameButton(id)}
+                <Mana cost={deck.cards[id]?.faces[0]?.manaCost ?? ""} />
+                <span className="actions">
+                  {colorChoosers.includes(id) && (
+                    <select
+                      aria-label={`Color for ${nameOf(id)}`}
+                      value={content.chosenColors?.[id] ?? ""}
+                      onChange={(event) =>
+                        edit({
+                          type: "chooseColor",
+                          oracleId: id,
+                          color: event.target.value as Color,
+                        })
+                      }
+                    >
+                      <option value="" disabled>
+                        Choose a color
+                      </option>
+                      {COLORS.map(([color, name]) => (
+                        <option key={color} value={color}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {content.commanders.length > 1 && (
+                    <button
+                      type="button"
+                      aria-label={`Remove ${nameOf(id)}`}
+                      onClick={() =>
+                        lead(
+                          content.commanders.filter((other) => other !== id),
+                          true,
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          {validation.issues.length > 0 && (
+            <details open={size >= 100}>
+              <summary>
+                {validation.issues.length}{" "}
+                {validation.issues.length === 1 ? "thing" : "things"} to fix
+              </summary>
+              <ul>
+                {validation.issues.map((issue) => (
+                  <li key={issue.message}>{issue.message}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {deck.lockConflicts.length > 0 && (
+            <details open>
+              <summary>Locks that do not fit a legal deck</summary>
+              <ul>
+                {deck.lockConflicts.map((conflict) => (
+                  <li key={conflict.message}>{explain(conflict)}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={onlyLocked}
+              onChange={(event) => setOnlyLocked(event.target.checked)}
+            />
+            Show only locked cards
+          </label>
+          {groups.map(({ group, cards }) => (
+            <section key={group}>
+              <h2>
+                {group}{" "}
+                <small>
+                  {cards.reduce((sum, card) => sum + card.quantity, 0)}
+                </small>
+              </h2>
+              <ul className="cards">
+                {cards.map(({ oracleId, quantity }) => (
+                  <li key={oracleId}>
+                    <span className="count">{quantity}</span>
+                    {nameButton(oracleId)}
+                    <Mana
+                      cost={deck.cards[oracleId]?.faces[0]?.manaCost ?? ""}
+                    />
+                    <span className="actions">
+                      {lockButton(oracleId, quantity)}
+                      <button
+                        type="button"
+                        aria-label={`Remove one ${nameOf(oracleId)}`}
+                        onClick={() =>
+                          edit({ type: "change", oracleId, by: -1 })
+                        }
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Add one ${nameOf(oracleId)}`}
+                        onClick={() =>
+                          edit({ type: "change", oracleId, by: 1 })
+                        }
+                      >
+                        +
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {excluded.length > 0 && (
+            <section>
+              <h2>Excluded</h2>
+              <ul className="cards">
+                {excluded.map(({ oracleId }) => (
+                  <li key={oracleId}>
+                    {nameButton(oracleId)}
+                    <span className="actions">
+                      <button
+                        type="button"
+                        aria-label={`Allow ${nameOf(oracleId)} again`}
+                        onClick={() => edit({ type: "unlock", oracleId })}
+                      >
+                        Allow again
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <History
+            deck={deck}
+            onRestore={(version) => edit({ type: "restore", version })}
+          />
+          <Manage
+            key={deck.name}
+            deck={deck}
+            onRename={(name) => edit({ type: "rename", name })}
+            onError={(message) => setMessages([message])}
+          />
+        </section>
+        {shown && (
+          <div className="preview" data-pinned={shown.pinned}>
+            <CardDetails
+              card={shown.card}
+              onClose={() => setShown(undefined)}
+            />
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function History({
+  deck,
+  onRestore,
+}: {
+  deck: DeckView;
+  onRestore: (version: number) => void;
+}) {
+  return (
+    <details>
+      <summary>History</summary>
+      <ul className="cards">
+        {deck.history.map(({ number, summary }) => (
+          <li key={number}>
+            <span className="name">
+              {number}. {summary}
+            </span>
+            <span className="actions">
+              {number === deck.version ? (
+                <em>Showing</em>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Go to version ${number}`}
+                  onClick={() => onRestore(number)}
+                >
+                  Go to this
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Manage({
+  deck,
+  onRename,
+  onError,
+}: {
+  deck: DeckView;
+  onRename: (name: string) => void;
+  onError: (message: string) => void;
+}) {
+  const [name, setName] = useState(deck.name);
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <details>
+      <summary>Rename or delete</summary>
+      <form
+        className="inline"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onRename(name);
+        }}
+      >
+        <label>
+          Deck name
+          <input
+            value={name}
+            required
+            maxLength={100}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <button type="submit">Rename</button>
+      </form>
+      {deleting ? (
+        <p>
+          This deletes the deck and its history for good.{" "}
+          <button
+            type="button"
+            className="danger"
+            onClick={async () =>
+              onError(await removeDeck(deck.id, deck.revision))
+            }
+          >
+            Delete for good
+          </button>{" "}
+          <button type="button" onClick={() => setDeleting(false)}>
+            Keep it
+          </button>
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="danger"
+          onClick={() => setDeleting(true)}
+        >
+          Delete deck
+        </button>
+      )}
+    </details>
+  );
+}

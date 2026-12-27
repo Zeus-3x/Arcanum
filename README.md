@@ -23,6 +23,7 @@ npm run lint
 npm run typecheck
 npm test
 npm run test:integration   # needs the database
+npm run test:e2e           # browser tests; needs Google Chrome and the database
 npm run build
 ```
 
@@ -43,7 +44,9 @@ npm run check-deck -- my-deck.txt --commander "Krenko, Mob Boss"
 
 ## Save decks and lock cards
 
-Until there is an editor, saved decks can be tried from the terminal:
+Run `npm run dev` and open http://localhost:3000 to create and edit decks. There are no accounts yet, so the site only runs on your own computer.
+
+The same decks can be changed from the terminal:
 
 ```sh
 npm run deck -- create "My deck" --file examples/decks/legal.txt

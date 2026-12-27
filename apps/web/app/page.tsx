@@ -1,24 +1,43 @@
-import { probabilityOfAtLeast } from "@arcanum/core";
+import { listDecks } from "@arcanum/db";
+import Link from "next/link";
+import { NewDeckForm } from "../src/components/new-deck-form.tsx";
+import { getDb } from "../src/db.ts";
+import { currentUserId } from "../src/user.ts";
 
-export default function Home() {
-  const chance = probabilityOfAtLeast(
-    { deckSize: 99, successes: 37, draws: 7 },
-    3,
-  );
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const decks = await listDecks(getDb(), await currentUserId());
   return (
-    <main>
-      <h1>Arcanum</h1>
-      <p>
-        With 37 lands in a 99-card library, an opening seven has at least three
-        lands {(chance * 100).toFixed(1)}% of the time.
-      </p>
-      <footer>
-        <small>
-          Arcanum is unofficial Fan Content permitted under the Fan Content
-          Policy. Not approved/endorsed by Wizards. Portions of the materials
-          used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
-        </small>
-      </footer>
-    </main>
+    <>
+      <header className="bar">
+        <h1>Arcanum</h1>
+      </header>
+      <main className="home">
+        <section>
+          <h2>Your decks</h2>
+          {decks.length === 0 && (
+            <p className="note">No decks yet. Create one to start.</p>
+          )}
+          <ul className="deck-links">
+            {decks.map((deck) => (
+              <li key={deck.id}>
+                <Link href={`/decks/${deck.id}`}>{deck.name}</Link>
+                <small>
+                  Changed{" "}
+                  {deck.updatedAt.toLocaleDateString("en", {
+                    dateStyle: "medium",
+                  })}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h2>New deck</h2>
+          <NewDeckForm />
+        </section>
+      </main>
+    </>
   );
 }

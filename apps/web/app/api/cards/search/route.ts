@@ -3,6 +3,7 @@ import {
   PAGE_SIZE,
   parseCardSearch,
 } from "../../../../src/card-search-params.ts";
+import { cardView } from "../../../../src/card-view.ts";
 import { getDb } from "../../../../src/db.ts";
 
 export async function GET(request: Request) {
@@ -15,40 +16,7 @@ export async function GET(request: Request) {
       total,
       page: parsed.page,
       pageSize: PAGE_SIZE,
-      cards: cards.map(
-        ({
-          oracleId,
-          name,
-          manaValue,
-          typeLine,
-          colors,
-          colorIdentity,
-          faces,
-          legalities,
-          gameChanger,
-          printing,
-        }) => ({
-          oracleId,
-          name,
-          manaValue,
-          typeLine,
-          colors,
-          colorIdentity,
-          faces,
-          commanderLegality: legalities.commander ?? "not_legal",
-          gameChanger,
-          printing: printing && {
-            scryfallId: printing.scryfallId,
-            setCode: printing.setCode,
-            collectorNumber: printing.collectorNumber,
-            /** One per printed side. */
-            images: printing.images.map(({ small, normal }) => ({
-              small,
-              normal,
-            })),
-          },
-        }),
-      ),
+      cards: cards.map((card) => cardView(card, card.printing)),
     });
   } catch (error) {
     console.error("Card search failed", error);
