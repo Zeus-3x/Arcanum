@@ -1,6 +1,7 @@
 import { hasType } from "../commander/card-facts.ts";
 import { DECK_SIZE } from "../commander/config.ts";
 import type { CommanderDeck, RulesCard } from "../commander/types.ts";
+import { PLAN_TAGS } from "./plans.ts";
 import {
   fitsPart,
   mainCreatureType,
@@ -53,11 +54,12 @@ const ROLES = Object.entries(ROLE_TAGS) as [
   { any: string[]; not?: string[] },
 ][];
 
-/** Every tag the roles and themes depend on. If one disappears, its count would silently become zero. */
+/** Every tag the roles, themes and plans depend on. If one disappears, its count would silently become zero. */
 export const TAGS_IN_USE: readonly string[] = [
   ...new Set([
     ...ROLES.flatMap(([, { any, not = [] }]) => [...any, ...not]),
     ...THEME_TAGS,
+    ...PLAN_TAGS,
   ]),
 ];
 

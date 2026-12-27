@@ -44,6 +44,13 @@ export {
 } from "./build/guide-build.ts";
 export type { WeakReason } from "./build/judge-cards.ts";
 export {
+  type CommanderReason,
+  type CommanderRequest,
+  type CommanderSuggestion,
+  type PlanLink,
+  suggestCommanders,
+} from "./build/suggest-commanders.ts";
+export {
   type DeckNumbers,
   type Package,
   type PackageAim,
