@@ -48,6 +48,7 @@ const HINTS: Record<string, string> = {
   choose_color: "choose a color",
   remove_from_deck: "remove it from the deck",
   confirm_commander_change: "use the commander command",
+  change_companion: "change the companion",
 };
 
 function print(deck: Deck) {

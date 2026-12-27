@@ -1,4 +1,5 @@
-import { DECK_SIZE } from "./commander/config.ts";
+import { COMPANIONS, DECK_SIZE } from "./commander/config.ts";
+import { rulebreakerOf } from "./commander/rulebreakers.ts";
 import type { CommanderDeck, RulesCard } from "./commander/types.ts";
 import { validateCommanderDeck } from "./commander/validate.ts";
 
@@ -26,7 +27,14 @@ export type Resolution =
   | "change_commander"
   | "choose_color"
   | "remove_from_deck"
-  | "confirm_commander_change";
+  | "confirm_commander_change"
+  | "change_companion"
+  | "allow_card"
+  | "allow_unowned"
+  | "import_collection"
+  | "raise_budget"
+  | "remove_budget"
+  | "raise_bracket";
 
 const COMMANDER_PROBLEMS = new Set([
   "no_commander",
@@ -85,7 +93,7 @@ export function brokenConstraints(
  * Color checks wait until there is a commander, because cards can be locked first.
  */
 export function preflightConstraints(
-  deck: Pick<CommanderDeck, "commanders" | "chosenColors">,
+  deck: Pick<CommanderDeck, "commanders" | "companion" | "chosenColors">,
   constraints: readonly CardConstraint[],
   catalog: ReadonlyMap<string, RulesCard>,
 ): Conflict[] {
@@ -103,10 +111,22 @@ export function preflightConstraints(
     deck.commanders.length +
     cards.reduce((sum, card) => sum + card.quantity, 0);
   const { issues } = validateCommanderDeck({ ...deck, cards }, catalog);
+  const mayGrow =
+    deck.commanders.length === 0 ||
+    deck.commanders.some((id) => {
+      const card = catalog.get(id);
+      const rule = card && rulebreakerOf(card);
+      return typeof rule === "object" && rule.noMaximumSize;
+    });
+  // The deck is not finished, so a companion that wants a bigger one can still get it.
+  const sizeCanWait =
+    mayGrow &&
+    COMPANIONS.get(deck.companion ?? "")?.rule === "twenty_extra_cards";
 
   return issues.flatMap((issue): Conflict[] => {
     const { code, message, cards: involved } = issue;
     if (issue.severity === "warning") return [];
+    if (code === "companion_condition" && sizeCanWait) return [];
     if (code === "wrong_deck_size") {
       // Too few is expected here. The validator already allows for commanders without a maximum.
       if (total <= DECK_SIZE) return [];
@@ -126,6 +146,12 @@ export function preflightConstraints(
       return [];
     let resolutions: Resolution[] = ["remove_constraint"];
     if (code === "missing_color_choice") resolutions = ["choose_color"];
+    else if (code.includes("companion")) resolutions = ["change_companion"];
+    else if (
+      involved.length > 0 &&
+      involved.every((id) => id === deck.companion)
+    )
+      resolutions = ["change_companion", "change_commander"];
     else if (
       COMMANDER_PROBLEMS.has(code) ||
       involved.every((id) => commanders.has(id))

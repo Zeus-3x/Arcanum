@@ -24,3 +24,9 @@ export const COMPANIONS: ReadonlyMap<
 export const RULEBREAKER_TEXTS: ReadonlyMap<string, string> = new Map(
   raw.rulebreaker_commanders.map((card) => [card.oracle_id, card.text]),
 );
+/** Official guidance on how strong decks are. It is separate from legality. */
+export const BRACKETS = raw.brackets.levels;
+/** The category of each Game Changer, by Oracle ID. */
+export const GAME_CHANGERS: ReadonlyMap<string, string> = new Map(
+  raw.game_changers.map((card) => [card.oracle_id, card.category]),
+);

@@ -25,6 +25,12 @@ export {
   type Theme,
   type ThemeId,
 } from "./analysis/themes.ts";
+export {
+  type BuildCheck,
+  type BuildLimits,
+  type CardSupply,
+  checkBuildRequest,
+} from "./build-request.ts";
 export { CsvError, writeCsv } from "./collection/csv.ts";
 export {
   COLLECTION_COLUMNS,
@@ -37,6 +43,7 @@ export {
   readCollection,
 } from "./collection/read-collection.ts";
 export { canBeCommander, canPair } from "./commander/commanders.ts";
+export { BRACKETS } from "./commander/config.ts";
 export type {
   Color,
   CommanderDeck,
