@@ -114,13 +114,29 @@ export function colorsExpected(
   return colors.filter((color) => printed.includes(color) || color === chosen);
 }
 
-/** How well a land with several colors fits, or nothing if it only makes one. */
+const LAND_TYPES = ["Desert", "Gate", "Town", "Cave", "Locus"];
+
+/** Kinds of land a commander names, such as Deserts for Yuma. */
+export function landTypesWanted(commanders: readonly RulesCard[]): string[] {
+  // The name of an ability can hold any word: "Throw Wide the Gates".
+  const text = commanders
+    .map(textOf)
+    .join("\n")
+    .replace(/^[^\n\u2014]* \u2014 /gm, "");
+  return LAND_TYPES.filter((type) => new RegExp(`\\b${type}s?\\b`).test(text));
+}
+
+/**
+ * How well a land with several colors fits, or nothing if it only makes one. A land the commander wants may
+ * make just one.
+ */
 export function dualValue(
   land: RulesCard,
   colors: readonly Color[],
   shares: ReadonlyMap<Color, number>,
+  wanted = false,
 ): number | undefined {
-  if (colors.length < 2) return undefined;
+  if (colors.length < (wanted ? 1 : 2)) return undefined;
   const text = textOf(land);
   if (UNRELIABLE.test(text)) return undefined;
   const slow = ENTERS_TAPPED.test(text)
@@ -128,12 +144,13 @@ export function dualValue(
       ? 0.25
       : 0.7
     : 0;
-  const wanted = colors.reduce(
+  const useful = colors.reduce(
     (sum, color) => sum + (shares.get(color) ?? 0),
     0,
   );
   return (
-    1.2 * wanted +
+    (wanted ? 1.6 : 0) +
+    1.2 * useful +
     0.2 * colors.length -
     slow -
     (AWKWARD.some((pattern) => pattern.test(text)) ? 0.8 : 0) -

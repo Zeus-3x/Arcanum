@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { Color, RulesCard } from "../commander/types.ts";
-import { colorsExpected, dualValue } from "./build-lands.ts";
+import { colorsExpected, dualValue, landTypesWanted } from "./build-lands.ts";
 
 const identity: Color[] = ["W", "B", "G"];
 const shares = new Map<Color, number>([
@@ -86,4 +86,23 @@ it("expects only the colors a land really gives", () => {
       "{T}: Add one mana of any color that a land an opponent controls could produce.",
     ),
   ).toEqual(identity);
+});
+
+it("wants the kinds of land a commander names, even with one color", () => {
+  const yuma = land(
+    "Whenever a Desert card is put into your graveyard from anywhere, create a 4/2 green Plant Warrior creature token.",
+  );
+  expect(landTypesWanted([yuma])).toEqual(["Desert"]);
+  expect(
+    landTypesWanted([
+      land(
+        "Throw Wide the Gates — Whenever you cast a noncreature spell, you may pay X life.",
+      ),
+    ]),
+  ).toEqual([]);
+  const desert = land("This land enters tapped.\n{T}: Add {G}.");
+  expect(dualValue(desert, ["G"], shares)).toBeUndefined();
+  expect(dualValue(desert, ["G"], shares, true)).toBeGreaterThan(
+    value("This land enters tapped.\n{T}: Add {W} or {G}.") ?? 9,
+  );
 });
