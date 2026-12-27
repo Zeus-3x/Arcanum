@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { createDeckFromForm } from "../deck-actions.ts";
 
@@ -9,6 +10,22 @@ export function NewDeckForm() {
     list: "",
     errors: [],
   });
+  if (state.made)
+    return (
+      <div role="status">
+        <p>Your deck is ready. Check that we read these lines correctly:</p>
+        <ul>
+          {state.made.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+        <p>
+          <Link className="button primary" href={`/decks/${state.made.id}`}>
+            Open the deck
+          </Link>
+        </p>
+      </div>
+    );
   return (
     <form action={submit} className="new-deck">
       <label>

@@ -32,7 +32,7 @@ async function check(): Promise<boolean> {
   );
   const db = connect();
   try {
-    const { content, cards, problems, sideboardCount } = await readDeck(
+    const { content, cards, problems, notes, sideboardCount } = await readDeck(
       db,
       text,
       values.commander,
@@ -50,7 +50,7 @@ async function check(): Promise<boolean> {
       console.log(
         `Ignored ${sideboardCount} sideboard cards. Commander has no sideboard.`,
       );
-    for (const problem of problems) console.log(`- ${problem}`);
+    for (const line of [...problems, ...notes]) console.log(`- ${line}`);
     for (const issue of result.issues)
       console.log(
         `- ${issue.message}${{ error: "", unverified: " (not checked)", warning: " (warning)" }[issue.severity]}`,

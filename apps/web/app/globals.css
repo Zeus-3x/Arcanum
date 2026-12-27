@@ -123,6 +123,15 @@ button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--bg);
 }
+a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.25rem 0.85rem;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+}
 .primary {
   background: var(--accent);
   border-color: var(--accent);

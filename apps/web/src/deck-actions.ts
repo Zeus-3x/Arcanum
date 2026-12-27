@@ -45,6 +45,8 @@ export interface NewDeckState {
   name: string;
   list: string;
   errors: string[];
+  /** The deck was made, but these lines should be looked at first. */
+  made?: { id: string; notes: string[] };
 }
 
 export async function createDeckFromForm(
@@ -73,10 +75,12 @@ export async function createDeckFromForm(
     return fail(...parsedName.error.issues.map((issue) => issue.message));
 
   let id: string;
+  let lookAt: string[];
   try {
-    const { content, problems } = backup
-      ? { content: backup.content, problems: [] }
+    const { content, problems, notes } = backup
+      ? { content: backup.content, problems: [], notes: [] }
       : await readDeck(db, text);
+    lookAt = notes;
     if (problems.length > 0) return fail(...problems);
     ({ id } = await createDeck(
       db,
@@ -101,6 +105,8 @@ export async function createDeckFromForm(
     if (error instanceof RangeError) return fail(error.message);
     throw error;
   }
+  if (lookAt.length > 0)
+    return { name, list, errors: [], made: { id, notes: lookAt } };
   redirect(`/decks/${id}`);
 }
 

@@ -148,6 +148,18 @@ test("a bad list is explained and kept for fixing", async ({ page }) => {
   await expect(page.getByLabel("Deck name")).toHaveValue("Typos");
 });
 
+test("a list may name the version of a card", async ({ page }) => {
+  await page.goto("/new?from=list");
+  await page.getByLabel("Paste a decklist").fill(`${LIST}\n1 Relic 01 Wakanda`);
+  await button(page, "Create deck").click();
+  await expect(
+    page.getByText('Line 7: read "Relic 01 Wakanda" as Relic 01'),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Open the deck" }).click();
+  await look(page, "Deck");
+  await expect(deck(page)).toContainText("Relic 01");
+});
+
 test("search shows more results and card details", async ({ page }) => {
   await create(page, LIST);
   await look(page, "Add cards");

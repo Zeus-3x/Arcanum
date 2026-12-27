@@ -162,7 +162,7 @@ async function run(db: Database) {
           "utf8",
         )
       : "";
-    const { content, problems } = await readDeck(
+    const { content, problems, notes } = await readDeck(
       db,
       text,
       values.commander,
@@ -172,6 +172,7 @@ async function run(db: Database) {
       throw new Error(
         `Nothing was saved:\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
       );
+    for (const note of notes) console.log(note);
     return print(await createDeck(db, ownerId, name, content));
   }
 

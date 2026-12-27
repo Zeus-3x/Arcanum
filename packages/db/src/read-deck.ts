@@ -12,8 +12,19 @@ export interface ReadDeck {
   cards: Map<string, Card>;
   /** Lines and names we could not use. */
   problems: string[];
+  /** Lines we had to interpret. Show them, so a wrong guess is noticed. */
+  notes: string[];
   sideboardCount: number;
 }
+
+/**
+ * Official lists add a word to some names to say which version it is: "Sol Ring Wakanda". Finds the longest card
+ * name that such a name starts with. Names of one word are left out, as "Forest Bear" is not a Forest.
+ */
+const shorterNames = (name: string) => {
+  const words = normalizeCardName(name).split(" ");
+  return words.slice(2).map((_, n) => words.slice(0, -1 - n).join(" "));
+};
 
 /** Turns a plain-text list into a deck. Commanders come from the list's headings or from `commanderNames`. */
 export async function readDeck(
@@ -39,10 +50,27 @@ export async function readDeck(
   const problems = list.unreadable.map(
     ({ line, text: content }) => `Line ${line}: cannot read "${content}"`,
   );
+  const unknown = [
+    ...new Set(
+      list.entries
+        .map(({ name }) => name)
+        .filter((name) => !found.has(normalizeCardName(name))),
+    ),
+  ];
+  const shorter = await findCardsByName(db, unknown.flatMap(shorterNames));
+  const notes: string[] = [];
   const idOf = (name: string, where: string) => {
     const card = found.get(normalizeCardName(name));
-    if (!card) problems.push(`${where}: no card named "${name}"`);
-    return card?.oracleId;
+    if (card) return card.oracleId;
+    const guess = shorterNames(name).find((part) => shorter.has(part));
+    const meant = guess && shorter.get(guess);
+    if (!meant) {
+      problems.push(`${where}: no card named "${name}"`);
+      return undefined;
+    }
+    found.set(normalizeCardName(name), meant);
+    notes.push(`${where}: read "${name}" as ${meant.name}`);
+    return meant.oracleId;
   };
 
   const named = commanderNames.flatMap(
@@ -76,6 +104,7 @@ export async function readDeck(
     content: { commanders, cards, companion, chosenColors },
     cards: new Map([...found.values()].map((card) => [card.oracleId, card])),
     problems,
+    notes,
     sideboardCount,
   };
 }
