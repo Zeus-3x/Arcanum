@@ -689,3 +689,21 @@ test("the keyboard never gets lost around the card details", async ({ page }, {
     page.getByRole("navigation", { name: "Deck tools" }).locator(":focus"),
   ).toHaveCount(1);
 });
+
+test("see the combos in a deck, and add the card that completes another", async ({
+  page,
+}) => {
+  await create(
+    page,
+    "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n1 Relic 01\n30 Mountain",
+  );
+  await look(page, "Guide");
+  await button(page, "Look for combos").click();
+  const region = page.getByRole("region", { name: "Combos" });
+  await expect(region.getByRole("status")).toContainText("1 known combo");
+  await region.getByText("Goblin Boss + Relic 00 + Relic 01").click();
+  await expect(region).toContainText("Tap the boss.");
+  await region.locator("summary", { hasText: "Infinite rings" }).click();
+  await region.getByRole("button", { name: "Add Ring", exact: true }).click();
+  await expect(region.getByRole("status")).toContainText("2 known combos");
+});

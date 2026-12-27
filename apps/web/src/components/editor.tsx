@@ -17,6 +17,7 @@ import { CardPeek } from "./card-peek.tsx";
 import { CardSearch, type FoundCard } from "./card-search.tsx";
 import { closeSheet, useCovered, useKeptFocus } from "./card-sheet.ts";
 import { priceText } from "./card-text.tsx";
+import { Combos } from "./combos.tsx";
 import { Export, History, Manage } from "./deck-files.tsx";
 import { DeckTable } from "./deck-table.tsx";
 import { Guide } from "./guide.tsx";
@@ -655,6 +656,16 @@ export function Editor({ initial }: { initial: DeckView }) {
                     yet.
                   </p>
                 ))}
+              {place === "guide" && content.commanders.length > 0 && (
+                <Combos
+                  deckId={deck.id}
+                  revision={deck.revision}
+                  saving={saving > 0}
+                  full={deck.problems !== null}
+                  onShow={show}
+                  onEdit={edit}
+                />
+              )}
               {place === "stats" &&
                 (size === 0 ? (
                   <p>Add some cards to see how they work together.</p>

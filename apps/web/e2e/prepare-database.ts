@@ -1,4 +1,4 @@
-import { cardTags, connect, databaseUrl, rulings } from "@arcanum/db";
+import { cardTags, combos, connect, databaseUrl, rulings } from "@arcanum/db";
 import { applyMigrations } from "@arcanum/db/migrate";
 import { addTestCatalog, cardId, recreateTemplate } from "@arcanum/db/testing";
 
@@ -50,5 +50,29 @@ await db.insert(rulings).values({
 await db.insert(cardTags).values([
   { oracleId: cardId("Ring"), tags: ["mana-rock", "ramp"] },
   { oracleId: cardId("Bolt"), tags: ["spot-removal"] },
+]);
+// None with two cards, as the builder would avoid those.
+const combo = {
+  commanders: [],
+  needs: [],
+  identity: "R",
+  mana: "{2}",
+  prerequisites: "",
+};
+await db.insert(combos).values([
+  {
+    ...combo,
+    id: "1-2-3",
+    cards: ["Goblin Boss", "Relic 00", "Relic 01"].map((name) => cardId(name)),
+    results: ["Infinite relics"],
+    steps: "Tap the boss.\nRepeat.",
+  },
+  {
+    ...combo,
+    id: "2-3-4",
+    cards: ["Relic 00", "Relic 01", "Ring"].map((name) => cardId(name)),
+    results: ["Infinite rings"],
+    steps: "Tap the ring.",
+  },
 ]);
 await db.$client.end();

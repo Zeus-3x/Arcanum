@@ -189,7 +189,10 @@ async function openDeck(
   }
 }
 
-async function viewCards(db: Database, list: RulesCard[]) {
+export async function viewCards(
+  db: Database,
+  list: Pick<RulesCard, "oracleId">[],
+) {
   const cards = await findCardsById(
     db,
     list.map(({ oracleId }) => oracleId),

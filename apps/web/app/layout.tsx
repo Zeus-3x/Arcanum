@@ -23,7 +23,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Policy. Not approved/endorsed by Wizards. Portions of the materials
           used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
           Card data and images come from Scryfall, which does not endorse
-          Arcanum.
+          Arcanum. Combos come from{" "}
+          <a href="https://commanderspellbook.com">Commander Spellbook</a>.
         </footer>
       </body>
     </html>
