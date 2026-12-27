@@ -17,7 +17,7 @@ await addTestCatalog(db, [
     colors: ["U"],
   },
   { name: "Mountain", typeLine: "Basic Land — Mountain", colors: ["R"] },
-  { name: "Bolt", typeLine: "Instant", colors: ["R"] },
+  { name: "Bolt", typeLine: "Instant", colors: ["R"], manaCost: "{R}" },
   { name: "Counter", typeLine: "Instant", colors: ["U"] },
   { name: "Future Relic", legality: "not_legal", releasedAt: "2999-01-01" },
   {

@@ -13,6 +13,7 @@ import { GROUPS, groupOf } from "../group-cards.ts";
 import { CardDetails } from "./card-details.tsx";
 import { CardSearch } from "./card-search.tsx";
 import { Mana } from "./mana.tsx";
+import { ManaReport } from "./mana-report.tsx";
 
 const STATUS = {
   legal: "Legal deck",
@@ -427,6 +428,7 @@ export function Editor({ initial }: { initial: DeckView }) {
                 : `You are missing ${missing} ${missing === 1 ? "card" : "cards"}, not counting basic lands.`}
             </p>
           )}
+          {size > 0 && <ManaReport mana={deck.mana} nameOf={nameOf} />}
           <label className="check">
             <input
               type="checkbox"

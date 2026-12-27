@@ -1,4 +1,10 @@
-import type { CommanderDeck, Conflict, ValidationResult } from "@arcanum/core";
+import {
+  analyzeMana,
+  type CommanderDeck,
+  type Conflict,
+  type ManaAnalysis,
+  type ValidationResult,
+} from "@arcanum/core";
 import {
   type Database,
   type Deck,
@@ -24,6 +30,7 @@ export interface DeckView {
   }[];
   validation: ValidationResult;
   lockConflicts: Conflict[];
+  mana: ManaAnalysis;
   /** By Oracle ID. A card that has left the catalog is missing. */
   cards: Record<string, CardView>;
   /** Copies owned, by Oracle ID. Null if the player has not imported a collection. */
@@ -57,6 +64,7 @@ export async function deckView(
     })),
     validation: deck.validation,
     lockConflicts: deck.lockConflicts,
+    mana: analyzeMana(deck.content, deck.cards, deck.validation.colorIdentity),
     cards: Object.fromEntries(
       cards.map((card) => [
         card.oracleId,

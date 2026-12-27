@@ -244,3 +244,17 @@ test("a companion stays outside the 100 cards", async ({ page }) => {
   await button(page, "Remove companion Loyal Otter").click();
   await expect(status(page)).toContainText("Legal deck");
 });
+
+test("the mana report follows the deck", async ({ page }) => {
+  await create(page, LIST.replace("98 Mountain", "38 Mountain\n60 Bolt"));
+  await look(page, "Deck");
+  const report = deck(page).locator(".mana-report");
+  await report.getByText("Mana: 38 lands, average cost 1.0").click();
+  await expect(report.getByRole("row", { name: "1 62" })).toBeVisible();
+  await expect(report).toContainText("Red: 38 lands");
+  await expect(report).toContainText("On target. Hardest card: Bolt, 100%");
+  await expect(report).toContainText("Turn 4: 76%");
+  await button(page, "Remove one Mountain").click();
+  await expect(report).toContainText("Mana: 37 lands");
+  await expect(report).toContainText("Odds appear once the deck has 100 cards");
+});

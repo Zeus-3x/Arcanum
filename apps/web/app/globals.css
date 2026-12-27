@@ -311,6 +311,48 @@ summary {
   font-weight: 600;
 }
 
+h3 {
+  font-size: 0.95rem;
+  margin: 1rem 0 0;
+}
+.curve {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.curve caption {
+  text-align: left;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.curve th {
+  width: 2rem;
+  text-align: left;
+  font-weight: 400;
+}
+.curve td {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.curve i {
+  height: 1rem;
+  background: var(--accent);
+  border-radius: 0 4px 4px 0;
+}
+.color-needs {
+  list-style: none;
+  padding: 0;
+}
+.color-needs li {
+  padding: 0.4rem 0;
+}
+.short::before {
+  content: "▲ ";
+  color: var(--accent);
+}
+
 .details img {
   display: block;
   width: 100%;

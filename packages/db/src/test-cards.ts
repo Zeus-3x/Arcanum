@@ -16,6 +16,7 @@ export interface TestCard {
   layout?: string;
   legality?: string;
   manaValue?: number;
+  manaCost?: string;
   releasedAt?: string;
   keywords?: string[];
 }
@@ -47,6 +48,7 @@ export async function addTestCatalog(
         layout = "normal",
         legality = "legal",
         manaValue = 1,
+        manaCost = "",
         releasedAt = "2026-01-01",
         keywords = [],
       }) => ({
@@ -59,7 +61,7 @@ export async function addTestCatalog(
         colors,
         colorIdentity: colors,
         keywords,
-        faces: [{ name, manaCost: "", typeLine, oracleText }],
+        faces: [{ name, manaCost, typeLine, oracleText }],
         legalities: { commander: legality },
         gameChanger: false,
         releasedAt,
