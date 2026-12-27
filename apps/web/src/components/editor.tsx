@@ -10,6 +10,7 @@ import type { DeckView } from "../deck-view.ts";
 import type { DeckEdit } from "../edit-deck.ts";
 import { explain } from "../explain.ts";
 import { BuildLimitsForm } from "./build-limits.tsx";
+import { BuyCards } from "./buy-cards.tsx";
 import { CardDetails } from "./card-details.tsx";
 import { CardImage } from "./card-image.tsx";
 import { CardPeek } from "./card-peek.tsx";
@@ -108,15 +109,32 @@ export function Editor({ initial }: { initial: DeckView }) {
     content.commanders.length +
     content.cards.reduce((sum, card) => sum + card.quantity, 0);
   // Basic lands are easy to come by, so they never count as missing.
-  const missingOf = (oracleId: string, quantity: number) =>
-    !deck.owned ||
+  const toBuyOf = (oracleId: string, quantity: number) =>
     /^Basic .*\bLand\b/.test(deck.cards[oracleId]?.typeLine ?? "")
       ? 0
-      : Math.max(0, quantity - (deck.owned[oracleId] ?? 0));
-  const missing = [
+      : Math.max(0, quantity - (deck.owned?.[oracleId] ?? 0));
+  const missingOf = (oracleId: string, quantity: number) =>
+    deck.owned ? toBuyOf(oracleId, quantity) : 0;
+  const toBuy = [
     ...content.commanders.map((oracleId) => ({ oracleId, quantity: 1 })),
+    ...(content.companion
+      ? [{ oracleId: content.companion, quantity: 1 }]
+      : []),
     ...content.cards,
-  ].reduce((sum, card) => sum + missingOf(card.oracleId, card.quantity), 0);
+  ].flatMap(({ oracleId, quantity }) => {
+    const card = deck.cards[oracleId];
+    const needed = toBuyOf(oracleId, quantity);
+    return card && needed > 0
+      ? [
+          {
+            shopName: card.shopName,
+            quantity: needed,
+            usd: deck.usd[oracleId],
+          },
+        ]
+      : [];
+  });
+  const missing = toBuy.reduce((sum, card) => sum + card.quantity, 0);
   const opener = useRef<Element>(null);
   const show = (card: CardView, usd = deck.usd[card.oracleId]) => {
     if (!shown) opener.current = document.activeElement;
@@ -519,6 +537,11 @@ export function Editor({ initial }: { initial: DeckView }) {
               nameOf={nameOf}
               noteOf={noteOf}
               onOpen={show}
+            />
+            <BuyCards
+              cards={toBuy}
+              hasCollection={deck.owned !== null}
+              pricesFrom={deck.pricesFrom}
             />
           </section>
           <div className="panel">

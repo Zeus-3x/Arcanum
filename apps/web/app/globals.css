@@ -1125,6 +1125,11 @@ progress::-moz-progress-bar {
 .price {
   font-weight: 700;
 }
+.buy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 .details > .actions {
   flex-wrap: wrap;
   align-items: center;

@@ -5,6 +5,8 @@ import type { Card, Printing } from "@arcanum/db";
 export interface CardView {
   oracleId: string;
   name: string;
+  /** What shops call it: only the front, unless both halves are on one side, like Fire // Ice. */
+  shopName: string;
   manaValue: number;
   typeLine: string;
   colorIdentity: string[];
@@ -41,6 +43,8 @@ export function cardView(
   return {
     oracleId: card.oracleId,
     name: card.name,
+    shopName:
+      card.layout === "split" ? card.name : (card.faces[0]?.name ?? card.name),
     manaValue: card.manaValue,
     typeLine: card.typeLine,
     colorIdentity: card.colorIdentity,

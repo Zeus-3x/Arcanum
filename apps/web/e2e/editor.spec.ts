@@ -255,6 +255,24 @@ test("copy as text", async ({ page, context }) => {
   );
 });
 
+test("cards can be bought on TCGplayer", async ({ page }) => {
+  await create(page, LIST);
+  await look(page, "Deck");
+  await page.getByText("Buy this deck", { exact: true }).click();
+  await expect(page.getByText("2 cards, not counting basic")).toBeVisible();
+  // Only the link is checked, so tests never visit the shop.
+  const list = await page
+    .getByRole("link", { name: "Buy on TCGplayer (new tab)" })
+    .getAttribute("href");
+  expect(new URL(list ?? "").searchParams.get("c")).toBe(
+    "1 Goblin Boss||1 Ring",
+  );
+  await open(page, "Ring");
+  await expect(
+    page.getByRole("link", { name: "Buy Ring on TCGplayer (new tab)" }),
+  ).toHaveAttribute("href", /tcgplayer\.com\/search\/.*q=Ring$/);
+});
+
 test("upcoming cards can be planned for, and say when they come out", async ({
   page,
 }) => {

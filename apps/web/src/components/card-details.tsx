@@ -2,6 +2,7 @@ import type { BuildReason } from "@arcanum/core";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { CardView } from "../card-view.ts";
 import { explainReason } from "../explain-reason.ts";
+import { tcgplayerSearch } from "../tcgplayer.ts";
 import { CardImage } from "./card-image.tsx";
 import { CardText } from "./card-text.tsx";
 import { Rulings } from "./rulings.tsx";
@@ -48,6 +49,17 @@ export function CardDetails({
         <div>
           <CardText card={card} />
           <p className="price">{price}</p>
+          <p>
+            <a
+              href={tcgplayerSearch(card.shopName)}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`Buy ${card.name} on TCGplayer (new tab)`}
+              className="buy"
+            >
+              Buy on TCGplayer
+            </a>
+          </p>
         </div>
       </div>
       {children}

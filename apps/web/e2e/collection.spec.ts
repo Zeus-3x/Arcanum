@@ -91,6 +91,10 @@ test("import a collection and use it while building", async ({ page }) => {
   await expect(
     page.getByText("You are missing 1 card, not counting basic lands."),
   ).toBeVisible();
+  await page.getByText("Buy missing cards", { exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Buy on TCGplayer (new tab)" }),
+  ).toHaveAttribute("href", /c=1%20Bolt$/);
   await button("Add cards").click();
   await page.getByLabel("Only cards I own").check();
   await expect(
