@@ -1,3 +1,9 @@
+export type { ManaColor } from "./analysis/land-colors.ts";
+export {
+  analyzeMana,
+  type ColorNeed,
+  type ManaAnalysis,
+} from "./analysis/mana.ts";
 export { CsvError, writeCsv } from "./collection/csv.ts";
 export {
   COLLECTION_COLUMNS,
