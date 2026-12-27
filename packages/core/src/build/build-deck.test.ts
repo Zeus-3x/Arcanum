@@ -3,7 +3,8 @@ import type { BuildLimits } from "../build-request.ts";
 import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
 import type { CardConstraint } from "../constraints.ts";
-import { type BuildInput, buildDeck, type Candidate } from "./build-deck.ts";
+import { buildDeck } from "./build-deck.ts";
+import type { BuildInput, Candidate } from "./workbench.ts";
 
 const make = (
   oracleId: string,

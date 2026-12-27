@@ -25,12 +25,12 @@ export {
   type Theme,
   type ThemeId,
 } from "./analysis/themes.ts";
-export {
-  type BuildReason,
-  type BuildResult,
-  buildDeck,
-  type Candidate,
-} from "./build/build-deck.ts";
+export { type BuildResult, buildDeck } from "./build/build-deck.ts";
+export type {
+  BuildInput,
+  BuildReason,
+  Candidate,
+} from "./build/workbench.ts";
 export {
   type BuildCheck,
   type BuildLimits,
