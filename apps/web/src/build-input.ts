@@ -1,0 +1,45 @@
+import type { BuildInput } from "@arcanum/core";
+import {
+  cheapestUsd,
+  type Database,
+  type Deck,
+  findCandidates,
+  findCardTags,
+  hasCardTags,
+  ownedCounts,
+  ownsAnything,
+} from "@arcanum/db";
+
+/** Everything the deck builder needs to know. Throws a RangeError if it cannot work yet. */
+export async function buildInput(
+  db: Database,
+  ownerId: string,
+  deck: Deck,
+): Promise<BuildInput> {
+  if (!(await hasCardTags(db)))
+    throw new RangeError(
+      "Building needs card tags, which have not been downloaded yet.",
+    );
+  const candidates = await findCandidates(db, deck.validation.colorIdentity);
+  const ids = [
+    ...new Set([
+      ...deck.cards.keys(),
+      ...candidates.map(({ card }) => card.oracleId),
+    ]),
+  ];
+  const [usd, hasCollection, owned, tagsOf] = await Promise.all([
+    cheapestUsd(db, ids),
+    ownsAnything(db, ownerId),
+    ownedCounts(db, ownerId, ids),
+    findCardTags(db, deck.cards.keys()),
+  ]);
+  return {
+    deck: deck.content,
+    constraints: deck.constraints,
+    limits: deck.limits,
+    cards: deck.cards,
+    tagsOf,
+    candidates,
+    supply: { usd, owned: hasCollection ? owned : null },
+  };
+}

@@ -8,19 +8,13 @@ import {
   withCopies,
 } from "@arcanum/core";
 import {
-  cheapestUsd,
   type Database,
   type Deck,
   DeckConflictError,
   DeckNotFoundError,
   type DeckRef,
-  findCandidates,
   findCardsById,
-  findCardTags,
-  hasCardTags,
   loadDeck,
-  ownedCounts,
-  ownsAnything,
   removeConstraint,
   renameDeck,
   restoreVersion,
@@ -31,6 +25,7 @@ import {
   undo,
 } from "@arcanum/db";
 import { z } from "zod";
+import { buildInput } from "./build-input.ts";
 import { type DeckView, deckView } from "./deck-view.ts";
 import { explain } from "./explain.ts";
 
@@ -61,6 +56,7 @@ const deckEdit = z.discriminatedUnion("type", [
     by: z.int().min(-999).max(999),
   }),
   z.strictObject({ type: z.literal("remove"), oracleId }),
+  z.strictObject({ type: z.literal("swap"), oracleId, for: oracleId }),
   z.strictObject({
     type: z.literal("commanders"),
     oracleIds: z.array(oracleId).max(2),
@@ -149,34 +145,8 @@ export async function editDeck(
 
 /** Fills the empty slots. What is already in the deck stays. */
 async function build(db: Database, ref: DeckRef) {
-  const { ownerId, deckId } = ref;
-  if (!(await hasCardTags(db)))
-    throw new RangeError(
-      "Building needs card tags, which have not been downloaded yet.",
-    );
-  const deck = await loadDeck(db, ownerId, deckId);
-  const candidates = await findCandidates(db, deck.validation.colorIdentity);
-  const ids = [
-    ...new Set([
-      ...deck.cards.keys(),
-      ...candidates.map(({ card }) => card.oracleId),
-    ]),
-  ];
-  const [usd, hasCollection, owned, tagsOf] = await Promise.all([
-    cheapestUsd(db, ids),
-    ownsAnything(db, ownerId),
-    ownedCounts(db, ownerId, ids),
-    findCardTags(db, deck.cards.keys()),
-  ]);
-  const result = buildDeck({
-    deck: deck.content,
-    constraints: deck.constraints,
-    limits: deck.limits,
-    cards: deck.cards,
-    tagsOf,
-    candidates,
-    supply: { usd, owned: hasCollection ? owned : null },
-  });
+  const deck = await loadDeck(db, ref.ownerId, ref.deckId);
+  const result = buildDeck(await buildInput(db, ref.ownerId, deck));
   if (!result.ok) throw new DeckConflictError(result.conflicts);
   const { added, notes, reasons } = result;
   const saved = await saveDeck(db, ref, result.deck, {
@@ -218,6 +188,19 @@ async function apply(
       return save(
         (content) => withCopies(content, edit.oracleId, () => 0),
         `Removed ${await nameOf(edit.oracleId)}`,
+      );
+    case "swap":
+      return save(
+        (content) => {
+          if (!content.cards.some((card) => card.oracleId === edit.oracleId))
+            throw new RangeError("The card to replace is not in the deck.");
+          return withCopies(
+            withCopies(content, edit.oracleId, (n) => n - 1),
+            edit.for,
+            (n) => n + 1,
+          );
+        },
+        `Swapped ${await nameOf(edit.oracleId)} for ${await nameOf(edit.for)}`,
       );
     case "commanders":
       return save(

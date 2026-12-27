@@ -7,6 +7,7 @@ import {
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import type { DeckView } from "./deck-view.ts";
 import { type DeckEdit, editDeck } from "./edit-deck.ts";
+import { findSwaps } from "./find-swaps.ts";
 
 const database = await createTestDatabase();
 const { db } = database;
@@ -82,6 +83,34 @@ it("replaces a commander only when confirmed", async () => {
   expect((await ok({ ...edit, replace: true })).content.commanders).toEqual([
     cardId("Queen"),
   ]);
+});
+
+it("swaps a card in one step, and suggests what for", async () => {
+  const RELIC = cardId("Relic");
+  await db
+    .insert(cardTags)
+    .values({ oracleId: RELIC, tags: ["ramp"] })
+    .onConflictDoNothing();
+  await ok({ type: "change", oracleId: RING, by: 1 });
+  expect(await findSwaps(db, ownerId, deck.id, RING)).toMatchObject({
+    swaps: [{ card: { name: "Relic" }, usd: null, owned: false }],
+  });
+  await ok({ type: "swap", oracleId: RING, for: RELIC });
+  expect(deck.content.cards).toEqual([{ oracleId: RELIC, quantity: 1 }]);
+  expect(deck.history[0]?.summary).toBe("Swapped Ring for Relic");
+  expect(await send({ type: "swap", oracleId: RING, for: RELIC })).toEqual({
+    ok: false,
+    messages: ["The card to replace is not in the deck."],
+  });
+  await ok({ type: "undo" });
+  await ok({ type: "lock", oracleId: RING, quantity: 1 });
+  expect(await findSwaps(db, ownerId, deck.id, RING)).toEqual({
+    message: "This card is locked. Unlock it to replace it.",
+  });
+  expect(
+    await send({ type: "swap", oracleId: RING, for: RELIC }),
+  ).toMatchObject({ ok: false });
+  await db.delete(cardTags);
 });
 
 it("fills a deck, or says why it cannot", async () => {
