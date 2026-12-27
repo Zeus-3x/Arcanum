@@ -13,6 +13,7 @@ import { GROUPS, groupOf } from "../group-cards.ts";
 import { BuildLimitsForm } from "./build-limits.tsx";
 import { CardDetails } from "./card-details.tsx";
 import { CardSearch } from "./card-search.tsx";
+import { Guide } from "./guide.tsx";
 import { Mana } from "./mana.tsx";
 import { ManaReport } from "./mana-report.tsx";
 import { ProblemList } from "./problem-list.tsx";
@@ -447,6 +448,18 @@ export function Editor({ initial }: { initial: DeckView }) {
                 }
               />
             </>
+          )}
+          {!deck.problems && deck.roles && content.commanders.length > 0 && (
+            <Guide
+              deckId={deck.id}
+              revision={deck.revision}
+              saving={saving > 0}
+              hasTheme={content.theme !== undefined}
+              onShow={(card) => show(card, true)}
+              onAdd={(oracleId) => edit({ type: "change", oracleId, by: 1 })}
+              onReject={(oracleId) => edit({ type: "exclude", oracleId })}
+              onFinish={() => edit({ type: "build" })}
+            />
           )}
           {size > 0 && <ManaReport mana={deck.mana} nameOf={nameOf} />}
           {size > 0 && deck.roles && (

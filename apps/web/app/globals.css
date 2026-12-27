@@ -348,6 +348,23 @@ h3 {
   display: block;
   margin-top: 0.25rem;
 }
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  padding: 0;
+}
+.steps li {
+  margin: 0;
+}
+.steps [aria-current] {
+  font-weight: bold;
+  outline: 2px solid currentColor;
+}
+.guide [aria-busy="true"] {
+  opacity: 0.6;
+}
 .color-needs {
   list-style: none;
   padding: 0;

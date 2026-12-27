@@ -7,7 +7,7 @@ import {
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import type { DeckView } from "./deck-view.ts";
 import { type DeckEdit, editDeck } from "./edit-deck.ts";
-import { findSwaps, findWeak } from "./find-swaps.ts";
+import { findGuide, findSwaps, findWeak } from "./find-swaps.ts";
 
 const database = await createTestDatabase();
 const { db } = database;
@@ -111,6 +111,24 @@ it("swaps a card in one step, and suggests what for", async () => {
     await send({ type: "swap", oracleId: RING, for: RELIC }),
   ).toMatchObject({ ok: false });
   await db.delete(cardTags);
+});
+
+it("guides a build, and stops offering a card once it is excluded", async () => {
+  const RELIC = cardId("Relic");
+  const place = { skip: [] };
+  await db.insert(cardTags).values({ oracleId: RELIC, tags: ["ramp"] });
+  expect(await findGuide(db, ownerId, deck.id, place)).toMatchObject({
+    current: "ramp",
+    options: [{ card: { name: "Relic" }, usd: null, owned: false }],
+  });
+  await ok({ type: "exclude", oracleId: RELIC });
+  const after = await findGuide(db, ownerId, deck.id, place);
+  expect(JSON.stringify(after)).toContain("open_slots");
+  expect(JSON.stringify(after)).not.toContain("Relic");
+  await db.delete(cardTags);
+  expect(await findGuide(db, ownerId, deck.id, place)).toEqual({
+    message: expect.stringContaining("card tags"),
+  });
 });
 
 it("finds the cards to replace first, but never a locked one", async () => {

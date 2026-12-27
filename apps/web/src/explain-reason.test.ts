@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { explainReason, explainWeakness } from "./explain-reason.ts";
+import {
+  explainOption,
+  explainReason,
+  explainWeakness,
+  stepName,
+} from "./explain-reason.ts";
 
 it("explains reasons in plain words", () => {
   expect(
@@ -36,4 +41,21 @@ it("explains weak cards in plain words", () => {
     "Ramp: you have 14, and about 10 is enough.",
     "Costs 7 mana in a deck that is already expensive.",
   ]);
+});
+
+it("names the steps of a guided build, and why a card is offered", () => {
+  expect(
+    ["ramp", "threat", "Death payoffs", "open_slots", "lands"].map((step) =>
+      stepName({ step }),
+    ),
+  ).toEqual([
+    "Ramp",
+    "Ways to win",
+    "Death payoffs",
+    "Best of the rest",
+    "Lands",
+  ]);
+  expect(explainOption({ kind: "need", goal: "ramp", had: 2, aim: 10 })).toBe(
+    "Ramp: the deck has 2 and aims for about 10.",
+  );
 });

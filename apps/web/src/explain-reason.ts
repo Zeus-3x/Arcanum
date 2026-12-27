@@ -1,4 +1,4 @@
-import type { BuildReason, WeakReason } from "@arcanum/core";
+import type { BuildReason, GuideStep, WeakReason } from "@arcanum/core";
 import { ROLE_NAMES } from "./role-names.ts";
 
 export const COLOR_NAMES = {
@@ -15,6 +15,14 @@ export const goalName = (goal: string) =>
     ? "Ways to win"
     : ((ROLE_NAMES as Record<string, string>)[goal] ?? goal);
 
+/** The name of a step in a guided build. */
+export const stepName = ({ step }: Pick<GuideStep, "step">) =>
+  step === "open_slots"
+    ? "Best of the rest"
+    : step === "lands"
+      ? "Lands"
+      : goalName(step);
+
 /** "typal-goblin" and "synergy-artifact" read better the other way around. */
 const tagName = (tag: string) =>
   tag
@@ -27,6 +35,12 @@ const withoutRepeats = (tags: string[]) =>
   tags.filter(
     (tag) => !tags.some((other) => other !== tag && tag.includes(other)),
   );
+
+/** The same for a card that is not in the deck yet. */
+export const explainOption = (reason: BuildReason): string =>
+  reason.kind === "need"
+    ? `${goalName(reason.goal)}: the deck has ${reason.had} and aims for about ${reason.aim}.`
+    : explainReason(reason);
 
 /** One reason for adding a card, as a sentence. */
 export function explainReason(reason: BuildReason): string {

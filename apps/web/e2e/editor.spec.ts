@@ -379,6 +379,45 @@ test("building fills the deck around locks, and can be undone", async ({
   await expect(deck(page)).not.toContainText("Bolt");
 });
 
+test("build step by step: pick, turn down, skip, undo and finish", async ({
+  page,
+}) => {
+  await create(page, "Commander\n1 Goblin Boss");
+  await look(page, "Deck");
+  await button(page, "Guide me").click();
+  const guide = page.getByRole("region", { name: "Build step by step" });
+  const step = guide.getByRole("heading", { level: 3 });
+  const pick = guide.getByRole("button", { name: /^Pick / });
+  const nameOfFirst = async () =>
+    (await pick.first().getAttribute("aria-label"))?.slice("Pick ".length) ??
+    "";
+  await expect(step).toContainText(": 0 of about");
+  const before = await step.innerText();
+
+  const picked = await nameOfFirst();
+  await pick.first().click();
+  await expect(button(page, `Remove one ${picked}`)).toBeAttached();
+  await expect(step).not.toHaveText(before);
+  await expect(step).toBeFocused();
+  await button(page, "Undo").click();
+  await expect(step).toHaveText(before);
+  await expect(button(page, `Pick ${picked}`)).toBeVisible();
+
+  await button(page, `Do not offer ${picked} again`).click();
+  await expect(button(page, `Allow ${picked} again`)).toBeAttached();
+  await expect(button(page, `Pick ${picked}`)).toHaveCount(0);
+
+  const skipped = (await step.innerText()).split(":")[0] ?? "";
+  await button(page, "Skip this step").click();
+  await expect(step).not.toContainText(skipped);
+  await expect(guide.getByText("skipped")).toHaveCount(1);
+
+  await button(page, "Finish the deck for me").click();
+  await expect(status(page)).toContainText("Legal deck");
+  await expect(guide).toHaveCount(0);
+  await expect(button(page, `Remove one ${picked}`)).toHaveCount(0);
+});
+
 test("replace a card with a suggestion", async ({ page }) => {
   await create(page, "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00");
   await look(page, "Deck");

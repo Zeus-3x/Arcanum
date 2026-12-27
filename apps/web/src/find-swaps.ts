@@ -1,6 +1,9 @@
 import {
   type BuildInput,
   findWeakCards,
+  type GuideOption,
+  type GuideStep,
+  guideBuild,
   type RulesCard,
   type Swap,
   type SwapResult,
@@ -15,6 +18,7 @@ import {
 } from "@arcanum/db";
 import { buildInput } from "./build-input.ts";
 import { type CardView, cardView } from "./card-view.ts";
+import { explain } from "./explain.ts";
 
 export type SwapView = Omit<Swap, "card"> & { card: CardView };
 export type SwapsView =
@@ -74,6 +78,38 @@ export async function findWeak(
     weak: weak.flatMap(({ card: { oracleId }, reasons, better }) => {
       const card = views.get(better.card.oracleId);
       return card ? [{ oracleId, reasons, better: { ...better, card } }] : [];
+    }),
+  };
+}
+
+export type GuideOptionView = Omit<GuideOption, "card"> & { card: CardView };
+export type GuideView =
+  | { steps: GuideStep[]; current: string | null; options: GuideOptionView[] }
+  | { message: string };
+
+/** What the deck needs next, with a few cards to choose from. */
+export async function findGuide(
+  db: Database,
+  ownerId: string,
+  deckId: string,
+  wanted: { step?: string | undefined; skip: string[] },
+): Promise<GuideView> {
+  const input = await openDeck(db, ownerId, deckId);
+  if ("message" in input) return input;
+  const { step, skip } = wanted;
+  const guide = guideBuild(input, { ...(step && { step }), skip });
+  if (!guide.ok) return { message: guide.conflicts.map(explain).join(" ") };
+  const { steps, current } = guide;
+  const views = await viewCards(
+    db,
+    guide.options.map(({ card }) => card),
+  );
+  return {
+    steps,
+    current,
+    options: guide.options.flatMap(({ card: { oracleId }, ...option }) => {
+      const card = views.get(oracleId);
+      return card ? [{ ...option, card }] : [];
     }),
   };
 }
