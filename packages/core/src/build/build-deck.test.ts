@@ -167,6 +167,45 @@ it("fills a legal deck with a bit of everything", () => {
   expect(count("Island Fan")).toBe(0);
 });
 
+describe("a two-card combo", () => {
+  const strong = { ...RED, tags: ["pure-draw"], sets: 60 };
+  const candidates = [
+    ...pool,
+    make("Combo A", "Sorcery", strong),
+    make("Combo B", "Sorcery", strong),
+  ];
+  const twoCardCombos = [["Combo A", "Combo B"]] as const;
+  const count = (limits: BuildLimits, start: string[] = []) => {
+    const input = inputFor({
+      candidates,
+      limits,
+      deck: {
+        commanders: ["Boss"],
+        cards: start.map((oracleId) => ({ oracleId, quantity: 1 })),
+      },
+    });
+    for (const { card, tags } of candidates.slice(-2)) {
+      (input.cards as Map<string, RulesCard>).set(card.oracleId, card);
+      (input.tagsOf as Map<string, readonly string[]>).set(card.oracleId, tags);
+    }
+    const result = buildDeck({ ...input, twoCardCombos });
+    if (!result.ok) throw new Error("No deck");
+    return result.deck.cards.filter((c) => c.oracleId.startsWith("Combo"))
+      .length;
+  };
+
+  it("is only built by accident in brackets that allow it", () => {
+    expect(count({})).toBe(1);
+    expect(count({ bracket: 2 })).toBe(1);
+    expect(count({ bracket: 4 })).toBe(2);
+  });
+
+  it("stays if the player put it in", () => {
+    expect(count({ bracket: 2 }, ["Combo A"])).toBe(1);
+    expect(count({ bracket: 2 }, ["Combo A", "Combo B"])).toBe(2);
+  });
+});
+
 it("only marks down cards whose support is missing", () => {
   const best = { sets: 60, manaValue: 2 };
   const candidates = [

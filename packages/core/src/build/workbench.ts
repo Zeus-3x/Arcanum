@@ -59,6 +59,8 @@ export interface BuildInput {
   /** Cards that fit the commander's colors, basic lands included. */
   candidates: readonly Candidate[];
   supply: CardSupply;
+  /** Pairs of cards that are a combo by themselves, by Oracle ID. */
+  twoCardCombos?: readonly (readonly [string, string])[];
 }
 
 /** Why the builder added a card, as facts from the moment it was chosen. */
@@ -399,7 +401,18 @@ export function openWorkbench(
     ({ number }) => number === (limits.bracket ?? DEFAULT_BRACKET),
   );
   const changers = { all: 0, fastMana: 0 };
-  const countChanger = (id: string) => {
+  const partners = new Map<string, Set<string>>();
+  if (!useBracket?.allows_intentional_two_card_combos)
+    for (const [a, b] of input.twoCardCombos ?? []) {
+      partners.set(a, (partners.get(a) ?? new Set()).add(b));
+      partners.set(b, (partners.get(b) ?? new Set()).add(a));
+    }
+  /** Whether the two together are a combo that the bracket leaves out. */
+  const isBarredPair = (a: string, b: string) =>
+    partners.get(a)?.has(b) ?? false;
+  const present = new Set<string>();
+  const noteCard = (id: string) => {
+    present.add(id);
     if (!GAME_CHANGERS.has(id)) return;
     changers.all++;
     if (GAME_CHANGERS.get(id) === "permanent_fast_mana") changers.fastMana++;
@@ -409,8 +422,10 @@ export function openWorkbench(
     ...(deck.companion ? [deck.companion] : []),
     ...start.keys(),
   ])
-    countChanger(id);
+    noteCard(id);
   const fitsBracket = (id: string) => {
+    for (const other of partners.get(id) ?? [])
+      if (present.has(other)) return false;
     const kind = GAME_CHANGERS.get(id);
     if (!kind || !useBracket) return true;
     const { max_game_changers: most, max_permanent_fast_mana_game_changers } =
@@ -584,7 +599,9 @@ export function openWorkbench(
     money,
     cents,
     fitsBracket,
-    countChanger,
+    /** Call this for each card added, so that `fitsBracket` knows of it. */
+    noteCard,
+    isBarredPair,
     /** How much each goal wants another card now, or would without a card that fits the goals in `without`. */
     needs: (without: readonly number[] = []) =>
       goals.map(

@@ -2,6 +2,7 @@ import { hasType } from "../commander/card-facts.ts";
 import { DECK_SIZE } from "../commander/config.ts";
 import type { CommanderDeck, RulesCard } from "../commander/types.ts";
 import { analyzeRoles, type RoleAnalysis, rolesOf } from "./card-roles.ts";
+import { barsTwoCardCombos } from "./combos.ts";
 import type { ManaAnalysis } from "./mana.ts";
 import { fitsPart, THEMES, type Theme, type ThemeId } from "./themes.ts";
 
@@ -16,7 +17,8 @@ export type ProblemCode =
   | "too_little_ramp"
   | "curve_too_high"
   | "too_many_lands"
-  | "commander_unprotected";
+  | "commander_unprotected"
+  | "two_card_combo";
 
 export interface Problem {
   code: ProblemCode;
@@ -173,6 +175,11 @@ export function findProblems(
     tagsOf: ReadonlyMap<string, readonly string[]>;
     roles: RoleAnalysis;
   },
+  /** Every two-card combo that could be in the deck, by Oracle ID, and the bracket it is for. */
+  combos?: {
+    pairs: readonly (readonly [string, string])[];
+    bracket: number | undefined;
+  },
 ): Problem[] | null {
   const list = [
     ...deck.commanders.map((oracleId) => ({ oracleId, quantity: 1 })),
@@ -193,6 +200,20 @@ export function findProblems(
     advice: string,
     about: string[] = [],
   ) => problems.push({ code, message, advice, cards: about });
+
+  if (combos && barsTwoCardCombos(combos.bracket)) {
+    const have = new Set(list.map(({ oracleId }) => oracleId));
+    const pairs = combos.pairs.filter((pair) =>
+      pair.every((id) => have.has(id)),
+    );
+    if (pairs.length > 0)
+      report(
+        "two_card_combo",
+        `${pairs.length} two-card ${pairs.length === 1 ? "combo" : "combos"}, which bracket ${combos.bracket} leaves out unless your group agrees.`,
+        "Swap one of the cards, ask your group, or aim for bracket 4. If you did not mean to have it, you can also just not use it.",
+        [...new Set(pairs.flat())],
+      );
+  }
 
   const range = tagged?.roles.suggestedLands;
   // A spell with a land on the back can fill in for a missing land.

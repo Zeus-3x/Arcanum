@@ -19,7 +19,14 @@ export function judgeDeck(
   const roles = analyzeRoles(deck, cards, tagsOf, input.limits.bracket);
   return {
     mana,
-    problems: findProblems(deck, cards, mana, { tagsOf, roles }) ?? [],
+    problems:
+      findProblems(
+        deck,
+        cards,
+        mana,
+        { tagsOf, roles },
+        { pairs: input.twoCardCombos ?? [], bracket: input.limits.bracket },
+      ) ?? [],
     ...(roles.suggestedLands && { lands: roles.suggestedLands }),
   };
 }

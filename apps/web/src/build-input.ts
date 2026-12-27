@@ -8,6 +8,7 @@ import {
   hasCardTags,
   ownedCounts,
   ownsAnything,
+  twoCardCombos,
 } from "@arcanum/db";
 
 /** Everything the deck builder needs to know. Throws a RangeError if it cannot work yet. */
@@ -27,11 +28,12 @@ export async function buildInput(
       ...candidates.map(({ card }) => card.oracleId),
     ]),
   ];
-  const [usd, hasCollection, owned, tagsOf] = await Promise.all([
+  const [usd, hasCollection, owned, tagsOf, pairs] = await Promise.all([
     cheapestUsd(db, ids, deck.printings.values()),
     ownsAnything(db, ownerId),
     ownedCounts(db, ownerId, ids),
     findCardTags(db, deck.cards.keys()),
+    twoCardCombos(db),
   ]);
   return {
     deck: deck.content,
@@ -41,5 +43,6 @@ export async function buildInput(
     tagsOf,
     candidates,
     supply: { usd, owned: hasCollection ? owned : null },
+    twoCardCombos: pairs,
   };
 }

@@ -144,7 +144,8 @@ export function suggestPackages(input: BuildInput): Package[] {
       affordable: ({ id }: Spell, freed = 0) =>
         bench.cents(id) <= Math.max(0, money) + freed &&
         // The bracket's limit was checked for one more, not for several.
-        !(GAME_CHANGERS.has(id) && changers > 0),
+        !(GAME_CHANGERS.has(id) && changers > 0) &&
+        !adds.some(({ card }) => bench.isBarredPair(card.oracleId, id)),
       cut: (spell: Spell) => {
         const reasons = faults(spell, bench.needs(spell.fits));
         used.add(spell.id);

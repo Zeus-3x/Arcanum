@@ -229,3 +229,30 @@ it("does not judge X spells as if X were zero", () => {
   // The commander costs {2}{U}{U}; the Zenith is {X}{U}{U}{U}.
   expect(analyzeMana(deck, cards, ["U"]).colors[0]?.hardest?.turn).not.toBe(3);
 });
+
+it("points out two-card combos only in brackets that leave them out", () => {
+  const cards = new Map(
+    ["Boss", "A", "B"].map((name) => [
+      name,
+      { ...(byName.get("Forest") as RulesCard), oracleId: name, name },
+    ]),
+  );
+  const deck: CommanderDeck = {
+    commanders: ["Boss"],
+    cards: [
+      { oracleId: "A", quantity: 98 },
+      { oracleId: "B", quantity: 1 },
+    ],
+  };
+  const found = (bracket?: number) =>
+    findProblems(deck, cards, analyzeMana(deck, cards, []), undefined, {
+      pairs: [
+        ["B", "Boss"],
+        ["A", "missing"],
+      ],
+      bracket,
+    })?.map(({ code, cards }) => [code, cards]);
+  expect(found(3)).toEqual([["two_card_combo", ["B", "Boss"]]]);
+  expect(found(4)).toEqual([]);
+  expect(found()).toEqual([]);
+});

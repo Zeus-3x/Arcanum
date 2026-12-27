@@ -98,7 +98,7 @@ export function buildDeck(input: BuildInput): BuildResult {
 
   const bench = openWorkbench(input, start);
   const { identity, commanders, tagsOf, theme, counts, spells } = bench;
-  const { basics, startSpells, cents, fitsBracket, countChanger } = bench;
+  const { basics, startSpells, cents, fitsBracket, noteCard } = bench;
   let { money } = bench;
   const landMoney = landMoneyFrom(money, identity.length);
 
@@ -151,7 +151,7 @@ export function buildDeck(input: BuildInput): BuildResult {
     best.used = true;
     picked.push(best);
     money -= cents(best.id);
-    countChanger(best.id);
+    noteCard(best.id);
     spellCount++;
     manaValue += best.card.manaValue;
     if (cheapHelp(best.card, tagsOf.get(best.id) ?? [])) cheap++;
@@ -228,7 +228,7 @@ export function buildDeck(input: BuildInput): BuildResult {
       if (cents(id) > mostToSpend(money, mostNow - added) || !fitsBracket(id))
         continue;
       finalCards.set(id, 1);
-      countChanger(id);
+      noteCard(id);
       money -= cents(id);
       addSource(colors, 1);
       reasons.set(id, [

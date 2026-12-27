@@ -25,6 +25,7 @@ import {
   ownedCounts,
   ownsAnything,
   tcgplayerProducts,
+  twoCardCombos,
 } from "@arcanum/db";
 import { type CardView, cardView } from "./card-view.ts";
 
@@ -82,6 +83,7 @@ export async function deckView(
     usd,
     products,
     priceDate,
+    pairs,
   ] = await Promise.all([
     newestPrintings(db, cards),
     listVersions(db, ownerId, deck.id),
@@ -92,6 +94,7 @@ export async function deckView(
     cheapestUsd(db, deck.cards.keys(), deck.printings.values()),
     tcgplayerProducts(db, deck.cards.keys(), deck.printings.values()),
     catalogDate(db),
+    twoCardCombos(db, deck.cards.keys()),
   ]);
   const mana = analyzeMana(
     deck.content,
@@ -134,6 +137,7 @@ export async function deckView(
       deck.cards,
       mana,
       roles ? { tagsOf: tags, roles } : undefined,
+      { pairs, bracket: deck.limits.bracket },
     ),
     cards: Object.fromEntries(
       cards.map((card) => [
