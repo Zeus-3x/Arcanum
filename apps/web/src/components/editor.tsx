@@ -74,7 +74,13 @@ export function Editor({ initial }: { initial: DeckView }) {
   const quantities = new Map(
     content.cards.map((card) => [card.oracleId, card.quantity]),
   );
-  const problems = new Set(validation.issues.flatMap((issue) => issue.cards));
+  const toFix = validation.issues.filter(
+    (issue) => issue.severity !== "warning",
+  );
+  const warnings = validation.issues.filter(
+    (issue) => issue.severity === "warning",
+  );
+  const problems = new Set(toFix.flatMap((issue) => issue.cards));
   const size =
     content.commanders.length +
     content.cards.reduce((sum, card) => sum + card.quantity, 0);
@@ -350,14 +356,23 @@ export function Editor({ initial }: { initial: DeckView }) {
             ))}
           </ul>
 
-          {validation.issues.length > 0 && (
+          {toFix.length > 0 && (
             <details open={size >= 100}>
               <summary>
-                {validation.issues.length}{" "}
-                {validation.issues.length === 1 ? "thing" : "things"} to fix
+                {toFix.length} {toFix.length === 1 ? "thing" : "things"} to fix
               </summary>
               <ul>
-                {validation.issues.map((issue) => (
+                {toFix.map((issue) => (
+                  <li key={issue.message}>{issue.message}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {warnings.length > 0 && (
+            <details open>
+              <summary>Good to know</summary>
+              <ul>
+                {warnings.map((issue) => (
                   <li key={issue.message}>{issue.message}</li>
                 ))}
               </ul>

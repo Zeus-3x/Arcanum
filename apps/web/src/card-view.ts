@@ -17,6 +17,8 @@ export interface CardView {
   }[];
   commanderLegality: string;
   gameChanger: boolean;
+  /** Set only while the card is not out yet. */
+  releasesOn: string | null;
   /** Can lead a deck alone, or beside another commander as a Background. */
   canLead: boolean;
   /** One per printed side. */
@@ -60,6 +62,10 @@ export function cardView(
     ),
     commanderLegality: card.legalities.commander ?? "not_legal",
     gameChanger: card.gameChanger,
+    releasesOn:
+      card.releasedAt && card.releasedAt > new Date().toISOString().slice(0, 10)
+        ? card.releasedAt
+        : null,
     canLead:
       canBeCommander(card) ||
       /^Legendary Enchantment — .*\bBackground\b/.test(card.typeLine),

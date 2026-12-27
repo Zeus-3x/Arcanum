@@ -1,4 +1,4 @@
-import { listDecks } from "@arcanum/db";
+import { catalogDate, listDecks } from "@arcanum/db";
 import Link from "next/link";
 import { NewDeckForm } from "../src/components/new-deck-form.tsx";
 import { getDb } from "../src/db.ts";
@@ -7,7 +7,11 @@ import { currentUserId } from "../src/user.ts";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const decks = await listDecks(getDb(), await currentUserId());
+  const [decks, cardData] = await Promise.all([
+    listDecks(getDb(), await currentUserId()),
+    catalogDate(getDb()),
+  ]);
+  const daysOld = cardData ? (Date.now() - cardData.getTime()) / 86_400_000 : 0;
   return (
     <>
       <header className="bar">
@@ -38,6 +42,13 @@ export default async function Home() {
           <h2>New deck</h2>
           <NewDeckForm />
         </section>
+        <p className="note">
+          {cardData
+            ? `Card data from ${cardData.toLocaleDateString("en", { dateStyle: "medium" })}.`
+            : "No card data yet. Run “npm run catalog -- import”."}
+          {daysOld > 3 &&
+            " It should update daily, so check that “npm run worker” is running."}
+        </p>
       </main>
     </>
   );

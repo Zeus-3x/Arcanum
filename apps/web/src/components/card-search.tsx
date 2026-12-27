@@ -36,6 +36,7 @@ export function CardSearch({
   const [fitsColors, setFitsColors] = useState(true);
   // Until there is a commander, finding one is the usual first step.
   const [commandersOnly, setCommandersOnly] = useState<boolean>();
+  const [upcoming, setUpcoming] = useState(false);
   const [ownedOnly, setOwnedOnly] = useState(false);
   const commander = commandersOnly ?? !hasCommander;
   const [page, setPage] = useState(1);
@@ -46,6 +47,7 @@ export function CardSearch({
   if (hasCommander && fitsColors) params.set("identity", identity);
   if (commander) params.set("commander", "true");
   if (hasCollection && ownedOnly) params.set("owned", "true");
+  if (upcoming) params.set("includeUpcoming", "true");
   const query = params.toString();
   // A new search starts again from the first page.
   const wanted = results?.query === query ? page : 1;
@@ -131,6 +133,14 @@ export function CardSearch({
               Only cards in my colors
             </label>
           )}
+          <label>
+            <input
+              type="checkbox"
+              checked={upcoming}
+              onChange={(event) => setUpcoming(event.target.checked)}
+            />
+            Include cards that are not out yet
+          </label>
           {hasCollection && (
             <label>
               <input
@@ -161,6 +171,7 @@ export function CardSearch({
               <span>{card.name}</span>
               <small>
                 {card.typeLine}
+                {card.releasesOn && ` · Not out until ${card.releasesOn}`}
                 {card.owned > 0 && ` · You own ${card.owned}`}
               </small>
             </button>

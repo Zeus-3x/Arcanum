@@ -42,6 +42,7 @@ export function CardDetails({
       <p className="type">
         {LEGALITY[card.commanderLegality] ?? "Not legal in Commander"}
         {card.gameChanger && " · Game Changer"}
+        {card.releasesOn && ` · Not out until ${card.releasesOn}`}
       </p>
     </aside>
   );

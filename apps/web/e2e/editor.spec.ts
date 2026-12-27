@@ -205,3 +205,22 @@ test("copy as text", async ({ page, context }) => {
     "Commander\n1 Goblin Boss\n\nDeck\n98 Mountain\n1 Ring\n",
   );
 });
+
+test("upcoming cards can be planned for, and say when they come out", async ({
+  page,
+}) => {
+  await create(page, LIST);
+  await look(page, "Find cards");
+  await page.getByLabel("Card name").fill("future");
+  await expect(search(page)).toContainText("0 cards");
+  await page.getByLabel("Include cards that are not out yet").check();
+  await expect(search(page).getByRole("listitem")).toContainText(
+    "Not out until 2999-01-01",
+  );
+  await button(page, "Add Future Relic").click();
+  await look(page, "Deck");
+  await page.getByText("things to fix").click();
+  await expect(deck(page)).toContainText(
+    "Future Relic is not legal in Commander yet. It comes out on 2999-01-01",
+  );
+});

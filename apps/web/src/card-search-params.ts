@@ -42,6 +42,7 @@ const schema = z.strictObject({
   maxManaValue: manaValue,
   commander: flag,
   includeNotLegal: flag,
+  includeUpcoming: flag,
   /** Only cards in the player's collection. */
   owned: flag,
   page: z

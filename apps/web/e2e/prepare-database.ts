@@ -19,6 +19,7 @@ await addTestCatalog(db, [
   { name: "Mountain", typeLine: "Basic Land — Mountain", colors: ["R"] },
   { name: "Bolt", typeLine: "Instant", colors: ["R"] },
   { name: "Counter", typeLine: "Instant", colors: ["U"] },
+  { name: "Future Relic", legality: "not_legal", releasedAt: "2999-01-01" },
   { name: "Ring", oracleText: "Add two mana." },
   ...Array.from({ length: 70 }, (_, n) => ({
     name: `Relic ${String(n).padStart(2, "0")}`,
