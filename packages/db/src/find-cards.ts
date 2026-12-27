@@ -5,7 +5,8 @@ import { cards, catalogSnapshots } from "./schema.ts";
 
 export type Card = typeof cards.$inferSelect;
 
-const NOT_DECK_CARDS = [
+/** Layouts of game pieces that are never in a deck. */
+export const NOT_DECK_CARDS = [
   "token",
   "double_faced_token",
   "emblem",

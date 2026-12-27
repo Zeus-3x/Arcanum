@@ -5,6 +5,11 @@ import * as schema from "./schema.ts";
 export * from "./decks.ts";
 export { type Card, findCardsById, findCardsByName } from "./find-cards.ts";
 export * from "./schema.ts";
+export {
+  type CardSearch,
+  type CardSearchResult,
+  searchCards,
+} from "./search-cards.ts";
 
 export function databaseUrl(): string {
   const url = process.env.DATABASE_URL;

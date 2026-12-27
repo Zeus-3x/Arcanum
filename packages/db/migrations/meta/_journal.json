@@ -22,6 +22,13 @@
       "when": 1798329670490,
       "tag": "0002_worthless_thanos",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798330361426,
+      "tag": "0003_unaccent",
+      "breakpoints": true
     }
   ]
 }

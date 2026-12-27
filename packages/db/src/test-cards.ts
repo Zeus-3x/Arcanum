@@ -15,6 +15,7 @@ export interface TestCard {
   colors?: string[];
   layout?: string;
   legality?: string;
+  manaValue?: number;
 }
 
 /** Adds a catalog snapshot. Each card gets one printing. Find IDs with cardId and printingId. */
@@ -43,12 +44,13 @@ export async function addTestCatalog(
         colors = [],
         layout = "normal",
         legality = "legal",
+        manaValue = 1,
       }) => ({
         snapshotId,
         oracleId: testId(`${name}|${legality}|${layout}`),
         name,
         layout,
-        manaValue: 1,
+        manaValue,
         typeLine,
         colors,
         colorIdentity: colors,
