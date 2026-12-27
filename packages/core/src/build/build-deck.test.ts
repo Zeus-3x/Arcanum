@@ -664,6 +664,40 @@ describe("findWeakCards", () => {
       aim: 4,
     });
   });
+  it("lists lands that only make mana, and make it badly", () => {
+    const land = (oracleId: string, oracleText: string) =>
+      make(oracleId, "Land", { manaCost: "", manaValue: 0, oracleText });
+    const dual = deck.cards.find((c) => c.oracleId.startsWith("Dual"));
+    const reasonsFor = (candidate: Candidate) =>
+      findWeakCards(
+        inputFor({
+          candidates: [...pool, candidate],
+          deck: {
+            ...deck,
+            cards: deck.cards.map((c) =>
+              c === dual
+                ? { oracleId: candidate.card.oracleId, quantity: 1 }
+                : c,
+            ),
+          },
+        }),
+      ).map(({ card, reasons }) => [card.name, ...reasons.map((r) => r.kind)]);
+    expect(reasonsFor(land("Dull", "{T}: Add {W}."))).toEqual([
+      ["Dull", "no_colors"],
+    ]);
+    expect(
+      reasonsFor(
+        land("Slow", "This land enters tapped.\n{T}: Add {R} or {G}."),
+      ),
+    ).toEqual([["Slow", "tapped"]]);
+    for (const useful of [
+      "This land enters tapped.\nWhen this land enters, exile target player's graveyard.\n{T}: Add {B}.",
+      "{T}: Add {C}.\nYou have no maximum hand size.",
+      "This land enters tapped unless you control a Mountain or a Forest.\n{T}: Add {R} or {G}.",
+      "{T}: Add {C}.\n{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
+    ])
+      expect(reasonsFor(land("Useful", useful))).toEqual([]);
+  });
   it("leaves locked and preferred cards alone", () => {
     for (const kind of ["require", "prefer"] as const)
       expect(

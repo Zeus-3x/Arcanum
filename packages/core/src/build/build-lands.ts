@@ -126,6 +126,42 @@ export function landTypesWanted(commanders: readonly RulesCard[]): string[] {
   return LAND_TYPES.filter((type) => new RegExp(`\\b${type}s?\\b`).test(text));
 }
 
+/** What holds a land back, from its rules text. */
+export function landDrawbacks(land: RulesCard) {
+  const text = textOf(land);
+  return {
+    slow: ENTERS_TAPPED.test(text)
+      ? OFTEN_UNTAPPED.test(text)
+        ? ("sometimes" as const)
+        : ("always" as const)
+      : undefined,
+    awkward: AWKWARD.some((pattern) => pattern.test(text)),
+    costsTurn: COSTS_A_TURN.test(text),
+    unreliable: UNRELIABLE.test(text),
+  };
+}
+
+/** How much a land helps cast the deck's cards. */
+export function manaValueOf(
+  land: RulesCard,
+  colors: readonly Color[],
+  shares: ReadonlyMap<Color, number>,
+): number {
+  const { slow, awkward, costsTurn } = landDrawbacks(land);
+  const useful = colors.reduce(
+    (sum, color) => sum + (shares.get(color) ?? 0),
+    0,
+  );
+  return (
+    1.2 * useful +
+    0.2 * colors.length -
+    (slow === "always" ? 0.7 : slow ? 0.25 : 0) -
+    (awkward ? 0.8 : 0) -
+    (costsTurn ? 0.5 : 0) -
+    (FROM_OPPONENTS.test(textOf(land)) ? 0.2 : 0)
+  );
+}
+
 /**
  * How well a land with several colors fits, or nothing if it only makes one. A land the commander wants may
  * make just one.
@@ -136,26 +172,27 @@ export function dualValue(
   shares: ReadonlyMap<Color, number>,
   wanted = false,
 ): number | undefined {
-  if (colors.length < (wanted ? 1 : 2)) return undefined;
-  const text = textOf(land);
-  if (UNRELIABLE.test(text)) return undefined;
-  const slow = ENTERS_TAPPED.test(text)
-    ? OFTEN_UNTAPPED.test(text)
-      ? 0.25
-      : 0.7
-    : 0;
-  const useful = colors.reduce(
-    (sum, color) => sum + (shares.get(color) ?? 0),
-    0,
-  );
+  if (colors.length < (wanted ? 1 : 2) || landDrawbacks(land).unreliable)
+    return undefined;
+  return (wanted ? 1.6 : 0) + manaValueOf(land, colors, shares);
+}
+
+/** Lines that only say how a land makes mana or what that costs. Gaining 1 life is too little to matter. */
+const ONLY_MANA =
+  /^\{T\}[^:]*: Add|^[^:]*\{T\}[^:]*: (?:Add|Choose a color)|\benters(?: the battlefield)? tapped|^When this land enters, (?:sacrifice it unless|you gain 1 life)|sacrifice this land\.$|doesn't untap|^As [^,]* enters, choose a color|^At the beginning of your upkeep, you may exile/i;
+/** Two mana or more at once, a bonus for the mana, or finding other lands. */
+const EXTRA =
+  /Add \{\w\}\{\w\}|for each|mana is spent|spend this mana to|search your library/i;
+
+/** Whether a land does more than make mana, such as Bojuka Bog. */
+export function doesMore(land: RulesCard): boolean {
+  if (land.faces.length > 1) return true;
+  const text = textOf(land).replace(/\([^()]*\)/g, "");
   return (
-    (wanted ? 1.6 : 0) +
-    1.2 * useful +
-    0.2 * colors.length -
-    slow -
-    (AWKWARD.some((pattern) => pattern.test(text)) ? 0.8 : 0) -
-    (COSTS_A_TURN.test(text) ? 0.5 : 0) -
-    (FROM_OPPONENTS.test(text) ? 0.2 : 0)
+    EXTRA.test(text) ||
+    text
+      .split("\n")
+      .some((line) => line.trim() !== "" && !ONLY_MANA.test(line.trim()))
   );
 }
 

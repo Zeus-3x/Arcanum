@@ -70,8 +70,8 @@ export function WeakCards({
             )}
             <p className="note">
               {current.weak.length === 0
-                ? "No card stands out as weak for this plan and your limits. Lands are not checked here."
-                : "Weakest first, judged by your theme, commander and limits. You know your deck best, so lock any card you want to keep. Lands are not checked here."}
+                ? "No card stands out as weak for this plan and your limits. Lands that do more than make mana are not judged."
+                : "Weakest first, then lands, judged by your theme, commander and limits. You know your deck best, so lock any card you want to keep. Lands that do more than make mana are not judged."}
             </p>
             <ul>
               {current.weak.map(({ oracleId, reasons, better }) => {

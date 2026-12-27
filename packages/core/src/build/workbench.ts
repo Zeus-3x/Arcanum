@@ -463,6 +463,8 @@ export function openWorkbench(
     spells,
     basics,
     startSpells,
+    landCards,
+    wantedLands,
     /** Whether the deck's cards cost a lot on average. */
     expensive: isExpensive(manaValue, spellCount),
     /** Cents left of the budget. Infinite without one. */

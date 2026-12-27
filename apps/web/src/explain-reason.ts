@@ -65,6 +65,12 @@ export function explainWeakness(reason: WeakReason): string {
       return `${goalName(reason.goal)}: you have ${reason.count}, and about ${reason.aim} is enough.`;
     case "costly":
       return `Costs ${reason.manaValue} mana in a deck that is already expensive.`;
+    case "no_colors":
+      return "Makes none of your colors and does nothing else.";
+    case "tapped":
+      return "Usually enters tapped, which costs you time.";
+    case "land_cost":
+      return "Its mana costs something extra or depends on your other cards.";
     case "outclassed":
       return "Nothing is wrong with it, but another card should help more.";
   }

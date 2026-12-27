@@ -1,8 +1,20 @@
 import { rolesOf } from "../analysis/card-roles.ts";
+import { landColors } from "../analysis/land-colors.ts";
 import { supportsPayoff } from "../analysis/problems.ts";
-import { hasCreatureType, hasType } from "../commander/card-facts.ts";
+import {
+  hasCreatureType,
+  hasType,
+  isBasicLand,
+} from "../commander/card-facts.ts";
 import type { RulesCard } from "../commander/types.ts";
 import { withCopies } from "../edit-deck.ts";
+import {
+  colorShares,
+  colorsExpected,
+  doesMore,
+  landDrawbacks,
+  manaValueOf,
+} from "./build-lands.ts";
 import {
   type BuildInput,
   countErrors,
@@ -23,6 +35,12 @@ export type WeakReason =
   | { kind: "enough"; goal: string; count: number; aim: number }
   /** The deck's cards already cost a lot. */
   | { kind: "costly"; manaValue: number }
+  /** A land that makes none of the deck's colors and does nothing else. */
+  | { kind: "no_colors" }
+  /** A land that always enters tapped, or nearly so. */
+  | { kind: "tapped" }
+  /** A land whose mana costs something extra or depends on something else. */
+  | { kind: "land_cost" }
   /** Nothing is wrong with it, but another card scores much better. */
   | { kind: "outclassed" };
 
@@ -36,6 +54,9 @@ export interface WeakCard {
 const MOST_LISTED = 8;
 /** How much better the other card must score. Below this, the choice is a matter of taste. */
 const CLEAR_GAIN = 1.5;
+const MOST_LANDS = 4;
+/** About the difference between a land that enters tapped and one that does not. */
+const CLEAR_LAND_GAIN = 0.6;
 /** Enough options to give every listed card its own, even if a few break a rule. */
 const SHORTLIST = MOST_LISTED * 3;
 const COSTLY = 5;
@@ -73,7 +94,7 @@ function missingType(
 
 /**
  * The cards that hold the deck back most, weakest first. Locked and preferred cards are the player's
- * choice, so they are never listed. Lands are left out, as they are not chosen by score alone.
+ * choice, so they are never listed. Lands come last, as they are judged only by their mana.
  */
 export function findWeakCards(input: BuildInput): WeakCard[] {
   const { deck, constraints, supply } = input;
@@ -173,7 +194,7 @@ export function findWeakCards(input: BuildInput): WeakCard[] {
 
   const errors = countErrors(deck, cards);
   const offered = new Set<string>();
-  return found
+  const spells = found
     .sort(
       (a, b) =>
         (b.options[0]?.score ?? 0) -
@@ -206,4 +227,90 @@ export function findWeakCards(input: BuildInput): WeakCard[] {
         },
       ];
     });
+
+  return [...spells, ...findWeakLands(input, bench, inDeck)];
+}
+
+/** Lands that only make mana, and do that clearly worse than another land would. */
+function findWeakLands(
+  { supply }: BuildInput,
+  bench: ReturnType<typeof openWorkbench>,
+  inDeck: ReadonlySet<string>,
+): WeakCard[] {
+  const { identity, basics, startSpells, commanders } = bench;
+  const shares = colorShares(startSpells, commanders, identity);
+  const valued = bench.landCards.flatMap(({ card }) => {
+    const id = card.oracleId;
+    const { unreliable } = landDrawbacks(card);
+    const colors = unreliable
+      ? []
+      : colorsExpected(card, identity, basics, shares);
+    return [{ card, id, colors, value: manaValueOf(card, colors, shares) }];
+  });
+  const plain = basics
+    .map(({ card, color }) => {
+      const colors = color === "C" ? [] : [color];
+      const value = manaValueOf(card, colors, shares);
+      return { card, id: card.oracleId, colors, value };
+    })
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 1);
+  // The builder's own order, so the options are lands it would play.
+  const ranked = bench.rankLands(shares).flatMap(({ id }) => {
+    const land = valued.find((other) => other.id === id);
+    return land && !inDeck.has(id) && bench.fitsBracket(id) ? [land] : [];
+  });
+  const offered = new Set<string>();
+  return valued
+    .filter(
+      ({ card, id }) =>
+        inDeck.has(id) &&
+        !isBasicLand(card) &&
+        !doesMore(card) &&
+        // Lands that make some colors only for some spells are too hard to compare.
+        ![...landColors(card, identity).sometimes].some((color) =>
+          identity.some((own) => own === color),
+        ) &&
+        !bench.wantedLands.some((type) => hasType(card, type)),
+    )
+    .sort((a, b) => a.value - b.value)
+    .flatMap(({ card, id, colors, value }) => {
+      const { slow, awkward, costsTurn } = landDrawbacks(card);
+      // Three colors are worth a turn's wait.
+      const tapped = slow === "always" && colors.length < 3;
+      const reasons: WeakReason[] = [
+        ...(colors.length === 0 && identity.length > 0
+          ? [{ kind: "no_colors" as const }]
+          : []),
+        ...(tapped ? [{ kind: "tapped" as const }] : []),
+        ...(awkward || costsTurn ? [{ kind: "land_cost" as const }] : []),
+      ];
+      // A land that is merely less good than another is fine.
+      if (reasons.length === 0) return [];
+      const money = Math.max(0, bench.money) + bench.cents(id);
+      const better = [
+        ...ranked.filter((land) => !offered.has(land.id)),
+        ...plain,
+      ].find(
+        (land) =>
+          bench.cents(land.id) <= money &&
+          land.value - value >= CLEAR_LAND_GAIN &&
+          colors.every((color) => land.colors.includes(color)) &&
+          !(tapped && landDrawbacks(land.card).slow === "always"),
+      );
+      if (!better) return [];
+      offered.add(better.id);
+      return [
+        {
+          card,
+          reasons,
+          better: {
+            card: better.card,
+            owned: (supply.owned?.get(better.id) ?? 0) > 0,
+            usd: supply.usd.get(better.id) ?? null,
+          },
+        },
+      ];
+    })
+    .slice(0, MOST_LANDS);
 }
