@@ -66,14 +66,27 @@ export interface BuildInput {
   supply: CardSupply;
 }
 
+/** Why the builder added a card, as facts from the moment it was chosen. */
+export type BuildReason =
+  /** Something the deck was short of. `goal` is a role, "threat", or the name of a part of the theme. */
+  | { kind: "need"; goal: string; had: number; aim: number }
+  /** Scryfall tags the card shares with a commander. */
+  | { kind: "commander"; tags: string[] }
+  | { kind: "printed"; sets: number }
+  | { kind: "locked" | "preferred" | "owned" }
+  | { kind: "land"; colors: Color[] }
+  | { kind: "basic_land" }
+  /** Nothing in particular was missing. It scored best of what was left. */
+  | { kind: "best_left" };
+
 export type BuildResult =
   | {
       ok: true;
       deck: CommanderDeck;
       /** Copies added. */
       added: number;
-      /** What each new spell was added for, most important first. */
-      reasons: Map<string, string[]>;
+      /** For each card that was not in the deck before, most important first. */
+      reasons: Map<string, BuildReason[]>;
       /** Things the player should know, such as too few owned cards. */
       notes: string[];
     }
@@ -106,6 +119,8 @@ const PROTECTION: Goal = { min: 3, aim: 5, max: 9 };
 /** A single card may use this many times an even share of the money left. */
 const PRICE_SHARE = 4;
 const LAND_BUDGET = 0.12;
+/** From this many sets on, reprints are worth giving as a reason. */
+const OFTEN_PRINTED = 10;
 /** Lands above the usual number before we say so. */
 const EXTRA_LANDS = 3;
 
@@ -357,6 +372,7 @@ export function buildDeck(input: BuildInput): BuildResult {
         id,
         score,
         shared,
+        sets: candidate.sets,
         fits: goals.flatMap((goal, index) =>
           goal.fits(card, tags) ? [index] : [],
         ),
@@ -397,7 +413,18 @@ export function buildDeck(input: BuildInput): BuildResult {
     );
 
   const picked: (typeof spells)[number][] = [];
-  const reasons = new Map<string, string[]>();
+  const inDeck = new Set(deck.cards.map(({ oracleId }) => oracleId));
+  const reasons = new Map<string, BuildReason[]>(
+    [...start.keys()]
+      .filter((id) => !inDeck.has(id))
+      .map((id) => [id, [{ kind: "locked" }]]),
+  );
+  /** Reasons that hold for spells and lands alike. */
+  const general = (id: string, sets: number): BuildReason[] => [
+    ...(preferred.has(id) ? [{ kind: "preferred" as const }] : []),
+    ...(owned && own(id) ? [{ kind: "owned" as const }] : []),
+    ...(sets >= OFTEN_PRINTED ? [{ kind: "printed" as const, sets }] : []),
+  ];
   while (picked.length + Math.max(0, landsWanted() - landsNow) < room) {
     const left = room - picked.length - Math.max(0, landsWanted() - landsNow);
     const most = Math.max(0, money - landMoney);
@@ -431,11 +458,30 @@ export function buildDeck(input: BuildInput): BuildResult {
     spellCount++;
     manaValue += best.card.manaValue;
     if (cheapHelp(best.card, tagsOf.get(best.id) ?? [])) cheap++;
-    reasons.set(best.id, [
+    const why: BuildReason[] = [
       ...[...best.fits]
         .sort((a, b) => (needs[b] ?? 0) - (needs[a] ?? 0))
-        .flatMap((index) => goals[index]?.label ?? []),
-      ...(best.shared.length > 0 ? ["Works with your commander"] : []),
+        .flatMap((index) => {
+          const entry = goals[index];
+          const had = counts[index] ?? 0;
+          return entry && had < entry.goal.aim
+            ? [
+                {
+                  kind: "need" as const,
+                  goal: entry.label,
+                  had,
+                  aim: entry.goal.aim,
+                },
+              ]
+            : [];
+        }),
+      ...(best.shared.length > 0
+        ? [{ kind: "commander" as const, tags: best.shared }]
+        : []),
+    ];
+    reasons.set(best.id, [
+      ...(why.length > 0 ? why : [{ kind: "best_left" as const }]),
+      ...general(best.id, best.sets),
     ]);
     for (const index of best.fits) counts[index] = (counts[index] ?? 0) + 1;
   }
@@ -516,6 +562,7 @@ export function buildDeck(input: BuildInput): BuildResult {
               {
                 id,
                 colors,
+                sets: candidate.sets,
                 score:
                   value +
                   qualityOf(candidate, newSince) +
@@ -533,7 +580,7 @@ export function buildDeck(input: BuildInput): BuildResult {
       count - identity.length,
     );
     let added = 0;
-    for (const { id, colors } of ranked) {
+    for (const { id, colors, sets } of ranked) {
       if (added >= mostNow) break;
       const share = (money / (mostNow - added)) * PRICE_SHARE;
       if (cents(id) > money || cents(id) > share || !fitsBracket(id)) continue;
@@ -541,6 +588,7 @@ export function buildDeck(input: BuildInput): BuildResult {
       countChanger(id);
       money -= cents(id);
       addSource(colors, 1);
+      reasons.set(id, [{ kind: "land", colors }, ...general(id, sets)]);
       added++;
       left--;
     }
@@ -549,8 +597,10 @@ export function buildDeck(input: BuildInput): BuildResult {
       basics,
       shares,
       sources,
-    ))
+    )) {
+      if (!start.has(oracleId)) reasons.set(oracleId, [{ kind: "basic_land" }]);
       finalCards.set(oracleId, (finalCards.get(oracleId) ?? 0) + quantity);
+    }
   }
 }
 

@@ -26,6 +26,7 @@ export {
   type ThemeId,
 } from "./analysis/themes.ts";
 export {
+  type BuildReason,
   type BuildResult,
   buildDeck,
   type Candidate,

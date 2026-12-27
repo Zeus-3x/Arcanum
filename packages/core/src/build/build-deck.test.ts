@@ -181,6 +181,32 @@ it("keeps the deck and locks, and leaves out exclusions", () => {
   expect(deck.commanders).toEqual(["Boss"]);
 });
 
+it("gives a reason for each new card, true when it was chosen", () => {
+  const { deck, reasons } = built({
+    deck: {
+      commanders: ["Boss"],
+      cards: [{ oracleId: "Bolt 1", quantity: 1 }],
+    },
+    constraints: [lock("Study 1")],
+  });
+  expect(reasons.has("Bolt 1")).toBe(false);
+  expect(reasons.get("Study 1")).toEqual([{ kind: "locked" }]);
+  expect(reasons.get("Mountain")).toEqual([{ kind: "basic_land" }]);
+  expect(reasons.get("Dual 6")).toEqual([{ kind: "land", colors: ["R", "G"] }]);
+  for (const { oracleId } of deck.cards)
+    if (oracleId !== "Bolt 1")
+      expect(reasons.get(oracleId)?.length, oracleId).toBeGreaterThan(0);
+  // Each removal spell saw one more than the one before, starting from the one already there.
+  const had = [...reasons]
+    .filter(([id]) => id.startsWith("Bolt"))
+    .flatMap(([, list]) => list)
+    .flatMap((why) =>
+      why.kind === "need" && why.goal === "spot_removal" ? [why.had] : [],
+    );
+  expect(had).toEqual(had.map((_, n) => n + 1));
+  expect(had.length).toBeGreaterThan(3);
+});
+
 describe("limits", () => {
   const usd = Object.fromEntries(
     [BOSS, ...pool].map(({ card }, n) => [card.oracleId, 0.5 + (n % 9)]),
