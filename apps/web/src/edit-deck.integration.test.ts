@@ -166,6 +166,39 @@ it("finds the cards to replace first, but never a locked one", async () => {
   });
 });
 
+it("says why it cannot build with too many copies of a card", async () => {
+  const build = { type: "build" };
+  await db.insert(cardTags).values({ oracleId: RING, tags: ["ramp"] });
+  await ok({ type: "change", oracleId: BOSS, by: 1 });
+  expect(await send(build)).toEqual({
+    ok: false,
+    messages: [
+      "The deck has 2 copies of Boss; the limit is 1. You can remove it from the deck.",
+    ],
+  });
+  await ok({ type: "remove", oracleId: BOSS });
+  await ok({ type: "lock", oracleId: RING, quantity: 2 });
+  expect(await send(build)).toEqual({
+    ok: false,
+    messages: [
+      "The deck has 2 copies of Ring; the limit is 1. You can lock fewer copies.",
+    ],
+  });
+  await db.delete(cardTags);
+});
+
+it("says why it cannot build when every basic land is excluded", async () => {
+  await ok({ type: "exclude", oracleId: cardId("Mountain") });
+  await db.insert(cardTags).values({ oracleId: RING, tags: ["ramp"] });
+  expect(await send({ type: "build" })).toEqual({
+    ok: false,
+    messages: [
+      "You excluded every basic land that this deck could use, and it needs some. You can allow it again.",
+    ],
+  });
+  await db.delete(cardTags);
+});
+
 it("fills a deck, or says why it cannot", async () => {
   const start = deck.version;
   expect(await send({ type: "build" })).toMatchObject({

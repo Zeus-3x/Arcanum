@@ -1,5 +1,6 @@
 import { cheapHelp, mostLands } from "../analysis/card-roles.ts";
 import { checkBuildRequest } from "../build-request.ts";
+import { isBasicLand } from "../commander/card-facts.ts";
 import { COMPANIONS, DECK_SIZE } from "../commander/config.ts";
 import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
@@ -101,6 +102,25 @@ export function buildDeck(input: BuildInput): BuildResult {
   const bench = openWorkbench(input, start);
   const { identity, commanders, tagsOf, theme, counts, spells } = bench;
   const { basics, startSpells, cents, fitsBracket, noteCard } = bench;
+  if (basics.length === 0) {
+    const excluded = input.constraints.flatMap(({ oracleId, kind }) => {
+      const card = cards.get(oracleId);
+      return kind === "exclude" && card && isBasicLand(card) ? [oracleId] : [];
+    });
+    if (excluded.length > 0)
+      return {
+        ok: false,
+        conflicts: [
+          {
+            code: "basic_lands_excluded",
+            message:
+              "You excluded every basic land that this deck could use, and it needs some",
+            cards: excluded,
+            resolutions: ["allow_card"],
+          },
+        ],
+      };
+  }
   let { money } = bench;
   const landMoney = landMoneyFrom(money, identity.length);
 
@@ -307,7 +327,8 @@ function checkKept(
       ...[...copies].map(([oracleId, quantity]) => ({
         oracleId,
         kind: "require" as const,
-        quantity,
+        // A commander that is also in the main deck is one copy too many.
+        quantity: quantity + (deck.commanders.includes(oracleId) ? 1 : 0),
       })),
     ],
     limits,
@@ -322,12 +343,16 @@ function checkKept(
     ok: false,
     conflicts: conflicts.map((conflict) => ({
       ...conflict,
-      resolutions: conflict.resolutions.map((way) =>
-        way === "remove_constraint" &&
-        conflict.cards.some((id) => copies.has(id) && !locked.has(id))
-          ? "remove_from_deck"
-          : way,
-      ),
+      resolutions: [
+        ...new Set(
+          conflict.resolutions.map((way) =>
+            (way === "remove_constraint" || way === "reduce_quantity") &&
+            conflict.cards.some((id) => copies.has(id) && !locked.has(id))
+              ? "remove_from_deck"
+              : way,
+          ),
+        ),
+      ],
     })),
   };
 }

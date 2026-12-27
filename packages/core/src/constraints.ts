@@ -146,6 +146,7 @@ export function preflightConstraints(
       return [];
     let resolutions: Resolution[] = ["remove_constraint"];
     if (code === "missing_color_choice") resolutions = ["choose_color"];
+    else if (code === "too_many_copies") resolutions = ["reduce_quantity"];
     else if (code.includes("companion")) resolutions = ["change_companion"];
     else if (
       involved.length > 0 &&
@@ -157,7 +158,6 @@ export function preflightConstraints(
       involved.every((id) => commanders.has(id))
     )
       resolutions = ["change_commander"];
-    else if (code === "too_many_copies") resolutions = ["reduce_quantity"];
     else if (
       code === "outside_color_identity" ||
       code === "too_many_extra_colors"
