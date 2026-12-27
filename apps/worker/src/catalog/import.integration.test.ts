@@ -2,14 +2,16 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import { cards, catalogSnapshots, connect, printings } from "@arcanum/db";
+import { cards, catalogSnapshots, printings } from "@arcanum/db";
+import { createTestDatabase } from "@arcanum/db/testing";
 import { count, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { rawCard, reversibleOf } from "./fixtures.ts";
 import { importCatalog } from "./import.ts";
 import { publishedSnapshot, rollback } from "./snapshots.ts";
 
-const db = connect();
+const database = await createTestDatabase();
+const { db } = database;
 let directory: string;
 let files = 0;
 
@@ -20,7 +22,7 @@ beforeEach(async () => {
   await db.delete(catalogSnapshots);
 });
 afterAll(async () => {
-  await db.$client.end();
+  await database.close();
   await rm(directory, { recursive: true });
 });
 
