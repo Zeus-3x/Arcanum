@@ -47,6 +47,13 @@ export function subtypes(card: RulesCard): string[] {
   return words(card.faces[0]?.typeLine.split("—")[1] ?? "");
 }
 
+/**
+ * The combined back of two meld cards, such as Brisela. It is never a card in a deck, though the
+ * catalog marks it legal. The two real cards mention melding; the result does not.
+ */
+export const isMeldResult = (card: RulesCard) =>
+  card.layout === "meld" && !/\bmelds?\b/i.test(frontText(card));
+
 export const isBasicLand = (card: RulesCard) =>
   hasType(card, "Basic") && hasType(card, "Land");
 

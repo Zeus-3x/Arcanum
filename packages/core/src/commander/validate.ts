@@ -1,4 +1,10 @@
-import { COLORS, frontText, identityOf, isBasicLand } from "./card-facts.ts";
+import {
+  COLORS,
+  frontText,
+  identityOf,
+  isBasicLand,
+  isMeldResult,
+} from "./card-facts.ts";
 import { canBeCommander, canPair } from "./commanders.ts";
 import {
   BANNED_COMPANIONS,
@@ -195,6 +201,14 @@ function checkSize(
 }
 
 function checkLegality(card: RulesCard, report: Report) {
+  if (isMeldResult(card)) {
+    report(
+      "not_legal_card",
+      `${card.name} is made by melding two cards, so it cannot be in a deck itself`,
+      [card.oracleId],
+    );
+    return;
+  }
   const legality = card.legalities.commander;
   if (legality === "banned")
     report("banned_card", `${card.name} is banned in Commander`, [

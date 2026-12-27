@@ -1,8 +1,9 @@
-import { frontText, hasType, subtypes } from "./card-facts.ts";
+import { frontText, hasType, isMeldResult, subtypes } from "./card-facts.ts";
 import type { RulesCard } from "./types.ts";
 
 /** Whether a card can be a commander without help from a partner (rules 903.3 and 903.3a). */
 export function canBeCommander(card: RulesCard): boolean {
+  if (isMeldResult(card)) return false;
   if (/ can be your commander\./.test(frontText(card))) return true;
   if (!hasType(card, "Legendary")) return false;
   return (

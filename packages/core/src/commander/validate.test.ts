@@ -130,6 +130,23 @@ describe("deck size and copies", () => {
 });
 
 describe("legality", () => {
+  it("accepts meld cards but not what they meld into", () => {
+    const part = { "Argoth, Sanctum of Nature": 1 };
+    expect(check(deck(["Bruna, the Fading Light"]))).toEqual(["legal"]);
+    expect(check(deck(["Bruna, the Fading Light"], part))).not.toContain(
+      "not_legal_card",
+    );
+    const result = { "Brisela, Voice of Nightmares": 1 };
+    expect(check(deck(["Bruna, the Fading Light"], result))).toEqual([
+      "illegal",
+      "not_legal_card",
+    ]);
+    expect(check(deck(["Brisela, Voice of Nightmares"]))).toEqual([
+      "illegal",
+      "ineligible_commander",
+      "not_legal_card",
+    ]);
+  });
   it("rejects banned and never-legal cards", () => {
     expect(
       check(deck(["Isamaru, Hound of Konda"], { "Black Lotus": 1 })),
