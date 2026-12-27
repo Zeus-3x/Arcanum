@@ -13,15 +13,21 @@ export {
   findCardsByName,
 } from "./find-cards.ts";
 export { localUser } from "./local-user.ts";
-export { cheapestUsd } from "./prices.ts";
+export { cheapestUsd, usdOf } from "./prices.ts";
+export {
+  cardPrintings,
+  chosenPrintings,
+  findPrintings,
+  newestPrintings,
+  ownedVersions,
+  type Printing,
+} from "./printings.ts";
 export { type ReadDeck, readDeck } from "./read-deck.ts";
 export { cardRulings, type Ruling } from "./rulings.ts";
 export * from "./schema.ts";
 export {
   type CardSearch,
   type CardSearchResult,
-  newestPrintings,
-  type Printing,
   searchCards,
 } from "./search-cards.ts";
 

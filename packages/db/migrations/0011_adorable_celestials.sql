@@ -1,0 +1,1 @@
+ALTER TABLE "deck_versions" ADD COLUMN "printings" jsonb DEFAULT '{}'::jsonb NOT NULL;

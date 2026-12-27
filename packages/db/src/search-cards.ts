@@ -1,24 +1,9 @@
 import { type Color, canBeCommander } from "@arcanum/core";
-import {
-  and,
-  count,
-  desc,
-  eq,
-  inArray,
-  notInArray,
-  type SQL,
-  sql,
-} from "drizzle-orm";
+import { and, count, desc, eq, notInArray, type SQL, sql } from "drizzle-orm";
 import { type Card, NOT_DECK_CARDS } from "./find-cards.ts";
 import type { Database } from "./index.ts";
-import {
-  cards,
-  catalogSnapshots,
-  collectionItems,
-  printings,
-} from "./schema.ts";
-
-export type Printing = typeof printings.$inferSelect;
+import { newestPrintings, ownedPrintings, type Printing } from "./printings.ts";
+import { cards, catalogSnapshots, collectionItems } from "./schema.ts";
 
 export interface CardSearch {
   /** Words that must all be in the name. Case, accents and punctuation do not matter. */
@@ -46,7 +31,7 @@ export interface CardSearch {
 export interface CardSearchResult {
   /** Matches on every page. */
   total: number;
-  /** `printing` is the newest one, preferring English and paper. */
+  /** `printing` is one the player owns when searching their cards, or else the usual one. */
   cards: (Card & { printing: Printing | null })[];
 }
 
@@ -135,54 +120,14 @@ export async function searchCards(
     page = rows.map((row) => row.card);
   }
   const newest = await newestPrintings(db, page);
+  const owned = search.ownedBy
+    ? await ownedPrintings(db, search.ownedBy, page)
+    : undefined;
   return {
     total,
     cards: page.map((card) => ({
       ...card,
-      printing: newest.get(card.oracleId) ?? null,
+      printing: owned?.get(card.oracleId) ?? newest.get(card.oracleId) ?? null,
     })),
   };
-}
-
-/** Sets made for collectors. Their cards often have other art, frames and even names. */
-const SPECIAL_SETS =
-  "secret lair|promo|play network|judge|championship|convention|festival|the list|masterpiece|inventions|invocations|archive|special guests";
-
-/**
- * The newest released printing of each card, preferring English, paper and a regular set, so that cards look
- * the way players know them. All cards must be from one snapshot.
- */
-export async function newestPrintings(
-  db: Database,
-  page: Card[],
-): Promise<Map<string, Printing>> {
-  const [first] = page;
-  if (!first) return new Map<string, Printing>();
-  const rows = await db
-    .selectDistinctOn([printings.oracleId])
-    .from(printings)
-    .where(
-      and(
-        eq(printings.snapshotId, first.snapshotId),
-        inArray(
-          printings.oracleId,
-          page.map((card) => card.oracleId),
-        ),
-      ),
-    )
-    .orderBy(
-      printings.oracleId,
-      desc(sql`${printings.language} = 'en'`),
-      desc(sql`'paper' = any(${printings.games})`),
-      // A reprint that is not out yet comes last.
-      sql`${printings.releasedAt} > current_date`,
-      sql`${printings.setName} ~* ${SPECIAL_SETS} or ${printings.setCode} ~ '^sl[a-z]$'`,
-      desc(printings.releasedAt),
-      printings.setCode,
-      // Regular versions come first in a set. Showcase and foil-only ones have higher numbers or a letter.
-      sql`${printings.collectorNumber} !~ '^[0-9]+$'`,
-      sql`length(${printings.collectorNumber})`,
-      printings.collectorNumber,
-    );
-  return new Map(rows.map((row) => [row.oracleId, row]));
 }

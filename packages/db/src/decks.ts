@@ -13,6 +13,7 @@ import {
 import { and, desc, eq, max } from "drizzle-orm";
 import { type Card, findCardsById } from "./find-cards.ts";
 import type { Database, Transaction } from "./index.ts";
+import { chosenPrintings, findPrintings, type Printing } from "./printings.ts";
 import {
   catalogSnapshots,
   deckConstraints,
@@ -65,6 +66,8 @@ export interface Deck {
   lockConflicts: Conflict[];
   /** Details for every card in the deck or its constraints that the catalog knows. */
   cards: Map<string, Card>;
+  /** The versions the player picked that the catalog knows, by Oracle ID. */
+  printings: Map<string, Printing>;
 }
 
 /** Which deck to change, and the revision the caller last saw. */
@@ -116,6 +119,7 @@ function toContent(
     })),
     companion: inZone("companion")[0]?.oracleId,
     chosenColors: version.chosenColors,
+    printings: version.printings,
     theme: isThemeId(version.theme) ? version.theme : undefined,
   };
 }
@@ -165,7 +169,7 @@ const cardIds = (content: CommanderDeck) => [
   ...(content.companion ? [content.companion] : []),
 ];
 
-/** Combines repeated cards and refuses quantities that make no sense. */
+/** Combines repeated cards, forgets versions of cards that are gone, and refuses quantities that make no sense. */
 function normalize(content: CommanderDeck): CommanderDeck {
   if (new Set(content.commanders).size !== content.commanders.length)
     throw new RangeError("A commander is listed twice");
@@ -175,9 +179,17 @@ function normalize(content: CommanderDeck): CommanderDeck {
       throw new RangeError(`${quantity} is not a valid number of copies`);
     main.set(oracleId, (main.get(oracleId) ?? 0) + quantity);
   }
+  const kept = new Set([
+    ...content.commanders,
+    ...main.keys(),
+    ...(content.companion ? [content.companion] : []),
+  ]);
   return {
     ...content,
     cards: [...main].map(([oracleId, quantity]) => ({ oracleId, quantity })),
+    printings: Object.fromEntries(
+      Object.entries(content.printings ?? {}).filter(([id]) => kept.has(id)),
+    ),
   };
 }
 
@@ -240,6 +252,7 @@ async function writeVersion(
     parent,
     summary,
     chosenColors: { ...content.chosenColors },
+    printings: { ...content.printings },
     theme: content.theme,
   });
   const entries = [
@@ -297,6 +310,8 @@ export async function createDeck(
     ]);
     for (const { printingId, oracleId } of constraints)
       if (printingId) await assertPrintingOf(tx, printingId, oracleId);
+    for (const [oracleId, id] of Object.entries(clean.printings ?? {}))
+      await assertPrintingOf(tx, id, oracleId);
     await assertConstraintsHold(tx, clean, constraints);
     const [deck] = await tx
       .insert(decks)
@@ -347,6 +362,7 @@ export async function loadDeck(
         validation: validateCommanderDeck(content, cards),
         lockConflicts: preflightConstraints(content, constraints, cards),
         cards,
+        printings: await chosenPrintings(tx, content.printings),
       };
     },
     { isolationLevel: "repeatable read", accessMode: "read only" },
@@ -370,6 +386,8 @@ export interface DeckSummary {
   colorIdentity: ValidationResult["colorIdentity"];
   /** Those the catalog knows. */
   commanders: Card[];
+  /** The versions of the commanders the player picked. */
+  printings: Map<string, Printing>;
 }
 
 /** Every deck with what a list of decks shows, last changed first. */
@@ -405,6 +423,19 @@ export async function deckSummaries(
     db,
     entries.map(({ entry }) => entry.oracleId),
   );
+  const leaders = new Set(
+    entries.flatMap(({ entry }) =>
+      entry.zone === "commander" ? [entry.oracleId] : [],
+    ),
+  );
+  const chosen = await findPrintings(
+    db,
+    rows.flatMap(({ version }) =>
+      Object.entries(version.printings).flatMap(([card, id]) =>
+        leaders.has(card) ? [id] : [],
+      ),
+    ),
+  );
   const byDeck = Map.groupBy(entries, ({ entry }) => entry.deckId);
   return rows.map(({ deck, version }) => {
     const content = toContent(
@@ -420,6 +451,12 @@ export async function deckSummaries(
       status,
       colorIdentity,
       commanders: content.commanders.flatMap((id) => cards.get(id) ?? []),
+      printings: new Map(
+        content.commanders.flatMap((id) => {
+          const printing = chosen.get(version.printings[id] ?? "");
+          return printing ? [[id, printing] as const] : [];
+        }),
+      ),
     };
   });
 }
@@ -480,6 +517,9 @@ export async function saveDeck(
       ]);
     }
     await assertKnown(tx, cardIds(next), cardIds(before));
+    for (const [oracleId, id] of Object.entries(next.printings ?? {}))
+      if (before.printings?.[oracleId] !== id)
+        await assertPrintingOf(tx, id, oracleId);
     await assertConstraintsHold(tx, next, await readConstraints(tx, deck.id));
     await advance(
       tx,

@@ -20,9 +20,11 @@ export interface TestCard {
   usd?: string;
   releasedAt?: string;
   keywords?: string[];
+  /** Other versions. Find their IDs with printingId(name, set). */
+  alsoIn?: { set: string; number: string; usd?: string }[];
 }
 
-/** Adds a catalog snapshot. Each card gets one printing. Find IDs with cardId and printingId. */
+/** Adds a catalog snapshot. Each card gets one printing in the set "tst", and any in `alsoIn`. Find IDs with cardId and printingId. */
 export async function addTestCatalog(
   db: Database,
   list: TestCard[],
@@ -94,8 +96,27 @@ export async function addTestCatalog(
       }),
     ),
   );
+  const others = list.flatMap(({ name, alsoIn = [] }) =>
+    alsoIn.map(({ set, number, usd }) => ({
+      snapshotId,
+      scryfallId: printingId(name, set),
+      oracleId: cardId(name),
+      setCode: set,
+      setName: `Set ${set.toUpperCase()}`,
+      collectorNumber: number,
+      language: "en",
+      rarity: "common",
+      // Older than the first one, so that stays the usual version.
+      releasedAt: "2020-01-01",
+      finishes: [],
+      games: ["paper"],
+      images: [],
+      prices: usd ? { usd } : {},
+    })),
+  );
+  if (others.length > 0) await db.insert(printings).values(others);
 }
 export const cardId = (name: string, legality = "legal", layout = "normal") =>
   testId(`${name}|${legality}|${layout}`);
-export const printingId = (name: string) =>
-  testId(`${name}|legal|normal printing`);
+export const printingId = (name: string, set = "tst") =>
+  testId(`${name}|legal|normal printing${set === "tst" ? "" : ` ${set}`}`);

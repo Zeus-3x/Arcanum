@@ -30,6 +30,8 @@ export interface CommanderDeck {
   companion?: string | undefined;
   /** Colors picked for commanders such as Clara Oswald, by Oracle ID. */
   chosenColors?: Readonly<Record<string, Color>> | undefined;
+  /** Scryfall IDs of the versions the player picked, by Oracle ID. They change pictures and prices, never the rules. */
+  printings?: Readonly<Record<string, string>> | undefined;
   /** The plan the player picked. It changes advice, never the rules. */
   theme?: ThemeId | undefined;
 }

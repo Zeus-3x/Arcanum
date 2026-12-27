@@ -202,6 +202,8 @@ export const deckVersions = pgTable(
       .$type<Record<string, "W" | "U" | "B" | "R" | "G">>()
       .notNull()
       .default({}),
+    /** Scryfall IDs of the versions the player picked, by Oracle ID. */
+    printings: jsonb().$type<Record<string, string>>().notNull().default({}),
     /** Null when the player has not picked one. */
     theme: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

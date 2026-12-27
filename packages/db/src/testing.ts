@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { connect, databaseUrl } from "./index.ts";
 
-export { addTestCatalog, cardId } from "./test-cards.ts";
+export { addTestCatalog, cardId, printingId } from "./test-cards.ts";
 
 const COPY = /_[0-9a-f]{32}_copy$/;
 

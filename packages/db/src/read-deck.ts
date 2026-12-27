@@ -6,6 +6,7 @@ import {
 } from "@arcanum/core";
 import { type Card, findCardsByName } from "./find-cards.ts";
 import type { Database } from "./index.ts";
+import { findPrintingsBySet } from "./printings.ts";
 
 export interface ReadDeck {
   content: CommanderDeck;
@@ -78,11 +79,19 @@ export async function readDeck(
   );
   const commanders = [...named];
   const cards: { oracleId: string; quantity: number }[] = [];
+  const versions: { oracleId: string; set: string; number?: string }[] = [];
   let companion: string | undefined;
   let sideboardCount = 0;
-  for (const { line, section, quantity, name } of list.entries) {
+  for (const entry of list.entries) {
+    const { line, section, quantity, name, setCode, collectorNumber } = entry;
     const oracleId = idOf(name, `Line ${line}`);
     if (!oracleId) continue;
+    if (setCode)
+      versions.push({
+        oracleId,
+        set: setCode,
+        ...(collectorNumber && { number: collectorNumber }),
+      });
     if (section === "sideboard") sideboardCount += quantity;
     else if (section === "companion") companion = oracleId;
     else if (section === "commander") {
@@ -101,10 +110,36 @@ export async function readDeck(
     }),
   );
   return {
-    content: { commanders, cards, companion, chosenColors },
+    content: {
+      commanders,
+      cards,
+      companion,
+      chosenColors,
+      printings: await namedPrintings(db, versions),
+    },
     cards: new Map([...found.values()].map((card) => [card.oracleId, card])),
     problems,
     notes,
     sideboardCount,
   };
+}
+
+/** The versions a list names. One that we do not know, or that could be several, is left to the player. */
+async function namedPrintings(
+  db: Database,
+  versions: readonly { oracleId: string; set: string; number?: string }[],
+): Promise<Record<string, string>> {
+  const inSets = await findPrintingsBySet(db, versions);
+  const chosen: Record<string, string> = {};
+  for (const { oracleId, set, number } of versions) {
+    const options = inSets.filter(
+      (printing) =>
+        printing.oracleId === oracleId &&
+        printing.setCode === set &&
+        (!number || printing.collectorNumber === number),
+    );
+    const [only] = options;
+    if (only && options.length === 1) chosen[oracleId] ??= only.scryfallId;
+  }
+  return chosen;
 }
