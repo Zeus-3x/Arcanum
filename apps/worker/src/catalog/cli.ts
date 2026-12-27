@@ -8,8 +8,8 @@ import { importLatest } from "./update.ts";
 
 const USAGE = `Usage: npm run catalog -- <command>
 
-  import                                    Download and publish the latest Scryfall cards
-  import --file <path> --updated-at <date>  Use a file you already have
+  import                                    Download and publish the latest cards and rulings
+  import --file <path> --updated-at <date>  Use a card file you already have
   rollback                                  Return to the previous catalog
   status                                    Show recent imports`;
 
@@ -20,7 +20,7 @@ async function main(db: Database) {
   });
   switch (positionals[0]) {
     case "import": {
-      if (!values.file) return (await importLatest(db)) ?? "Already up to date";
+      if (!values.file) return importLatest(db);
       const updatedAt = new Date(values["updated-at"] ?? "");
       if (Number.isNaN(updatedAt.getTime()))
         throw new Error("--file needs a valid --updated-at date");

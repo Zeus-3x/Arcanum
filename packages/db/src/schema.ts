@@ -124,6 +124,28 @@ export const printings = pgTable(
   ],
 );
 
+/** Published explanations of how a card works. All are replaced together, apart from card snapshots. */
+export const rulings = pgTable(
+  "rulings",
+  {
+    oracleId: uuid().notNull(),
+    /** The order they were given in, for each card. */
+    position: integer().notNull(),
+    /** "wotc" for official rulings, or "scryfall" for Scryfall's own notes. */
+    source: text().notNull(),
+    publishedAt: date().notNull(),
+    comment: text().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.oracleId, table.position] })],
+);
+
+/** A record of each rulings file we loaded. The newest is the one in use. */
+export const rulingsUpdates = pgTable("rulings_updates", {
+  sourceUpdatedAt: timestamp({ withTimezone: true }).primaryKey(),
+  rulingCount: integer().notNull(),
+  importedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: uuid().primaryKey().default(sql`uuidv7()`),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

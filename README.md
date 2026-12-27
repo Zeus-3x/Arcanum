@@ -11,7 +11,7 @@ npm install
 cp .env.example .env
 npm run db:up        # start PostgreSQL on port 54329
 npm run db:migrate
-npm run catalog -- import   # download card data from Scryfall (about 55 MB)
+npm run catalog -- import   # download card data from Scryfall (about 60 MB)
 npm run dev          # http://localhost:3000
 npm run worker       # background jobs, in a second terminal
 ```
@@ -31,7 +31,7 @@ Integration and browser tests create and use separate databases whose names end 
 
 ## Card data
 
-`npm run catalog -- import` loads the latest cards and publishes them only if every check passes. The previous catalog is kept, so `npm run catalog -- rollback` can return to it. `npm run catalog -- status` lists recent imports.
+`npm run catalog -- import` loads the latest cards and rulings, and publishes them only if every check passes. The previous catalog is kept, so `npm run catalog -- rollback` can return to it. `npm run catalog -- status` lists recent imports.
 
 While `npm run worker` is running, it checks for new cards when it starts and once a day. If an update fails, it tries again and the current cards stay in use.
 

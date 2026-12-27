@@ -3,33 +3,66 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Database } from "@arcanum/db";
 import type { PgBoss } from "pg-boss";
-import { downloadCatalog } from "./download.ts";
-import { type ImportResult, importCatalog } from "./import.ts";
+import { type BulkFile, downloadBulkFile } from "./download.ts";
+import { type CatalogFile, importCatalog } from "./import.ts";
+import { importRulings, rulingsDate } from "./rulings.ts";
 import { publishedSnapshot } from "./snapshots.ts";
 
-/** Downloads and publishes the latest cards. Returns nothing if we already have them. */
-export async function importLatest(
-  db: Database,
-): Promise<ImportResult | undefined> {
+async function withDownload<T>(
+  kind: BulkFile,
+  since: Date | undefined,
+  use: (file: CatalogFile) => Promise<T>,
+): Promise<T | "already up to date"> {
   const directory = await mkdtemp(join(tmpdir(), "catalog-"));
   try {
-    const current = await publishedSnapshot(db);
-    const file = await downloadCatalog(directory, current?.sourceUpdatedAt);
-    return file ? await importCatalog(db, file) : undefined;
+    const file = await downloadBulkFile(kind, directory, since);
+    return file ? await use(file) : "already up to date";
   } finally {
     await rm(directory, { recursive: true });
   }
 }
 
+const updateCards = async (db: Database) =>
+  withDownload(
+    "default-cards",
+    (await publishedSnapshot(db))?.sourceUpdatedAt,
+    (file) => importCatalog(db, file),
+  );
+const updateRulings = async (db: Database) =>
+  withDownload("rulings", await rulingsDate(db), (file) =>
+    importRulings(db, file),
+  );
+
+/** Tries every part even if one fails, then throws what went wrong. */
+export async function runAll(
+  parts: Record<string, () => Promise<unknown>>,
+): Promise<Record<string, unknown>> {
+  const results: Record<string, unknown> = {};
+  const errors: Error[] = [];
+  for (const [name, run] of Object.entries(parts)) {
+    try {
+      results[name] = await run();
+    } catch (cause) {
+      errors.push(new Error(`Updating ${name} failed`, { cause }));
+    }
+  }
+  if (errors.length > 0) throw new AggregateError(errors, "Update failed");
+  return results;
+}
+
+/** Downloads the latest cards and rulings, skipping what we already have. */
+export const importLatest = (db: Database) =>
+  runAll({ cards: () => updateCards(db), rulings: () => updateRulings(db) });
+
 export const CATALOG_UPDATE = "catalog-update";
 
 /**
- * Updates the cards every day and whenever the worker starts, in case it was off at the usual time.
+ * Updates cards and rulings every day and whenever the worker starts, in case it was off at the usual time.
  * A failed update is retried, and the current catalog stays in use.
  */
 export async function scheduleCatalogUpdates(
   boss: PgBoss,
-  update: () => Promise<ImportResult | undefined>,
+  update: () => Promise<unknown>,
   retryDelay = 600,
 ): Promise<void> {
   await boss.createQueue(CATALOG_UPDATE, {
@@ -42,8 +75,7 @@ export async function scheduleCatalogUpdates(
   });
   await boss.work(CATALOG_UPDATE, async () => {
     try {
-      const result = await update();
-      console.log("Card update:", result?.outcome ?? "already up to date");
+      console.log("Card update:", await update());
     } catch (error) {
       console.error("Card update failed", error);
       throw error;

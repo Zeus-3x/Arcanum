@@ -1,10 +1,9 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { createInterface } from "node:readline";
 import { pipeline } from "node:stream/promises";
-import { createGunzip } from "node:zlib";
 import { cards, catalogSnapshots, type Database, printings } from "@arcanum/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { insertRows, readBulkFile } from "./bulk-file.ts";
 import { scryfallCard, toRows } from "./scryfall-card.ts";
 import { publish, publishedSnapshot } from "./snapshots.ts";
 
@@ -36,49 +35,6 @@ async function sha256(path: string): Promise<string> {
   return hash.digest("hex");
 }
 
-async function* readCards(path: string) {
-  const file = createReadStream(path);
-  const gunzip = createGunzip();
-  const done = pipeline(file, gunzip);
-  // The failure is rethrown below, once the lines have been read.
-  done.catch(() => {});
-  let line = 0;
-  for await (const text of createInterface({
-    input: gunzip,
-    crlfDelay: Number.POSITIVE_INFINITY,
-  })) {
-    line++;
-    if (!text.trim()) continue;
-    try {
-      yield toRows(scryfallCard.parse(JSON.parse(text)));
-    } catch (error) {
-      throw new Error(`Line ${line} is not a usable card`, { cause: error });
-    }
-  }
-  await done;
-}
-
-/** Sends rows as one JSON value, which is much faster than a parameter per column. */
-async function insertRows(
-  db: Database,
-  table: typeof cards | typeof printings,
-  rows: object[],
-) {
-  if (rows.length === 0) return;
-  const snakeCase = (key: string) =>
-    key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-  const json = JSON.stringify(
-    rows.map((row) =>
-      Object.fromEntries(
-        Object.entries(row).map(([key, value]) => [snakeCase(key), value]),
-      ),
-    ),
-  );
-  await db.execute(
-    sql`insert into ${table} select * from jsonb_populate_recordset(null::${table}, ${json}::jsonb)`,
-  );
-}
-
 async function load(db: Database, snapshotId: string, path: string) {
   const known = new Set<string>();
   let commanderLegalCount = 0;
@@ -96,7 +52,9 @@ async function load(db: Database, snapshotId: string, path: string) {
     printingBatch = [];
   };
 
-  for await (const { card, printing } of readCards(path)) {
+  for await (const { card, printing } of readBulkFile(path, (value) =>
+    toRows(scryfallCard.parse(value)),
+  )) {
     if (!card) {
       reversible.push({ snapshotId, ...printing });
       continue;

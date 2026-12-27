@@ -6,7 +6,8 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import type { CatalogFile } from "./import.ts";
 
-const MANIFEST = "https://api.scryfall.com/bulk-data/default-cards";
+const MANIFEST = "https://api.scryfall.com/bulk-data";
+export type BulkFile = "default-cards" | "rulings";
 
 // Scryfall requires both headers and asks for an accurate application name.
 const headers = {
@@ -33,18 +34,21 @@ async function get(url: string, timeout: number): Promise<Response> {
   return response;
 }
 
-/** Downloads the current card file, or returns nothing if it is no newer than `since`. */
-export async function downloadCatalog(
+/** Downloads the current file of one kind, or returns nothing if it is no newer than `since`. */
+export async function downloadBulkFile(
+  kind: BulkFile,
   directory: string,
   since?: Date,
 ): Promise<CatalogFile | undefined> {
-  const latest = manifest.parse(await (await get(MANIFEST, 30_000)).json());
+  const latest = manifest.parse(
+    await (await get(`${MANIFEST}/${kind}`, 30_000)).json(),
+  );
   const updatedAt = new Date(latest.updated_at);
   if (since && updatedAt <= since) return undefined;
 
   const response = await get(latest.jsonl_download_uri, 10 * 60_000);
   if (!response.body) throw new Error("Scryfall sent an empty file");
-  const path = join(directory, "default-cards.jsonl.gz");
+  const path = join(directory, `${kind}.jsonl.gz`);
   await pipeline(Readable.fromWeb(response.body), createWriteStream(path));
   const { size } = await stat(path);
   if (size !== latest.compressed_size) {
@@ -52,5 +56,5 @@ export async function downloadCatalog(
       `Downloaded ${size} bytes; expected ${latest.compressed_size}`,
     );
   }
-  return { path, source: "scryfall:default_cards", updatedAt };
+  return { path, source: `scryfall:${kind.replace("-", "_")}`, updatedAt };
 }
