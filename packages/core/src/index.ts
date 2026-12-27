@@ -26,11 +26,7 @@ export {
   type ThemeId,
 } from "./analysis/themes.ts";
 export { type BuildResult, buildDeck } from "./build/build-deck.ts";
-export {
-  findWeakCards,
-  type WeakCard,
-  type WeakReason,
-} from "./build/find-weak-cards.ts";
+export { findWeakCards, type WeakCard } from "./build/find-weak-cards.ts";
 export {
   type GuideOption,
   type GuideResult,
@@ -39,6 +35,13 @@ export {
   LANDS,
   OPEN_SLOTS,
 } from "./build/guide-build.ts";
+export type { WeakReason } from "./build/judge-cards.ts";
+export {
+  type DeckNumbers,
+  type Package,
+  type PackageAim,
+  suggestPackages,
+} from "./build/suggest-packages.ts";
 export {
   type Swap,
   type SwapResult,

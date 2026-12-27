@@ -6,6 +6,7 @@ import type { CardConstraint } from "../constraints.ts";
 import { buildDeck } from "./build-deck.ts";
 import { findWeakCards } from "./find-weak-cards.ts";
 import { type GuideResult, guideBuild } from "./guide-build.ts";
+import { suggestPackages } from "./suggest-packages.ts";
 import { suggestSwaps } from "./suggest-swaps.ts";
 import type { BuildInput, Candidate } from "./workbench.ts";
 
@@ -846,6 +847,16 @@ describe("guideBuild", () => {
     expect(added).toBeLessThan(40);
     expect(validateCommanderDeck(deck, cards).status).toBe("legal");
   });
+  it("offers more cards when asked", () => {
+    const few = guideBuild(inputFor());
+    const many = guideBuild(inputFor(), { most: 12 });
+    if (!few.ok || !many.ok) throw new Error("No guide");
+    expect(few).toMatchObject({ more: true });
+    expect(many.options.slice(0, 5)).toEqual(few.options);
+    expect(many.options).toHaveLength(12);
+    const all = guideBuild(inputFor(), { most: 999 });
+    expect(all).toMatchObject({ more: false });
+  });
   it("goes past skipped steps, but still opens them by hand", () => {
     expect(guide({}, { skip: ["ramp"] }).current).toBe("card_draw");
     expect(guide({}, { skip: ["ramp"], step: "ramp" }).current).toBe("ramp");
@@ -896,5 +907,195 @@ describe("guideBuild", () => {
       ok: false,
       conflicts: [{ code: "deck_full" }],
     });
+  });
+});
+
+describe("suggestPackages", () => {
+  const { deck } = built();
+  const isKind = (kind: string) => (id: string) => id.startsWith(kind);
+  /** The built deck with every card of one kind, up to `most`, turned into Beasts or something else. */
+  const without = (kind: string, most = 99, into = "Filler") => {
+    const gone = deck.cards.filter((c) => isKind(kind)(c.oracleId));
+    const fillers = many(gone.length, into, "Creature — Beast", {
+      colors: ["G"],
+      manaCost: "{5}{G}",
+      manaValue: 6,
+      power: "4",
+    });
+    let n = 0;
+    return {
+      fillers,
+      deck: {
+        ...deck,
+        cards: deck.cards.map((c) => {
+          const filler = fillers[n]?.card.oracleId;
+          if (!gone.includes(c) || !filler || n >= most) return c;
+          n++;
+          return { oracleId: filler, quantity: 1 };
+        }),
+      },
+    };
+  };
+  const packagesFor = (
+    { deck, fillers }: { deck: CommanderDeck; fillers: Candidate[] },
+    options: Options = {},
+  ) => {
+    const input = inputFor({
+      ...options,
+      deck,
+      candidates: [...pool, ...fillers],
+    });
+    return { input, packages: suggestPackages(input) };
+  };
+  const size = (cards: readonly { quantity: number }[]) =>
+    cards.reduce((sum, { quantity }) => sum + quantity, 0);
+  const find = (
+    { packages }: ReturnType<typeof packagesFor>,
+    test: (aim: (typeof packages)[number]["aim"]) => boolean,
+  ) => {
+    const found = packages.find(({ aim }) => test(aim));
+    if (!found) throw new Error("No such package");
+    return found;
+  };
+  const isRemoval = (aim: { kind: string; goal?: string }) =>
+    aim.goal === "spot_removal";
+
+  it("has nothing to say about a deck it built, or one that is not full", () => {
+    expect(suggestPackages(inputFor({ deck }))).toEqual([]);
+    expect(suggestPackages(inputFor())).toEqual([]);
+  });
+  it("adds several cards for what is missing, and keeps the deck legal", () => {
+    const broken = without("Bolt");
+    const result = packagesFor(broken);
+    const { aim, cuts, adds, goals, before, after } = find(result, isRemoval);
+    expect(aim).toMatchObject({ kind: "goal", from: 0, to: 5, aim: 12 });
+    expect(goals).toContainEqual({
+      goal: "spot_removal",
+      from: 0,
+      to: 5,
+      aim: 12,
+    });
+    expect(size(cuts)).toBe(5);
+    expect(size(adds)).toBe(5);
+    for (const { card, reasons } of adds) {
+      expect(card.name).toMatch(/^Bolt/);
+      expect(reasons[0]).toMatchObject({ kind: "need", goal: "spot_removal" });
+    }
+    expect(after.averageManaValue).toBeLessThan(before.averageManaValue);
+    expect(after.lands).toBe(before.lands);
+    const next: CommanderDeck = {
+      ...broken.deck,
+      cards: [
+        ...broken.deck.cards.filter(
+          (c) => !cuts.some(({ card }) => card.oracleId === c.oracleId),
+        ),
+        ...adds.map(({ card, quantity }) => ({
+          oracleId: card.oracleId,
+          quantity,
+        })),
+      ],
+    };
+    const cards = new Map(
+      [BOSS, ...pool, ...broken.fillers].map(({ card }) => [
+        card.oracleId,
+        card,
+      ]),
+    );
+    expect(validateCommanderDeck(next, cards).status).toBe("legal");
+  });
+  it("leaves locked cards in and turned down cards out", () => {
+    const broken = without("Bolt");
+    const first = find(packagesFor(broken), isRemoval);
+    const kept = first.cuts[0]?.card.oracleId ?? "";
+    const refused = first.adds[0]?.card.oracleId ?? "";
+    const again = find(
+      packagesFor(broken, {
+        constraints: [
+          lock(kept),
+          { oracleId: refused, kind: "exclude", quantity: 1 },
+        ],
+      }),
+      isRemoval,
+    );
+    const ids = (list: { card: RulesCard }[]) =>
+      list.map(({ card }) => card.oracleId);
+    expect(ids(again.cuts)).not.toContain(kept);
+    expect(ids(again.adds)).not.toContain(refused);
+  });
+  it("never takes a goal below what it needs to fix another", () => {
+    for (const { goals } of packagesFor(without("Bolt")).packages)
+      for (const { goal, from, to } of goals)
+        if (to < from && goal === "ramp") expect(to).toBeGreaterThanOrEqual(8);
+  });
+  it("uses only owned cards if asked to", () => {
+    const owned = { "Bolt 1": 1, "Bolt 2": 1, "Bolt 3": 1 };
+    const { adds } = find(
+      packagesFor(without("Bolt"), { limits: { ownedOnly: true }, owned }),
+      isRemoval,
+    );
+    expect(adds.map(({ card }) => card.name).sort()).toEqual(
+      Object.keys(owned),
+    );
+    expect(adds.every((add) => add.owned)).toBe(true);
+  });
+  it("adds lands when there are too few", () => {
+    const { aim, cuts, adds, before, after, solves } = find(
+      packagesFor(without("Dual")),
+      ({ kind }) => kind === "more_lands",
+    );
+    expect(after.lands - before.lands).toBe(size(cuts));
+    expect(aim).toMatchObject({ from: before.lands, to: after.lands });
+    expect(
+      adds.every(({ card }) => card.faces[0]?.typeLine.includes("Land")),
+    ).toBe(true);
+    expect(after.fourLands).toBeGreaterThan(before.fourLands);
+    expect(solves.length + size(cuts)).toBeGreaterThan(1);
+  });
+  it("cuts spare basic lands when there are too many", () => {
+    const beasts = deck.cards.filter((c) => isKind("Beast")(c.oracleId));
+    const swapped = beasts.slice(0, 10);
+    const flooded = {
+      fillers: [],
+      deck: {
+        ...deck,
+        cards: deck.cards.flatMap((c) =>
+          swapped.includes(c)
+            ? []
+            : c.oracleId === "Mountain"
+              ? [{ ...c, quantity: c.quantity + swapped.length }]
+              : [c],
+        ),
+      },
+    };
+    const { cuts, adds, before, after } = find(
+      packagesFor(flooded),
+      ({ kind }) => kind === "fewer_lands",
+    );
+    expect(cuts[0]?.card.name).toBe("Mountain");
+    expect(size(cuts)).toBe(size(adds));
+    expect(after.lands).toBeLessThan(before.lands);
+  });
+  it("finds cheaper cards for a deck over its budget", () => {
+    const rich = deck.cards.filter((c) => isKind("Bolt")(c.oracleId));
+    const usd = Object.fromEntries([
+      ...[BOSS, ...pool].map(({ card }) => [card.oracleId, 0.1]),
+      ...rich.slice(0, 3).map((c) => [c.oracleId, 40]),
+    ]);
+    const result = packagesFor(
+      { deck, fillers: [] },
+      { usd, limits: { budgetUsd: 20 } },
+    );
+    const { cuts, adds, after } = find(result, ({ kind }) => kind === "budget");
+    expect(cuts.map(({ card }) => card.oracleId).sort()).toEqual(
+      rich
+        .slice(0, 3)
+        .map((c) => c.oracleId)
+        .sort(),
+    );
+    for (const { card, usd: price } of adds) {
+      expect(card.name).toMatch(/^Bolt/);
+      expect(price).toBe(0.1);
+    }
+    expect(after.toBuy).toBeLessThanOrEqual(20);
   });
 });

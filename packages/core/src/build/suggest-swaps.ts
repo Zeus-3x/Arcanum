@@ -1,10 +1,9 @@
-import { analyzeRoles, type Goal } from "../analysis/card-roles.ts";
-import { analyzeMana } from "../analysis/mana.ts";
-import { findProblems } from "../analysis/problems.ts";
+import type { Goal } from "../analysis/card-roles.ts";
 import { hasType, isBasicLand } from "../commander/card-facts.ts";
-import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
+import type { Color, RulesCard } from "../commander/types.ts";
 import { withCopies } from "../edit-deck.ts";
 import { colorShares, colorsGiven } from "./build-lands.ts";
+import { compareProblems } from "./compare-decks.ts";
 import {
   type BuildInput,
   countErrors,
@@ -106,16 +105,7 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
       .sort((a, b) => b.score - a.score);
   }
 
-  const problemsOf = (next: CommanderDeck) =>
-    new Map(
-      (
-        findProblems(next, cards, analyzeMana(next, cards, identity), {
-          tagsOf,
-          roles: analyzeRoles(next, cards, tagsOf, input.limits.bracket),
-        }) ?? []
-      ).map(({ code, message }) => [`${code} ${kindOf(message)}`, message]),
-    );
-  const before = problemsOf(deck);
+  const compare = compareProblems(input, identity);
   const errors = countErrors(deck, cards);
 
   const swaps: Swap[] = [];
@@ -124,7 +114,6 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
     const id = card.oracleId;
     const next = withCopies(without, id, (n) => n + 1);
     if (countErrors(next, cards) > errors) continue;
-    const after = problemsOf(next);
     const newJobs = jobsOf(card);
     swaps.push({
       card,
@@ -151,16 +140,8 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
           to: colorsGiven(card, identity, basics),
         },
       }),
-      solves: [...before].flatMap(([key, message]) =>
-        after.has(key) ? [] : [message],
-      ),
-      causes: [...after].flatMap(([key, message]) =>
-        before.has(key) ? [] : [message],
-      ),
+      ...compare(next),
     });
   }
   return { ok: true, swaps };
 }
-
-/** The same problem can differ only in its numbers. */
-const kindOf = (message: string) => message.replace(/\d+(\.\d+)?/g, "#");

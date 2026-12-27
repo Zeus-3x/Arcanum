@@ -43,12 +43,14 @@ export type GuideResult =
       current: string | null;
       /** Best first. Empty if nothing fits, or if only basic lands are left to add. */
       options: GuideOption[];
+      /** More would fit than were asked for. */
+      more: boolean;
     }
   | { ok: false; conflicts: Conflict[] };
 
 export const OPEN_SLOTS = "open_slots";
 export const LANDS = "lands";
-const MOST_OPTIONS = 5;
+const USUAL_OPTIONS = 5;
 
 /**
  * Says what the deck needs next and offers a few cards for it. The whole deck is planned again each
@@ -57,7 +59,11 @@ const MOST_OPTIONS = 5;
 export function guideBuild(
   input: BuildInput,
   /** The step to look at. Without one, the first that is neither finished nor skipped. */
-  { step, skip = [] }: { step?: string; skip?: readonly string[] } = {},
+  {
+    step,
+    skip = [],
+    most = USUAL_OPTIONS,
+  }: { step?: string; skip?: readonly string[]; most?: number } = {},
 ): GuideResult {
   const started = startBuild(input);
   if (!started.ok) return started;
@@ -101,7 +107,8 @@ export function guideBuild(
   const current =
     steps.find((each) => each.step === step) ??
     steps.find((each) => each.have < each.want && !skip.includes(each.step));
-  if (!current) return { ok: true, steps, current: null, options: [] };
+  if (!current)
+    return { ok: true, steps, current: null, options: [], more: false };
 
   const kept: CommanderDeck = {
     ...input.deck,
@@ -110,12 +117,16 @@ export function guideBuild(
   const errors = countErrors(kept, cards);
   const money = Math.max(0, bench.money);
   const options: GuideOption[] = [];
+  let more = false;
   for (const { card, id, reasons } of current.step === LANDS
     ? landOptions()
     : spellOptions()) {
-    if (options.length === MOST_OPTIONS) break;
     const next = withCopies(kept, id, (n) => n + 1);
     if (countErrors(next, cards) > errors) continue;
+    if (options.length === most) {
+      more = true;
+      break;
+    }
     options.push({
       card,
       reasons: reasons(),
@@ -123,7 +134,7 @@ export function guideBuild(
       usd: input.supply.usd.get(id) ?? null,
     });
   }
-  return { ok: true, steps, current: current.step, options };
+  return { ok: true, steps, current: current.step, options, more };
 
   function spellOptions() {
     const goal = goals.findIndex(({ label }) => label === current?.step);
