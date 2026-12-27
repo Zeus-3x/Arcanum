@@ -32,3 +32,14 @@ export function withCommanders(
     ),
   };
 }
+
+/** Sets or removes the companion. It is outside the deck, so one copy leaves the main deck. */
+export function withCompanion(
+  deck: CommanderDeck,
+  oracleId: string | undefined,
+): CommanderDeck {
+  const rest = oracleId
+    ? withCopies(deck, oracleId, (copies) => copies - 1)
+    : deck;
+  return { ...rest, companion: oracleId };
+}

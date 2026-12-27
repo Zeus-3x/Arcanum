@@ -21,6 +21,7 @@ export interface CardView {
   releasesOn: string | null;
   /** Can lead a deck alone, or beside another commander as a Background. */
   canLead: boolean;
+  canBeCompanion: boolean;
   /** One per printed side. */
   images: { small: string | undefined; normal: string | undefined }[];
 }
@@ -69,6 +70,7 @@ export function cardView(
     canLead:
       canBeCommander(card) ||
       /^Legendary Enchantment — .*\bBackground\b/.test(card.typeLine),
+    canBeCompanion: card.keywords.includes("Companion"),
     images:
       printing?.images.map(({ small, normal }) => ({ small, normal })) ?? [],
   };

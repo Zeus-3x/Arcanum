@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { withCommanders, withCopies } from "./edit-deck.ts";
+import { withCommanders, withCompanion, withCopies } from "./edit-deck.ts";
 
 const deck = {
   commanders: ["a"],
@@ -24,4 +24,13 @@ it("moves a card from the deck to commander and forgets old color choices", () =
     chosenColors: {},
   });
   expect(withCommanders(deck, ["a", "b"]).chosenColors).toEqual({ a: "W" });
+});
+it("moves a companion out of the deck", () => {
+  expect(withCompanion(deck, "b")).toMatchObject({
+    companion: "b",
+    cards: [{ oracleId: "b", quantity: 1 }],
+  });
+  expect(
+    withCompanion({ ...deck, companion: "b" }, undefined).companion,
+  ).toBeUndefined();
 });

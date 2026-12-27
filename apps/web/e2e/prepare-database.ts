@@ -20,6 +20,13 @@ await addTestCatalog(db, [
   { name: "Bolt", typeLine: "Instant", colors: ["R"] },
   { name: "Counter", typeLine: "Instant", colors: ["U"] },
   { name: "Future Relic", legality: "not_legal", releasedAt: "2999-01-01" },
+  {
+    name: "Loyal Otter",
+    typeLine: "Legendary Creature — Otter",
+    colors: ["R"],
+    keywords: ["Companion"],
+    oracleText: "Companion — Your deck is nice. (Reminder.)",
+  },
   { name: "Ring", oracleText: "Add two mana." },
   ...Array.from({ length: 70 }, (_, n) => ({
     name: `Relic ${String(n).padStart(2, "0")}`,

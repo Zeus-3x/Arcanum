@@ -155,6 +155,7 @@ export function Editor({ initial }: { initial: DeckView }) {
     const { oracleId, name } = card;
     const count = quantities.get(oracleId);
     if (content.commanders.includes(oracleId)) return <em>Commander</em>;
+    if (content.companion === oracleId) return <em>Companion</em>;
     if (constraints.get(oracleId)?.kind === "exclude")
       return (
         <button
@@ -178,6 +179,15 @@ export function Editor({ initial }: { initial: DeckView }) {
             }
           >
             Commander
+          </button>
+        )}
+        {card.canBeCompanion && content.commanders.length > 0 && (
+          <button
+            type="button"
+            aria-label={`Make ${name} the companion`}
+            onClick={() => edit({ type: "companion", oracleId })}
+          >
+            Companion
           </button>
         )}
         {!count && (
@@ -356,6 +366,27 @@ export function Editor({ initial }: { initial: DeckView }) {
             ))}
           </ul>
 
+          {content.companion && (
+            <>
+              <h2>Companion</h2>
+              <ul className="cards">
+                <li>
+                  {nameButton(content.companion, 1)}
+                  <span className="actions">
+                    <button
+                      type="button"
+                      aria-label={`Remove companion ${nameOf(content.companion)}`}
+                      onClick={() =>
+                        edit({ type: "companion", oracleId: null })
+                      }
+                    >
+                      Remove
+                    </button>
+                  </span>
+                </li>
+              </ul>
+            </>
+          )}
           {toFix.length > 0 && (
             <details open={size >= 100}>
               <summary>

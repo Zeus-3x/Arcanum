@@ -31,7 +31,7 @@ export {
   normalizeCardName,
   parseDecklist,
 } from "./decklist.ts";
-export { withCommanders, withCopies } from "./edit-deck.ts";
+export { withCommanders, withCompanion, withCopies } from "./edit-deck.ts";
 export {
   probabilityOfAtLeast,
   probabilityOfExactly,

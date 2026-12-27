@@ -17,6 +17,7 @@ export interface TestCard {
   legality?: string;
   manaValue?: number;
   releasedAt?: string;
+  keywords?: string[];
 }
 
 /** Adds a catalog snapshot. Each card gets one printing. Find IDs with cardId and printingId. */
@@ -47,6 +48,7 @@ export async function addTestCatalog(
         legality = "legal",
         manaValue = 1,
         releasedAt = "2026-01-01",
+        keywords = [],
       }) => ({
         snapshotId,
         oracleId: testId(`${name}|${legality}|${layout}`),
@@ -56,7 +58,7 @@ export async function addTestCatalog(
         typeLine,
         colors,
         colorIdentity: colors,
-        keywords: [],
+        keywords,
         faces: [{ name, manaCost: "", typeLine, oracleText }],
         legalities: { commander: legality },
         gameChanger: false,

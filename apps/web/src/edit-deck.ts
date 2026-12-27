@@ -1,4 +1,9 @@
-import { type CommanderDeck, withCommanders, withCopies } from "@arcanum/core";
+import {
+  type CommanderDeck,
+  withCommanders,
+  withCompanion,
+  withCopies,
+} from "@arcanum/core";
 import {
   type Database,
   type Deck,
@@ -49,6 +54,10 @@ const deckEdit = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("lock"), oracleId, quantity: copies }),
   z.strictObject({ type: z.literal("exclude"), oracleId }),
   z.strictObject({ type: z.literal("unlock"), oracleId }),
+  z.strictObject({
+    type: z.literal("companion"),
+    oracleId: oracleId.nullable(),
+  }),
   z.strictObject({ type: z.literal("undo") }),
   z.strictObject({ type: z.literal("restore"), version: z.int().min(1) }),
   z.strictObject({ type: z.literal("rename"), name: deckName }),
@@ -151,6 +160,13 @@ async function apply(
           ? `Commander: ${await nameOf(...edit.oracleIds)}`
           : "Removed the commander",
         edit.replace,
+      );
+    case "companion":
+      return save(
+        (content) => withCompanion(content, edit.oracleId ?? undefined),
+        edit.oracleId
+          ? `Companion: ${await nameOf(edit.oracleId)}`
+          : "Removed the companion",
       );
     case "chooseColor":
       return save(

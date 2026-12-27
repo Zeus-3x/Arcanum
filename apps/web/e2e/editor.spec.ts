@@ -28,7 +28,7 @@ async function create(page: Page, list = "") {
 
 test("build a deck from nothing", async ({ page }) => {
   await create(page);
-  await expect(search(page).getByRole("listitem")).toHaveCount(2);
+  await expect(search(page).getByRole("listitem")).toHaveCount(3);
   await button(page, "Make Goblin Boss the commander").click();
   await expect(status(page)).toContainText("1 / 100");
   // Now it offers cards in the commander's colors.
@@ -223,4 +223,19 @@ test("upcoming cards can be planned for, and say when they come out", async ({
   await expect(deck(page)).toContainText(
     "Future Relic is not legal in Commander yet. It comes out on 2999-01-01",
   );
+});
+
+test("a companion stays outside the 100 cards", async ({ page }) => {
+  await create(page, LIST);
+  await look(page, "Find cards");
+  await page.getByLabel("Card name").fill("otter");
+  await button(page, "Make Loyal Otter the companion").click();
+  await expect(status(page)).toContainText("100 / 100");
+  await expect(status(page)).toContainText("Needs a manual check");
+  await look(page, "Deck");
+  await expect(
+    deck(page).getByRole("heading", { name: "Companion" }),
+  ).toBeVisible();
+  await button(page, "Remove companion Loyal Otter").click();
+  await expect(status(page)).toContainText("Legal deck");
 });
