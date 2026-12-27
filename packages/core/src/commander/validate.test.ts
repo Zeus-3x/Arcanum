@@ -681,7 +681,7 @@ describe("companions", () => {
   });
 });
 
-it("never calls a deck legal when an independent check finds a basic problem", () => {
+it("never calls a deck legal when an independent check finds a basic problem", async () => {
   const entry = fc.record({
     oracleId: fc.constantFrom(...catalog.keys()),
     quantity: fc.integer({ min: 1, max: 3 }),
@@ -692,7 +692,7 @@ it("never calls a deck legal when an independent check finds a basic problem", (
     "Wilson, Refined Grizzly",
     "Skysovereign, Consul Flagship",
   ];
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom(...ordinary),
       fc.array(entry, { maxLength: 6 }),

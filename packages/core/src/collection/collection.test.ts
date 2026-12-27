@@ -31,7 +31,7 @@ describe("CSV", () => {
       "'=1+1,'+2 Mace,'@x,''=1,ok\r\n",
     );
   });
-  it("reads back exactly what it writes", () => {
+  it("reads back exactly what it writes", async () => {
     const cell = fc.string({
       unit: fc.constantFrom(
         "a",
@@ -47,7 +47,7 @@ describe("CSV", () => {
         " ",
       ),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(fc.constant("id"), cell, cell), { minLength: 1 }),
         (rows) => {

@@ -38,8 +38,8 @@ const draws: fc.Arbitrary<Draw> = fc
   );
 
 describe("hypergeometric", () => {
-  it("matches a card-by-card calculation", () => {
-    fc.assert(
+  it("matches a card-by-card calculation", async () => {
+    await fc.assert(
       fc.property(draws, fc.integer({ min: 0, max: 10 }), (draw, hits) => {
         expect(probabilityOfExactly(draw, hits)).toBeCloseTo(
           byRecursion(draw.deckSize, draw.successes, draw.draws, hits),
@@ -54,8 +54,8 @@ describe("hypergeometric", () => {
     expect(probabilityOfAtLeast(draw, 3)).toBeCloseTo(0.5246842417115792, 12);
   });
 
-  it("covers every outcome", () => {
-    fc.assert(
+  it("covers every outcome", async () => {
+    await fc.assert(
       fc.property(draws, (draw) => {
         expect(probabilityOfAtLeast(draw, 0)).toBe(1);
       }),

@@ -143,8 +143,8 @@ describe("odds", () => {
     expect(before).toBeCloseTo(1, 12);
   });
 
-  it("never gets worse with another land of the color", () => {
-    fc.assert(
+  it("never gets worse with another land of the color", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 60 }),
         fc.integer({ min: 0, max: 59 }),
