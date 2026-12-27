@@ -16,6 +16,7 @@ export interface TestCard {
   layout?: string;
   legality?: string;
   manaValue?: number;
+  releasedAt?: string;
 }
 
 /** Adds a catalog snapshot. Each card gets one printing. Find IDs with cardId and printingId. */
@@ -45,6 +46,7 @@ export async function addTestCatalog(
         layout = "normal",
         legality = "legal",
         manaValue = 1,
+        releasedAt = "2026-01-01",
       }) => ({
         snapshotId,
         oracleId: testId(`${name}|${legality}|${layout}`),
@@ -58,25 +60,33 @@ export async function addTestCatalog(
         faces: [{ name, manaCost: "", typeLine, oracleText }],
         legalities: { commander: legality },
         gameChanger: false,
+        releasedAt,
       }),
     ),
   );
   await db.insert(printings).values(
-    list.map(({ name, layout = "normal", legality = "legal" }) => ({
-      snapshotId,
-      scryfallId: testId(`${name}|${legality}|${layout} printing`),
-      oracleId: testId(`${name}|${legality}|${layout}`),
-      setCode: "tst",
-      setName: "Test",
-      collectorNumber: `${name}|${legality}|${layout}`,
-      language: "en",
-      rarity: "common",
-      releasedAt: "2026-01-01",
-      finishes: [],
-      games: [],
-      images: [],
-      prices: {},
-    })),
+    list.map(
+      ({
+        name,
+        layout = "normal",
+        legality = "legal",
+        releasedAt = "2026-01-01",
+      }) => ({
+        snapshotId,
+        scryfallId: testId(`${name}|${legality}|${layout} printing`),
+        oracleId: testId(`${name}|${legality}|${layout}`),
+        setCode: "tst",
+        setName: "Test",
+        collectorNumber: `${name}|${legality}|${layout}`,
+        language: "en",
+        rarity: "common",
+        releasedAt,
+        finishes: [],
+        games: [],
+        images: [],
+        prices: {},
+      }),
+    ),
   );
 }
 export const cardId = (name: string, legality = "legal", layout = "normal") =>

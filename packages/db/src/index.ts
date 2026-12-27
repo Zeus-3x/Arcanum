@@ -4,7 +4,12 @@ import * as schema from "./schema.ts";
 
 export * from "./collection.ts";
 export * from "./decks.ts";
-export { type Card, findCardsById, findCardsByName } from "./find-cards.ts";
+export {
+  type Card,
+  catalogDate,
+  findCardsById,
+  findCardsByName,
+} from "./find-cards.ts";
 export { localUser } from "./local-user.ts";
 export { type ReadDeck, readDeck } from "./read-deck.ts";
 export * from "./schema.ts";

@@ -60,6 +60,20 @@ it("publishes cards once and every printing, in any order", async () => {
   expect(await rowCount(printings)).toBe(1103);
 });
 
+it("records when a card first came out, whatever the order of its printings", async () => {
+  const bear = rawCard({ released_at: "2027-06-01" });
+  const earlier = {
+    ...bear,
+    id: rawCard().id,
+    collector_number: "2",
+    released_at: "2020-05-05",
+  };
+  await run(await file([bear, earlier]));
+  expect(await db.select({ releasedAt: cards.releasedAt }).from(cards)).toEqual(
+    [{ releasedAt: "2020-05-05" }],
+  );
+});
+
 it("skips a file that is already published", async () => {
   const input = await file(bears(2));
   await run(input);

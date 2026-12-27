@@ -81,3 +81,12 @@ export async function findCardsById(
     .where(inArray(cards.oracleId, wanted));
   return new Map(rows.map(({ card }) => [card.oracleId, card]));
 }
+
+/** When the source made the published card data. Nothing if no catalog is published. */
+export async function catalogDate(db: Database): Promise<Date | undefined> {
+  const [row] = await db
+    .select({ date: catalogSnapshots.sourceUpdatedAt })
+    .from(catalogSnapshots)
+    .where(eq(catalogSnapshots.status, "published"));
+  return row?.date;
+}

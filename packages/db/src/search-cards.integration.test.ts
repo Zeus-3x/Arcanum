@@ -46,6 +46,8 @@ beforeAll(async () => {
       layout: "meld",
     },
     { name: "Banned Lotus", legality: "banned" },
+    { name: "Future Relic", legality: "not_legal", releasedAt: "2999-01-01" },
+    { name: "Future Ban", legality: "banned", releasedAt: "2999-01-01" },
     { name: "Ring Token", layout: "token", legality: "not_legal" },
   ]);
 });
@@ -129,7 +131,7 @@ it.each([false, true])(
     });
   },
 );
-it("shows the newest printing, preferring English and paper", async () => {
+it("shows the newest released printing, preferring English and paper", async () => {
   const [ring] = (await search({ name: "ring" })).cards;
   if (!ring?.printing) throw new Error("No printing");
   const add = (n: number, change: Partial<typeof printings.$inferInsert>) =>

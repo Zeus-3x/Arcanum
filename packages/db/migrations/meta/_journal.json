@@ -36,6 +36,13 @@
       "when": 1798331548037,
       "tag": "0004_round_chamber",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798335638353,
+      "tag": "0005_silent_captain_universe",
+      "breakpoints": true
     }
   ]
 }

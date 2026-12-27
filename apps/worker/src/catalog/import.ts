@@ -112,6 +112,10 @@ async function load(db: Database, snapshotId: string, path: string) {
   await flush();
   printingBatch = reversible;
   await flush();
+  await db.execute(sql`
+    update ${cards} set released_at = first.released_at
+    from (select oracle_id, min(released_at) as released_at from ${printings} where snapshot_id = ${snapshotId} group by oracle_id) first
+    where ${cards.snapshotId} = ${snapshotId} and ${cards.oracleId} = first.oracle_id`);
   return { cardCount: known.size, printingCount, commanderLegalCount };
 }
 

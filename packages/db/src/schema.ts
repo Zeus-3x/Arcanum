@@ -80,6 +80,8 @@ export const cards = pgTable(
     faces: jsonb().$type<CardFace[]>().notNull(),
     legalities: jsonb().$type<Record<string, string>>().notNull(),
     gameChanger: boolean().notNull(),
+    /** The first release of any printing. Later than today for cards that are not out yet. */
+    releasedAt: date(),
   },
   (table) => [
     primaryKey({ columns: [table.snapshotId, table.oracleId] }),

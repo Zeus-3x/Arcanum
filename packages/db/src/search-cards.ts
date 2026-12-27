@@ -33,6 +33,8 @@ export interface CardSearch {
   maxManaValue?: number | undefined;
   /** Only cards that can be a commander on their own. */
   commander?: boolean | undefined;
+  /** Also show cards that are not out yet, which are usually not legal until then. */
+  includeUpcoming?: boolean | undefined;
   /** Also show banned cards and cards that no Commander deck can use. */
   includeNotLegal?: boolean | undefined;
   /** Only cards this player owns. */
@@ -67,7 +69,9 @@ export async function searchCards(
     sql`not (${cards.layout} = 'meld' and ${cards.faces}->0->>'oracleText' !~* '\\mmelds?\\M')`,
     search.includeNotLegal
       ? undefined
-      : sql`${cards.legalities}->>'commander' = 'legal'`,
+      : search.includeUpcoming
+        ? sql`(${cards.legalities}->>'commander' = 'legal' or (${cards.legalities}->>'commander' = 'not_legal' and ${cards.releasedAt} > current_date))`
+        : sql`${cards.legalities}->>'commander' = 'legal'`,
     name
       ? sql`not exists (select from unnest(string_to_array(${query}, ' ')) word where strpos(${foldedName}, word) = 0)`
       : undefined,
@@ -140,7 +144,7 @@ export async function searchCards(
   };
 }
 
-/** The newest printing of each card, preferring English and paper. All cards must be from one snapshot. */
+/** The newest released printing of each card, preferring English and paper. All cards must be from one snapshot. */
 export async function newestPrintings(
   db: Database,
   page: Card[],
@@ -163,6 +167,8 @@ export async function newestPrintings(
       printings.oracleId,
       desc(sql`${printings.language} = 'en'`),
       desc(sql`'paper' = any(${printings.games})`),
+      // A reprint that is not out yet comes last.
+      sql`${printings.releasedAt} > current_date`,
       desc(printings.releasedAt),
       printings.setCode,
       printings.collectorNumber,
