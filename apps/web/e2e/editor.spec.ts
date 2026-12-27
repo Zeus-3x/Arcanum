@@ -306,13 +306,23 @@ test("cards can be bought on TCGplayer", async ({ page }) => {
   const list = await page
     .getByRole("link", { name: "Buy on TCGplayer (new tab)" })
     .getAttribute("href");
-  expect(new URL(list ?? "").searchParams.get("c")).toBe(
-    "1 Goblin Boss||1 Ring",
-  );
+  expect(new URL(list ?? "").searchParams.get("c")).toBe("1-33||1-11");
   await open(page, "Ring");
+  const one = page.getByRole("link", {
+    name: "Buy Ring on TCGplayer (new tab)",
+  });
+  await expect(one).toHaveAttribute(
+    "href",
+    /tcgplayer\.com\/search\/.*q=Ring$/,
+  );
+  // A picked version is bought exactly.
+  await details(page).getByText("Version: Test").click();
+  await details(page).getByRole("button", { name: "Set OLD 7" }).click();
+  await expect(one).toHaveAttribute("href", /tcgplayer\.com\/product\/22$/);
+  await button(page, "Close").click();
   await expect(
-    page.getByRole("link", { name: "Buy Ring on TCGplayer (new tab)" }),
-  ).toHaveAttribute("href", /tcgplayer\.com\/search\/.*q=Ring$/);
+    page.getByRole("link", { name: "Buy on TCGplayer (new tab)" }),
+  ).toHaveAttribute("href", /c=1-33\|\|1-22$/);
 });
 
 test("upcoming cards can be planned for, and say when they come out", async ({

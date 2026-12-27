@@ -5,6 +5,10 @@ export interface CardToBuy {
   shopName: string;
   quantity: number;
   usd: number | undefined;
+  /** TCGplayer's number for the version to buy. */
+  product: number | undefined;
+  /** The player picked a version that TCGplayer does not sell. */
+  otherVersion: boolean;
 }
 
 /** Sends the cards the player still needs to a shop. */
@@ -26,6 +30,8 @@ export function BuyCards({
   );
   const unpriced = cards.filter((card) => card.usd === undefined).length;
   const link = tcgplayerList(cards);
+  const exact = cards.every(({ product }) => product !== undefined);
+  const others = cards.filter(({ otherVersion }) => otherVersion);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(
@@ -58,8 +64,13 @@ export function BuyCards({
       </p>
       <p role="status">{copied}</p>
       <p className="note">
-        TCGplayer shows its own prices and lets you choose printings. Arcanum
-        earns nothing from these links.
+        {exact
+          ? "The link asks for the versions you picked, and the cheapest version of every other card."
+          : "TCGplayer does not list every card here, so the link goes by name. Check the versions there."}{" "}
+        {exact &&
+          others.length > 0 &&
+          `It has a different version of ${others.map(({ shopName }) => shopName).join(", ")}, as TCGplayer does not sell yours. `}
+        TCGplayer shows its own prices. Arcanum earns nothing from these links.
       </p>
     </details>
   );

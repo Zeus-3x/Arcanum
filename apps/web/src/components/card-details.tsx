@@ -3,7 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import type { VersionChoice } from "../../app/api/cards/[id]/printings/route.ts";
 import type { CardView } from "../card-view.ts";
 import { explainReason } from "../explain-reason.ts";
-import { tcgplayerSearch } from "../tcgplayer.ts";
+import { tcgplayerProduct, tcgplayerSearch } from "../tcgplayer.ts";
 import { CardImage } from "./card-image.tsx";
 import { CardText } from "./card-text.tsx";
 import { Rulings } from "./rulings.tsx";
@@ -57,7 +57,11 @@ export function CardDetails({
           <p className="price">{price}</p>
           <p>
             <a
-              href={tcgplayerSearch(card.shopName)}
+              href={
+                card.chosen && card.version?.tcgplayerId
+                  ? tcgplayerProduct(card.version.tcgplayerId)
+                  : tcgplayerSearch(card.shopName)
+              }
               target="_blank"
               rel="noreferrer"
               aria-label={`Buy ${card.name} on TCGplayer (new tab)`}

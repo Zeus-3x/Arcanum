@@ -24,6 +24,7 @@ import {
   newestPrintings,
   ownedCounts,
   ownsAnything,
+  tcgplayerProducts,
 } from "@arcanum/db";
 import { type CardView, cardView } from "./card-view.ts";
 
@@ -49,6 +50,8 @@ export interface DeckView {
   reasons: Record<string, BuildReason[]>;
   /** The cheapest known price of each card in US dollars, in the version the player picked if any, by Oracle ID. Unknown ones are missing. */
   usd: Record<string, number>;
+  /** TCGplayer's number for the version to buy, by Oracle ID. Missing if they do not sell the card. */
+  products: Record<string, number>;
   /** When the prices are from. */
   pricesFrom: string | null;
   mana: ManaAnalysis;
@@ -77,6 +80,7 @@ export async function deckView(
     tags,
     hasTags,
     usd,
+    products,
     priceDate,
   ] = await Promise.all([
     newestPrintings(db, cards),
@@ -86,6 +90,7 @@ export async function deckView(
     findCardTags(db, deck.cards.keys()),
     hasCardTags(db),
     cheapestUsd(db, deck.cards.keys(), deck.printings.values()),
+    tcgplayerProducts(db, deck.cards.keys(), deck.printings.values()),
     catalogDate(db),
   ]);
   const mana = analyzeMana(
@@ -120,6 +125,7 @@ export async function deckView(
       { usd, owned: hasCollection ? owned : null },
     ),
     usd: Object.fromEntries(usd),
+    products: Object.fromEntries(products),
     pricesFrom:
       priceDate?.toLocaleDateString("en", { dateStyle: "medium" }) ?? null,
     mana,

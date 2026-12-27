@@ -8,6 +8,8 @@ export interface CardVersion {
   setName: string;
   setCode: string;
   number: string;
+  /** Null if TCGplayer does not sell it. */
+  tcgplayerId: number | null;
 }
 
 /** What the browser needs to show a card. */
@@ -110,6 +112,7 @@ export const versionView = (
     setName: printing.setName,
     setCode: printing.setCode,
     number: printing.collectorNumber,
+    tcgplayerId: printing.tcgplayerId,
   },
   images: printing.images.map(({ normal, grid, art, art_crop, artist }) => ({
     normal,

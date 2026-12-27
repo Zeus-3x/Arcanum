@@ -27,3 +27,12 @@ it("gives no link if the list is too long for one", () => {
   expect(tcgplayerList(cards(100))).not.toBeNull();
   expect(tcgplayerList(cards(500))).toBeNull();
 });
+
+it("names exact versions, unless a card has no product", () => {
+  const ring = { shopName: "Ring", quantity: 1, product: 11 };
+  const bolt = { shopName: "Bolt", quantity: 2 };
+  expect(tcgplayerList([ring, { ...bolt, product: 22 }])).toMatch(
+    /c=1-11\|\|2-22$/,
+  );
+  expect(tcgplayerList([ring, bolt])).toMatch(/c=1%20Ring\|\|2%20Bolt$/);
+});

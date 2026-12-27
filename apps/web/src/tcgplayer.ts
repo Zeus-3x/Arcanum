@@ -9,12 +9,26 @@ export const tcgplayerSearch = (shopName: string) =>
     q: shopName,
   })}`;
 
-/** Opens TCGplayer's Mass Entry with the cards filled in. Null if the list is too long for a link. */
+/** One exact version of a card. */
+export const tcgplayerProduct = (id: number) => `${SITE}/product/${id}`;
+
+/**
+ * Opens TCGplayer's Mass Entry with the cards filled in. Null if the list is too long for a link. Product numbers
+ * stand for exact versions, but numbers and names may not work in one list, so it uses numbers only if every card
+ * has one.
+ */
 export function tcgplayerList(
-  cards: { shopName: string; quantity: number }[],
+  cards: {
+    shopName: string;
+    quantity: number;
+    product?: number | undefined;
+  }[],
 ): string | null {
-  const lines = cards.map(({ shopName, quantity }) =>
-    encodeURIComponent(`${quantity} ${shopName}`),
+  const exact = cards.every(({ product }) => product !== undefined);
+  const lines = cards.map(({ shopName, quantity, product }) =>
+    exact
+      ? `${quantity}-${product}`
+      : encodeURIComponent(`${quantity} ${shopName}`),
   );
   const link = `${SITE}/massentry?productline=Magic&c=${lines.join("||")}`;
   return link.length > LONGEST_LINK ? null : link;

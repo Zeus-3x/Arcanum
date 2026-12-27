@@ -131,6 +131,8 @@ export function Editor({ initial }: { initial: DeckView }) {
             shopName: card.shopName,
             quantity: needed,
             usd: deck.usd[oracleId],
+            product: deck.products[oracleId],
+            otherVersion: card.chosen && !card.version?.tcgplayerId,
           },
         ]
       : [];

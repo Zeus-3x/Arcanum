@@ -11,6 +11,7 @@ await addTestCatalog(db, [
     typeLine: "Legendary Creature — Goblin",
     colors: ["R"],
     usd: "2.00",
+    tcgplayerId: 33,
   },
   {
     name: "Pixie Queen",
@@ -32,7 +33,8 @@ await addTestCatalog(db, [
     name: "Ring",
     oracleText: "Add two mana.",
     usd: "12.50",
-    alsoIn: [{ set: "old", number: "7", usd: "30.00" }],
+    tcgplayerId: 11,
+    alsoIn: [{ set: "old", number: "7", usd: "30.00", tcgplayerId: 22 }],
   },
   ...Array.from({ length: 70 }, (_, n) => ({
     name: `Relic ${String(n).padStart(2, "0")}`,
