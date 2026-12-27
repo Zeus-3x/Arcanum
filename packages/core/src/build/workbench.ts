@@ -116,18 +116,24 @@ export const isLand = (card: RulesCard) => hasType(card, "Land");
 const text = (card: RulesCard) =>
   card.faces.map((face) => face.oracleText).join("\n");
 
-/** Newer cards have had little time to be reprinted, so they start higher. */
+/** Newer cards have had little time to be reprinted, so their price shows whether players want them. */
 const NEW_YEARS = 3;
-const NEW_QUALITY = 0.35;
+const NEW_QUALITY = { base: 0.18, perPrice: 0.12, most: 0.5 };
 /** From 0 to about 1. Only a hint, since a card printed once may be just as good. */
 const qualityOf = (
   { card, sets, commanderSets }: Candidate,
   newSince: string,
-) =>
-  Math.max(
-    (Math.log(1 + sets) + Math.log(1 + commanderSets)) / Math.log(41 * 21),
-    (card.releasedAt ?? "") >= newSince ? NEW_QUALITY : 0,
+  usd: number,
+) => {
+  const reprints =
+    (Math.log(1 + sets) + Math.log(1 + commanderSets)) / Math.log(41 * 21);
+  if ((card.releasedAt ?? "") < newSince) return reprints;
+  const { base, perPrice, most } = NEW_QUALITY;
+  return Math.max(
+    reprints,
+    Math.min(most, base + perPrice * Math.log(1 + usd)),
   );
+};
 /** Counted from the newest card, not from today, so the same card data gives the same deck. */
 function newCardsSince(candidates: readonly Candidate[]): string {
   const newest = candidates.reduce(
@@ -325,7 +331,7 @@ export function openWorkbench(
         return Math.max(most, ...counts);
       }, 0);
       const score =
-        WEIGHTS.quality * qualityOf(candidate, newSince) +
+        WEIGHTS.quality * qualityOf(candidate, newSince, usd.get(id) ?? 0) +
         WEIGHTS.synergy * synergy +
         (preferred.has(id) ? WEIGHTS.preferred : 0) +
         (owned && own(id) ? WEIGHTS.owned : 0) -
@@ -407,7 +413,7 @@ export function openWorkbench(
           if (value === undefined) return [];
           const score =
             value +
-            qualityOf(candidate, newSince) +
+            qualityOf(candidate, newSince, usd.get(id) ?? 0) +
             (preferred.has(id) ? WEIGHTS.preferred : 0) +
             (owned && own(id) ? WEIGHTS.owned : 0) -
             WEIGHTS.price * Math.log(1 + cents(id) / 500);

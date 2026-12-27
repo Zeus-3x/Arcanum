@@ -18,6 +18,7 @@ const make = (
     tags = [],
     sets = 1,
     power,
+    releasedAt = "2010-01-01",
   }: {
     colors?: Color[];
     manaCost?: string;
@@ -26,6 +27,7 @@ const make = (
     tags?: string[];
     sets?: number;
     power?: string;
+    releasedAt?: string;
   } = {},
 ): Candidate => ({
   card: {
@@ -37,7 +39,7 @@ const make = (
     keywords: [],
     legalities: { commander: "legal" },
     // Basics are new, so the rest count as old and their sets decide.
-    releasedAt: typeLine.startsWith("Basic") ? "2026-01-01" : "2010-01-01",
+    releasedAt: typeLine.startsWith("Basic") ? "2026-01-01" : releasedAt,
     faces: [{ typeLine, manaCost, oracleText, power }],
   } satisfies RulesCard,
   tags,
@@ -198,6 +200,20 @@ it("only marks down cards whose support is missing", () => {
     deck: { commanders: ["Boss"], cards: [], theme: "voltron" },
   });
   expect(voltron.count("Glitter")).toBe(1);
+});
+
+it("judges new cards by their price, since they had no time for reprints", () => {
+  const fresh = { ...RED, tags: ["spot-removal"], releasedAt: "2025-06-01" };
+  const { count } = built({
+    candidates: [
+      ...pool,
+      make("Wanted", "Instant", fresh),
+      make("Ignored", "Instant", fresh),
+    ],
+    usd: { Wanted: 4, Ignored: 0.05 },
+  });
+  expect(count("Wanted")).toBe(1);
+  expect(count("Ignored")).toBe(0);
 });
 
 it("gives the same deck whatever order the cards come in", () => {
