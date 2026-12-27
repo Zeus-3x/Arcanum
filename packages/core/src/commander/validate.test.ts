@@ -147,6 +147,42 @@ describe("legality", () => {
       "not_legal_card",
     ]);
   });
+  it("allows a legal card before release with a warning, and explains one that is not legal yet", () => {
+    const input = deck(["Isamaru, Hound of Konda"], { "Sol Ring": 1 });
+    const on = (today: string, legality: string) => {
+      const ring = {
+        ...named("Sol Ring"),
+        releasedAt: "2027-02-05",
+        legalities: { commander: legality },
+      };
+      return validateCommanderDeck(
+        input,
+        new Map(catalog).set(ring.oracleId, ring),
+        today,
+      );
+    };
+    expect(on("2027-02-04", "legal")).toMatchObject({
+      status: "legal",
+      issues: [{ code: "not_released", severity: "warning" }],
+    });
+    expect(on("2027-02-05", "legal")).toMatchObject({
+      status: "legal",
+      issues: [],
+    });
+    expect(on("2027-02-04", "not_legal")).toMatchObject({
+      status: "illegal",
+      issues: [
+        {
+          code: "not_legal_card",
+          message:
+            "Sol Ring is not legal in Commander yet. It comes out on 2027-02-05",
+        },
+      ],
+    });
+    expect(on("2027-02-05", "not_legal").issues[0]?.message).toBe(
+      "Sol Ring is not legal in Commander",
+    );
+  });
   it("rejects banned and never-legal cards", () => {
     expect(
       check(deck(["Isamaru, Hound of Konda"], { "Black Lotus": 1 })),

@@ -106,6 +106,7 @@ export function preflightConstraints(
 
   return issues.flatMap((issue): Conflict[] => {
     const { code, message, cards: involved } = issue;
+    if (issue.severity === "warning") return [];
     if (code === "wrong_deck_size") {
       // Too few is expected here. The validator already allows for commanders without a maximum.
       if (total <= DECK_SIZE) return [];

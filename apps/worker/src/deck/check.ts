@@ -53,7 +53,7 @@ async function check(): Promise<boolean> {
     for (const problem of problems) console.log(`- ${problem}`);
     for (const issue of result.issues)
       console.log(
-        `- ${issue.message}${issue.severity === "unverified" ? " (not checked)" : ""}`,
+        `- ${issue.message}${{ error: "", unverified: " (not checked)", warning: " (warning)" }[issue.severity]}`,
       );
 
     const status =

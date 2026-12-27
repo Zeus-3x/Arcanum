@@ -33,6 +33,7 @@ const list = (colors: Iterable<Color>) => [...colors].join("") || "colorless";
 export function validateCommanderDeck(
   deck: CommanderDeck,
   catalog: ReadonlyMap<string, RulesCard>,
+  today = new Date().toISOString().slice(0, 10),
 ): ValidationResult {
   const issues: Issue[] = [];
   const report = (
@@ -100,7 +101,7 @@ export function validateCommanderDeck(
   for (const [id, quantity] of copies) {
     const card = commanderIds.has(id) ? catalog.get(id) : find(id);
     if (!card) continue;
-    checkLegality(card, report);
+    checkLegality(card, today, report);
     checkCopies(card, quantity, report);
     if (commanderIds.has(id)) continue;
 
@@ -130,13 +131,13 @@ export function validateCommanderDeck(
 
   if (deck.companion !== undefined) {
     const companion = find(deck.companion);
-    if (companion) checkCompanion(companion, copies, identity, report);
+    if (companion) checkCompanion(companion, copies, identity, today, report);
   }
 
   return {
     status: issues.some((issue) => issue.severity === "error")
       ? "illegal"
-      : issues.length > 0
+      : issues.some((issue) => issue.severity === "unverified")
         ? "unverified"
         : "legal",
     issues,
@@ -200,7 +201,9 @@ function checkSize(
   }
 }
 
-function checkLegality(card: RulesCard, report: Report) {
+function checkLegality(card: RulesCard, today: string, report: Report) {
+  const upcoming =
+    card.releasedAt && card.releasedAt > today ? card.releasedAt : undefined;
   if (isMeldResult(card)) {
     report(
       "not_legal_card",
@@ -215,9 +218,20 @@ function checkLegality(card: RulesCard, report: Report) {
       card.oracleId,
     ]);
   else if (legality !== "legal")
-    report("not_legal_card", `${card.name} is not legal in Commander`, [
-      card.oracleId,
-    ]);
+    report(
+      "not_legal_card",
+      upcoming
+        ? `${card.name} is not legal in Commander yet. It comes out on ${upcoming}`
+        : `${card.name} is not legal in Commander`,
+      [card.oracleId],
+    );
+  else if (upcoming)
+    report(
+      "not_released",
+      `${card.name} is not out until ${upcoming}`,
+      [card.oracleId],
+      "warning",
+    );
 }
 
 function checkCopies(card: RulesCard, quantity: number, report: Report) {
@@ -249,6 +263,7 @@ function checkCompanion(
   card: RulesCard,
   copies: ReadonlyMap<string, number>,
   identity: ReadonlySet<Color>,
+  today: string,
   report: Report,
 ) {
   const id = [card.oracleId];
@@ -258,7 +273,7 @@ function checkCompanion(
       `${card.name} does not have companion`,
       id,
     );
-  checkLegality(card, report);
+  checkLegality(card, today, report);
   if (BANNED_COMPANIONS.has(card.oracleId))
     report("banned_companion", `${card.name} is banned as a companion`, id);
   if (copies.has(card.oracleId))

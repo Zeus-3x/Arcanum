@@ -9,6 +9,8 @@ export interface RulesCard {
   colorIdentity: readonly string[];
   keywords: readonly string[];
   legalities: Readonly<Record<string, string>>;
+  /** When the card was or will be first released, such as "2026-01-31". */
+  releasedAt?: string | null | undefined;
   faces: readonly {
     typeLine: string;
     oracleText: string;
@@ -39,6 +41,7 @@ export type IssueCode =
   | "too_many_copies"
   | "banned_card"
   | "not_legal_card"
+  | "not_released"
   | "outside_color_identity"
   | "too_many_extra_colors"
   | "not_a_companion"
@@ -49,8 +52,11 @@ export type IssueCode =
 
 export interface Issue {
   code: IssueCode;
-  /** `error` breaks a rule. `unverified` means we cannot tell, so a person must check. */
-  severity: "error" | "unverified";
+  /**
+   * `error` breaks a rule. `unverified` means we cannot tell, so a person must check. `warning` is
+   * worth knowing but does not affect legality.
+   */
+  severity: "error" | "unverified" | "warning";
   message: string;
   /** Oracle IDs of the cards involved. */
   cards: string[];
