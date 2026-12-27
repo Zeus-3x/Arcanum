@@ -23,6 +23,7 @@ describe("parseDecklist", () => {
         name: "Sol Ring",
         setCode: "cmm",
         collectorNumber: "396",
+        finish: "foil",
       },
       { line: 6, section: "deck", quantity: 35, name: "Mountain" },
       { line: 9, section: "sideboard", quantity: 1, name: "Fire // Ice" },

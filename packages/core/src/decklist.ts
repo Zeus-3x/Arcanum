@@ -7,6 +7,7 @@ export interface DecklistEntry {
   name: string;
   setCode?: string;
   collectorNumber?: string;
+  finish?: "foil" | "etched";
 }
 
 export interface Decklist {
@@ -27,7 +28,7 @@ const SECTIONS: Record<string, DecklistSection> = {
 
 // Quantity, name, then optionally a set code, collector number and finish: 1x Sol Ring (CMM) 396 *F*
 const CARD =
-  /^(\d+)x?\s+(.+?)(?:\s+\(([A-Z0-9]{2,6}|[a-z0-9]{2,6})\)(?:\s+(\S+))?)?(?:\s+\*[A-Z]+\*)?$/;
+  /^(\d+)x?\s+(.+?)(?:\s+\(([A-Z0-9]{2,6}|[a-z0-9]{2,6})\)(?:\s+(\S+))?)?(?:\s+\*([A-Z]+)\*)?$/;
 
 /** Reads the plain-text format most deck sites export. Card names are not checked here. */
 export function parseDecklist(text: string): Decklist {
@@ -44,7 +45,7 @@ export function parseDecklist(text: string): Decklist {
       section = heading;
       continue;
     }
-    const [, quantity, name, setCode, collectorNumber] =
+    const [, quantity, name, setCode, collectorNumber, finish] =
       CARD.exec(content) ?? [];
     if (!quantity || !name || !Number.isSafeInteger(Number(quantity))) {
       result.unreadable.push({ line, text: content });
@@ -57,6 +58,8 @@ export function parseDecklist(text: string): Decklist {
       name,
       ...(setCode && { setCode: setCode.toLowerCase() }),
       ...(collectorNumber && { collectorNumber }),
+      ...(finish === "F" && { finish: "foil" as const }),
+      ...(finish === "E" && { finish: "etched" as const }),
     });
   }
   return result;

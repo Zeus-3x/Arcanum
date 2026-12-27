@@ -1,3 +1,11 @@
+export { CsvError, writeCsv } from "./collection/csv.ts";
+export {
+  type CollectionFile,
+  type CollectionRow,
+  type Finish,
+  type RowProblem,
+  readCollection,
+} from "./collection/read-collection.ts";
 export { canBeCommander, canPair } from "./commander/commanders.ts";
 export type {
   Color,
