@@ -1,6 +1,6 @@
 # Arcanum
 
-A Commander deck builder for Magic: The Gathering, built on verified card data and documented research. Early development: you can build, check, import and export decks on your own computer. There is no public site, strategy advice or automatic deck building yet.
+A Commander deck builder for Magic: The Gathering, built on verified card data and documented research. Early development: on your own computer you can build, check, import and export decks, see their weak spots, and have the empty slots filled with a first draft. There is no public site yet.
 
 ## Run locally
 

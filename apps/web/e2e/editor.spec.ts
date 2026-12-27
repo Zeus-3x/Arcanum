@@ -326,7 +326,7 @@ test("building limits are saved, and say when nothing can fit", async ({
   await create(page, LIST);
   await look(page, "Deck");
   const limits = deck(page).locator(".limits");
-  await limits.getByText("Building limits").click();
+  await limits.getByText("Build this deck").click();
   await expect(limits).toContainText("fit together");
   await button(page, "Lock Ring").click();
   await expect(button(page, "Unlock Ring")).toBeVisible();
@@ -340,7 +340,7 @@ test("building limits are saved, and say when nothing can fit", async ({
   await expect(limits).toContainText("import your collection");
   await expect(status(page)).toContainText("Saved");
   await page.reload();
-  await limits.getByText("Building limits").click();
+  await limits.getByText("Build this deck").click();
   await expect(limits.getByLabel("Budget for new cards (US$)")).toHaveValue(
     "10",
   );
@@ -349,4 +349,26 @@ test("building limits are saved, and say when nothing can fit", async ({
   await limits.getByLabel("Budget for new cards (US$)").fill("20");
   await limits.getByLabel("Budget for new cards (US$)").press("Enter");
   await expect(limits).toContainText("fit together");
+});
+
+test("building fills the deck around locks, and can be undone", async ({
+  page,
+}) => {
+  await create(page, "Commander\n1 Goblin Boss\n\nDeck\n1 Ring");
+  await look(page, "Deck");
+  await button(page, "Lock Ring").click();
+  await expect(button(page, "Unlock Ring")).toBeVisible();
+  await deck(page).getByText("Build this deck").click();
+  await button(page, "Fill the empty slots").click();
+  await expect(page.getByText("Built the deck: added 98 cards")).toBeAttached();
+  await expect(deck(page)).toContainText("Bolt");
+  await expect(button(page, "Unlock Ring")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Worth a look" }),
+  ).toBeVisible();
+  // It is full now, so building again only says so.
+  await button(page, "Fill the empty slots").click();
+  await expect(page.getByRole("alert").first()).toContainText("already full");
+  await button(page, "Undo").click();
+  await expect(deck(page)).not.toContainText("Bolt");
 });

@@ -1,4 +1,4 @@
-import { createDeck, localUser, users } from "@arcanum/db";
+import { cardTags, createDeck, localUser, users } from "@arcanum/db";
 import {
   addTestCatalog,
   cardId,
@@ -22,6 +22,8 @@ beforeAll(async () => {
     { name: "Boss", typeLine: "Legendary Creature — Goblin", colors: ["R"] },
     { name: "Queen", typeLine: "Legendary Creature — Elf", colors: ["G"] },
     { name: "Ring" },
+    { name: "Relic" },
+    { name: "Mountain", typeLine: "Basic Land — Mountain", colors: ["R"] },
   ]);
   ownerId = await localUser(db);
 });
@@ -80,6 +82,30 @@ it("replaces a commander only when confirmed", async () => {
   expect((await ok({ ...edit, replace: true })).content.commanders).toEqual([
     cardId("Queen"),
   ]);
+});
+
+it("fills a deck, or says why it cannot", async () => {
+  const start = deck.version;
+  expect(await send({ type: "build" })).toMatchObject({
+    ok: false,
+    messages: [expect.stringContaining("card tags")],
+  });
+  await db.insert(cardTags).values({ oracleId: RING, tags: ["ramp"] });
+  await ok({ type: "exclude", oracleId: cardId("Relic") });
+  await ok({ type: "build" });
+  const copies = deck.content.cards.reduce((n, card) => n + card.quantity, 0);
+  expect(copies + deck.content.commanders.length).toBe(100);
+  expect(deck.validation.status).toBe("legal");
+  expect(deck.content.cards.map((card) => card.oracleId)).not.toContain(
+    cardId("Relic"),
+  );
+  expect(await send({ type: "build" })).toMatchObject({
+    ok: false,
+    messages: [expect.stringContaining("already full")],
+  });
+  await ok({ type: "undo" });
+  expect(deck.version).toBe(start);
+  await ok({ type: "unlock", oracleId: cardId("Relic") });
 });
 
 it("returns the latest deck when the browser's copy is old", async () => {

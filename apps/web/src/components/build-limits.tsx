@@ -9,12 +9,14 @@ export function BuildLimitsForm({
   check: { status, conflicts },
   pricesFrom,
   onChange: save,
+  onBuild,
 }: {
   limits: BuildLimits;
   saving: boolean;
   check: BuildCheck;
   pricesFrom: string | null;
   onChange: (limits: BuildLimits) => void;
+  onBuild: () => void;
 }) {
   // What the player chose but the server has not confirmed. Without it, a quick second change would undo the first.
   const [chosen, setChosen] = useState<BuildLimits>();
@@ -26,10 +28,11 @@ export function BuildLimitsForm({
   };
   return (
     <details className="limits">
-      <summary>Building limits</summary>
+      <summary>Build this deck</summary>
       <p className="note">
-        Arcanum cannot build decks for you yet. These limits are saved for when
-        it can, and checked now against your commander and locked cards.
+        Arcanum fills the empty slots with cards that suit your commander and
+        theme, then adds lands. It is a first draft to improve, not a finished
+        list. Nothing already in the deck is removed, and you can undo it.
       </p>
       <div className="fields">
         <label>
@@ -68,7 +71,7 @@ export function BuildLimitsForm({
               })
             }
           >
-            <option value="">No limit</option>
+            <option value="">Not set</option>
             {BRACKETS.map(({ number, name }) => (
               <option key={number} value={number}>
                 {number}: {name}
@@ -105,11 +108,18 @@ export function BuildLimitsForm({
           </>
         )}
       </div>
+      <button
+        type="button"
+        disabled={saving || status !== "ready"}
+        onClick={onBuild}
+      >
+        Fill the empty slots
+      </button>
       <p className="note">
         The budget covers cards you do not own, at the cheapest price Scryfall
         lists{pricesFrom && ` on ${pricesFrom}`}. Shipping is not included.
         Brackets are Wizards’ guidance, not a rule, and only Game Changers are
-        checked so far.
+        checked so far. Without a bracket, new cards stay within Bracket 3.
       </p>
     </details>
   );

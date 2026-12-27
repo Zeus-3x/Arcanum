@@ -58,7 +58,7 @@ export function Editor({ initial }: { initial: DeckView }) {
           latest.current = result.deck;
           setDeck(result.deck);
         }
-        setMessages(result.ok ? [] : result.messages);
+        setMessages(result.ok ? result.notes : result.messages);
       } catch {
         setMessages([
           "Could not save that change. Check your connection and try again.",
@@ -521,6 +521,7 @@ export function Editor({ initial }: { initial: DeckView }) {
             check={deck.buildCheck}
             pricesFrom={deck.pricesFrom}
             onChange={(limits) => edit({ type: "limits", limits })}
+            onBuild={() => edit({ type: "build" })}
           />
           <Export deck={deck} />
           <History

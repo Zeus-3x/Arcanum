@@ -1,4 +1,5 @@
 import {
+  buildDeck,
   type CommanderDeck,
   THEME_IDS,
   THEMES,
@@ -7,13 +8,19 @@ import {
   withCopies,
 } from "@arcanum/core";
 import {
+  cheapestUsd,
   type Database,
   type Deck,
   DeckConflictError,
   DeckNotFoundError,
   type DeckRef,
+  findCandidates,
   findCardsById,
+  findCardTags,
+  hasCardTags,
   loadDeck,
+  ownedCounts,
+  ownsAnything,
   removeConstraint,
   renameDeck,
   restoreVersion,
@@ -77,6 +84,7 @@ const deckEdit = z.discriminatedUnion("type", [
     theme: z.enum(THEME_IDS).nullable(),
   }),
   z.strictObject({ type: z.literal("limits"), limits: buildLimits }),
+  z.strictObject({ type: z.literal("build") }),
   z.strictObject({ type: z.literal("undo") }),
   z.strictObject({ type: z.literal("restore"), version: z.int().min(1) }),
   z.strictObject({ type: z.literal("rename"), name: deckName }),
@@ -91,7 +99,7 @@ const request = z.strictObject({
 
 /** On failure nothing was saved. `deck` is then the latest version, when the browser's copy was out of date. */
 export type EditResult =
-  | { ok: true; deck: DeckView }
+  | { ok: true; deck: DeckView; notes: string[] }
   | { ok: false; messages: string[]; deck?: DeckView };
 
 /** Applies one edit from the browser. The input is untrusted. */
@@ -108,12 +116,12 @@ export async function editDeck(
     };
   const { deckId, revision, edit } = parsed.data;
   try {
-    const deck = await apply(
-      db,
-      { ownerId, deckId, expectedRevision: revision },
-      edit,
-    );
-    return { ok: true, deck: await deckView(db, ownerId, deck) };
+    const ref = { ownerId, deckId, expectedRevision: revision };
+    const { deck, notes } =
+      edit.type === "build"
+        ? await build(db, ref)
+        : { deck: await apply(db, ref, edit), notes: [] };
+    return { ok: true, deck: await deckView(db, ownerId, deck), notes };
   } catch (error) {
     if (error instanceof DeckConflictError)
       return { ok: false, messages: error.conflicts.map(explain) };
@@ -139,10 +147,48 @@ export async function editDeck(
   }
 }
 
+/** Fills the empty slots. What is already in the deck stays. */
+async function build(db: Database, ref: DeckRef) {
+  const { ownerId, deckId } = ref;
+  if (!(await hasCardTags(db)))
+    throw new RangeError(
+      "Building needs card tags, which have not been downloaded yet.",
+    );
+  const deck = await loadDeck(db, ownerId, deckId);
+  const candidates = await findCandidates(db, deck.validation.colorIdentity);
+  const ids = [
+    ...new Set([
+      ...deck.cards.keys(),
+      ...candidates.map(({ card }) => card.oracleId),
+    ]),
+  ];
+  const [usd, hasCollection, owned, tagsOf] = await Promise.all([
+    cheapestUsd(db, ids),
+    ownsAnything(db, ownerId),
+    ownedCounts(db, ownerId, ids),
+    findCardTags(db, deck.cards.keys()),
+  ]);
+  const result = buildDeck({
+    deck: deck.content,
+    constraints: deck.constraints,
+    limits: deck.limits,
+    cards: deck.cards,
+    tagsOf,
+    candidates,
+    supply: { usd, owned: hasCollection ? owned : null },
+  });
+  if (!result.ok) throw new DeckConflictError(result.conflicts);
+  const { added, notes } = result;
+  const saved = await saveDeck(db, ref, result.deck, {
+    summary: `Built the deck: added ${added} ${added === 1 ? "card" : "cards"}`,
+  });
+  return { deck: saved, notes };
+}
+
 async function apply(
   db: Database,
   ref: DeckRef,
-  edit: DeckEdit,
+  edit: Exclude<DeckEdit, { type: "build" }>,
 ): Promise<Deck> {
   const nameOf = async (...ids: string[]) => {
     const found = await findCardsById(db, ids);
