@@ -21,7 +21,13 @@ export interface TestCard {
   releasedAt?: string;
   keywords?: string[];
   /** Other versions. Find their IDs with printingId(name, set). */
-  alsoIn?: { set: string; number: string; usd?: string }[];
+  alsoIn?: {
+    set: string;
+    number: string;
+    usd?: string;
+    tcgplayerId?: number;
+  }[];
+  tcgplayerId?: number;
 }
 
 /** Adds a catalog snapshot. Each card gets one printing in the set "tst", and any in `alsoIn`. Find IDs with cardId and printingId. */
@@ -79,6 +85,7 @@ export async function addTestCatalog(
         legality = "legal",
         releasedAt = "2026-01-01",
         usd,
+        tcgplayerId,
       }) => ({
         snapshotId,
         scryfallId: testId(`${name}|${legality}|${layout} printing`),
@@ -93,11 +100,12 @@ export async function addTestCatalog(
         games: ["paper"],
         images: [],
         prices: usd ? { usd } : {},
+        tcgplayerId,
       }),
     ),
   );
   const others = list.flatMap(({ name, alsoIn = [] }) =>
-    alsoIn.map(({ set, number, usd }) => ({
+    alsoIn.map(({ set, number, usd, tcgplayerId }) => ({
       snapshotId,
       scryfallId: printingId(name, set),
       oracleId: cardId(name),
@@ -112,6 +120,7 @@ export async function addTestCatalog(
       games: ["paper"],
       images: [],
       prices: usd ? { usd } : {},
+      tcgplayerId,
     })),
   );
   if (others.length > 0) await db.insert(printings).values(others);

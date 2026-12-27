@@ -13,7 +13,7 @@ export {
   findCardsByName,
 } from "./find-cards.ts";
 export { localUser } from "./local-user.ts";
-export { cheapestUsd, usdOf } from "./prices.ts";
+export { cheapestUsd, tcgplayerProducts, usdOf } from "./prices.ts";
 export {
   cardPrintings,
   chosenPrintings,

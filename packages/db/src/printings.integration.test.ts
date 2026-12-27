@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createDeck, deckSummaries, saveDeck, undo } from "./decks.ts";
 import { localUser } from "./local-user.ts";
-import { cheapestUsd } from "./prices.ts";
+import { cheapestUsd, tcgplayerProducts } from "./prices.ts";
 import { cardPrintings } from "./printings.ts";
 import { addTestCatalog, cardId, printingId } from "./test-cards.ts";
 import { createTestDatabase } from "./testing.ts";
@@ -19,8 +19,9 @@ beforeAll(async () => {
     {
       name: "Ring",
       usd: "1.00",
+      tcgplayerId: 11,
       alsoIn: [
-        { set: "old", number: "7", usd: "30.00" },
+        { set: "old", number: "7", usd: "30.00", tcgplayerId: 22 },
         { set: "odd", number: "8" },
       ],
     },
@@ -85,4 +86,19 @@ it("refuses a version of another card, and shows a commander's version in the li
     (deck) => deck.id === id,
   );
   expect(summary?.printings.get(cardId("Boss"))?.scryfallId).toBe(boss);
+});
+
+it("finds the product to buy: the picked version, or the cheapest", async () => {
+  const versions = await cardPrintings(db, RING);
+  const picked = (set: string) =>
+    versions.filter(({ setCode }) => setCode === set);
+  const ids = [RING, cardId("Boss")];
+  expect(await tcgplayerProducts(db, ids)).toEqual(new Map([[RING, 11]]));
+  expect(await tcgplayerProducts(db, ids, picked("old"))).toEqual(
+    new Map([[RING, 22]]),
+  );
+  // Not sold there, so the cheapest one has to do.
+  expect(await tcgplayerProducts(db, ids, picked("odd"))).toEqual(
+    new Map([[RING, 11]]),
+  );
 });

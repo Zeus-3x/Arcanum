@@ -38,6 +38,7 @@ export const scryfallCard = face.extend({
   finishes: z.array(z.string()),
   games: z.array(z.string()),
   prices: z.record(z.string(), z.string().nullable()),
+  tcgplayer_id: z.int().positive().optional(),
 });
 
 type ScryfallCard = z.infer<typeof scryfallCard>;
@@ -113,6 +114,7 @@ export function toRows(card: ScryfallCard): {
           : [],
       ),
       prices: card.prices,
+      tcgplayerId: card.tcgplayer_id ?? null,
     },
   };
 }

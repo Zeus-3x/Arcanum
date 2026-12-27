@@ -6,7 +6,9 @@ const rows = (raw: Record<string, unknown>) => toRows(scryfallCard.parse(raw));
 
 describe("toRows", () => {
   it("separates the card from its printing", () => {
-    const { card, printing } = rows(rawCard());
+    const { card, printing } = rows(rawCard({ tcgplayer_id: 123 }));
+    expect(printing.tcgplayerId).toBe(123);
+    expect(rows(rawCard()).printing.tcgplayerId).toBeNull();
     expect(card).toMatchObject({
       name: "Test Bear",
       manaValue: 2,

@@ -108,6 +108,8 @@ export const printings = pgTable(
     images: jsonb().$type<Record<string, string>[]>().notNull(),
     /** Decimal strings by currency and finish, dated by the snapshot's sourceUpdatedAt. Null means unknown, not free. */
     prices: jsonb().$type<Record<string, string | null>>().notNull(),
+    /** TCGplayer's number for this version. Null if they do not sell it. */
+    tcgplayerId: integer(),
   },
   (table) => [
     primaryKey({ columns: [table.snapshotId, table.scryfallId] }),
