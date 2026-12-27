@@ -6,11 +6,12 @@ const parse = (query: string) => parseCardSearch(new URLSearchParams(query));
 it("reads every filter", () => {
   expect(
     parse(
-      "name=sol+ring&type=artifact&text=add&identity=wuw&minManaValue=0&maxManaValue=3&commander=true&includeNotLegal=false&page=3",
+      "name=sol+ring&type=artifact&text=add&identity=wuw&minManaValue=0&maxManaValue=3&commander=true&includeNotLegal=false&owned=true&page=3",
     ),
   ).toEqual({
     ok: true,
     page: 3,
+    owned: true,
     search: {
       name: "sol ring",
       type: "artifact",
@@ -31,6 +32,7 @@ it("treats C as colorless, and an empty value as no filter", () => {
   expect(empty).toEqual({
     ok: true,
     page: 1,
+    owned: false,
     search: { limit: 60, offset: 0 },
   });
 });

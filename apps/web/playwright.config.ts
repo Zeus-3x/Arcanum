@@ -24,16 +24,28 @@ export default defineConfig({
     trace: "retain-on-failure",
     actionTimeout: 5_000,
   },
+  // Everyone is one user for now, so the collection test waits for the others to finish.
   projects: [
     {
+      name: "collection",
+      testMatch: "collection.spec.ts",
+      dependencies: ["desktop", "phone"],
+      use: { ...devices["Desktop Chrome"], channel: "chrome" },
+    },
+    {
       name: "desktop",
+      testIgnore: "collection.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
         channel: "chrome",
         viewport: { width: 1280, height: 800 },
       },
     },
-    { name: "phone", use: { ...devices["Pixel 7"], channel: "chrome" } },
+    {
+      name: "phone",
+      testIgnore: "collection.spec.ts",
+      use: { ...devices["Pixel 7"], channel: "chrome" },
+    },
   ],
   webServer: {
     command: `node e2e/prepare-database.ts && npm start -- -p ${port}`,

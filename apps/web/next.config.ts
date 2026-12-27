@@ -8,6 +8,8 @@ const envFile = resolve(process.cwd(), "../../.env");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const config: NextConfig = {
+  // Large collections are sent to a server action.
+  experimental: { serverActions: { bodySizeLimit: "10mb" } },
   transpilePackages: ["@arcanum/core", "@arcanum/db"],
 };
 

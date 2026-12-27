@@ -1,0 +1,75 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+
+const CSV = [
+  "Binder Name,Binder Type,Name,Quantity,Proxy",
+  "Box,binder,Goblin Boss,1,false",
+  "Box,binder,Ring,2,false",
+  "Box,binder,=Rign,1,false",
+  "Wishes,list,Bolt,4,false",
+].join("\n");
+
+test("import a collection and use it while building", async ({ page }) => {
+  const button = (name: string | RegExp) => page.getByRole("button", { name });
+  const choose = (text: string) =>
+    page.getByLabel("CSV or text file").setInputFiles({
+      name: "cards.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(text),
+    });
+
+  await page.goto("/");
+  await page.getByRole("link", { name: "Collection" }).click();
+  await expect(page.getByText("Your collection is empty")).toBeVisible();
+
+  // The preview reports what will be left out, and saves nothing.
+  await choose(CSV);
+  await expect(
+    page.getByText("3 cards ready to import, 2 of them different."),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Line 4: There is no card named "=Rign"'),
+  ).toBeVisible();
+  await expect(
+    page.getByText("1 left out, because they may be wishes"),
+  ).toBeVisible();
+  const downloading = page.waitForEvent("download");
+  await button("Download these rows").click();
+  const saved = await readFile(await (await downloading).path(), "utf8");
+  expect(saved).toContain("Box,binder,'=Rign,1,false,");
+  await page.reload();
+  await expect(page.getByText("Your collection is empty")).toBeVisible();
+
+  await choose(CSV);
+  await button("Import 3 cards").click();
+  await expect(page.getByText("3 cards owned, 2 different.")).toBeVisible();
+  await expect(page.getByText("Imported 3 cards.")).toBeVisible();
+
+  // Adding the same file again would double every count.
+  await choose(CSV);
+  await page.getByLabel("Keep them and add these").check();
+  await expect(
+    page.getByText("You already imported this exact file"),
+  ).toBeVisible();
+  await button("Cancel").click();
+
+  await page.getByRole("link", { name: "Decks" }).click();
+  await page.getByLabel("Deck name").fill("Owned cards");
+  await page
+    .getByLabel("Paste a decklist")
+    .fill("Commander\n1 Goblin Boss\n\nDeck\n1 Ring\n1 Bolt\n30 Mountain");
+  await button("Create deck").click();
+  await expect(
+    page.getByText("You are missing 1 card, not counting basic lands."),
+  ).toBeVisible();
+  await page.getByLabel("Only cards I own").check();
+  await expect(
+    page.getByRole("region", { name: "Find cards" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  await expect(page.getByText("You own 2")).toBeVisible();
+
+  await page.goto("/collection");
+  await button("Delete collection").click();
+  await button("Delete for good").click();
+  await expect(page.getByText("Your collection is empty")).toBeVisible();
+});

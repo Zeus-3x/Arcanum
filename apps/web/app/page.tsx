@@ -12,6 +12,7 @@ export default async function Home() {
     <>
       <header className="bar">
         <h1>Arcanum</h1>
+        <Link href="/collection">Collection</Link>
       </header>
       <main className="home">
         <section>

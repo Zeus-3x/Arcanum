@@ -46,6 +46,8 @@ npm run check-deck -- my-deck.txt --commander "Krenko, Mob Boss"
 
 Run `npm run dev` and open http://localhost:3000 to create and edit decks. There are no accounts yet, so the site only runs on your own computer.
 
+To see which cards you own, open Collection and import a ManaBox CSV, another CSV with card names, or a plain list. You see a preview before anything is saved. Your collection stays in your own database.
+
 The same decks can be changed from the terminal:
 
 ```sh

@@ -4,24 +4,28 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { CardView } from "../card-view.ts";
 import { Mana } from "./mana.tsx";
 
+export type FoundCard = CardView & { owned: number };
+
 interface Results {
   query: string;
   total: number;
   page: number;
-  cards: CardView[];
+  cards: FoundCard[];
 }
 
 export function CardSearch({
   identity,
   hasCommander,
+  hasCollection,
   onShow,
   actions,
 }: {
   /** The deck's colors, such as "WU", or "C" for colorless. */
   identity: string;
   hasCommander: boolean;
+  hasCollection: boolean;
   onShow: (card: CardView, pinned: boolean) => void;
-  actions: (card: CardView) => ReactNode;
+  actions: (card: FoundCard) => ReactNode;
 }) {
   const [filters, setFilters] = useState({
     name: "",
@@ -32,6 +36,7 @@ export function CardSearch({
   const [fitsColors, setFitsColors] = useState(true);
   // Until there is a commander, finding one is the usual first step.
   const [commandersOnly, setCommandersOnly] = useState<boolean>();
+  const [ownedOnly, setOwnedOnly] = useState(false);
   const commander = commandersOnly ?? !hasCommander;
   const [page, setPage] = useState(1);
   const [results, setResults] = useState<Results>();
@@ -40,6 +45,7 @@ export function CardSearch({
   const params = new URLSearchParams(filters);
   if (hasCommander && fitsColors) params.set("identity", identity);
   if (commander) params.set("commander", "true");
+  if (hasCollection && ownedOnly) params.set("owned", "true");
   const query = params.toString();
   // A new search starts again from the first page.
   const wanted = results?.query === query ? page : 1;
@@ -125,6 +131,16 @@ export function CardSearch({
               Only cards in my colors
             </label>
           )}
+          {hasCollection && (
+            <label>
+              <input
+                type="checkbox"
+                checked={ownedOnly}
+                onChange={(event) => setOwnedOnly(event.target.checked)}
+              />
+              Only cards I own
+            </label>
+          )}
         </div>
       </search>
       <p role="status" className="note">
@@ -143,7 +159,10 @@ export function CardSearch({
               onMouseEnter={() => onShow(card, false)}
             >
               <span>{card.name}</span>
-              <small>{card.typeLine}</small>
+              <small>
+                {card.typeLine}
+                {card.owned > 0 && ` · You own ${card.owned}`}
+              </small>
             </button>
             <Mana cost={card.faces[0]?.manaCost ?? ""} />
             <span className="actions">{actions(card)}</span>

@@ -77,6 +77,16 @@ export function Editor({ initial }: { initial: DeckView }) {
   const size =
     content.commanders.length +
     content.cards.reduce((sum, card) => sum + card.quantity, 0);
+  // Basic lands are easy to come by, so they never count as missing.
+  const missingOf = (oracleId: string, quantity: number) =>
+    !deck.owned ||
+    /^Basic .*\bLand\b/.test(deck.cards[oracleId]?.typeLine ?? "")
+      ? 0
+      : Math.max(0, quantity - (deck.owned[oracleId] ?? 0));
+  const missing = [
+    ...content.commanders.map((oracleId) => ({ oracleId, quantity: 1 })),
+    ...content.cards,
+  ].reduce((sum, card) => sum + missingOf(card.oracleId, card.quantity), 0);
   const show = (card: CardView, pinned: boolean) =>
     setShown((current) =>
       current?.pinned && !pinned ? current : { card, pinned },
@@ -108,7 +118,8 @@ export function Editor({ initial }: { initial: DeckView }) {
       </button>
     );
   };
-  const nameButton = (oracleId: string) => {
+  const nameButton = (oracleId: string, quantity = 0) => {
+    const lacking = missingOf(oracleId, quantity);
     const card = deck.cards[oracleId];
     return (
       <button
@@ -119,6 +130,13 @@ export function Editor({ initial }: { initial: DeckView }) {
         onMouseEnter={() => card && show(card, false)}
       >
         <span>{nameOf(oracleId)}</span>
+        {lacking > 0 && (
+          <small>
+            {quantity > 1
+              ? `Missing ${lacking} of ${quantity}`
+              : "Not in your collection"}
+          </small>
+        )}
         {problems.has(oracleId) && (
           <small className="problem">Has a problem</small>
         )}
@@ -275,6 +293,7 @@ export function Editor({ initial }: { initial: DeckView }) {
         <CardSearch
           identity={validation.colorIdentity.join("") || "C"}
           hasCommander={content.commanders.length > 0}
+          hasCollection={deck.owned !== null}
           onShow={show}
           actions={searchActions}
         />
@@ -286,7 +305,7 @@ export function Editor({ initial }: { initial: DeckView }) {
           <ul className="cards">
             {content.commanders.map((id) => (
               <li key={id}>
-                {nameButton(id)}
+                {nameButton(id, 1)}
                 <Mana cost={deck.cards[id]?.faces[0]?.manaCost ?? ""} />
                 <span className="actions">
                   {colorChoosers.includes(id) && (
@@ -354,6 +373,13 @@ export function Editor({ initial }: { initial: DeckView }) {
             </details>
           )}
 
+          {deck.owned && (
+            <p className="note">
+              {missing === 0
+                ? "You own every card in this deck, not counting basic lands."
+                : `You are missing ${missing} ${missing === 1 ? "card" : "cards"}, not counting basic lands.`}
+            </p>
+          )}
           <label className="check">
             <input
               type="checkbox"
@@ -374,7 +400,7 @@ export function Editor({ initial }: { initial: DeckView }) {
                 {cards.map(({ oracleId, quantity }) => (
                   <li key={oracleId}>
                     <span className="count">{quantity}</span>
-                    {nameButton(oracleId)}
+                    {nameButton(oracleId, quantity)}
                     <Mana
                       cost={deck.cards[oracleId]?.faces[0]?.manaCost ?? ""}
                     />

@@ -42,6 +42,8 @@ const schema = z.strictObject({
   maxManaValue: manaValue,
   commander: flag,
   includeNotLegal: flag,
+  /** Only cards in the player's collection. */
+  owned: flag,
   page: z
     .string()
     .regex(/^[1-9]\d{0,3}$/, "Must be a number from 1 to 9999")
@@ -50,7 +52,7 @@ const schema = z.strictObject({
 });
 
 export type ParsedSearch =
-  | { ok: true; page: number; search: CardSearch }
+  | { ok: true; page: number; owned: boolean; search: CardSearch }
   | { ok: false; errors: Record<string, string> };
 
 /** Reads a search from a URL. Empty values count as absent, so plain HTML forms work. */
@@ -72,10 +74,11 @@ export function parseCardSearch(params: URLSearchParams): ParsedSearch {
   }
   if (!parsed.success || Object.keys(errors).length > 0)
     return { ok: false, errors };
-  const { page, ...search } = parsed.data;
+  const { page, owned = false, ...search } = parsed.data;
   return {
     ok: true,
     page,
+    owned,
     search: { ...search, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE },
   };
 }

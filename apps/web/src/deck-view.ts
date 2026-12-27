@@ -4,6 +4,8 @@ import {
   type Deck,
   listVersions,
   newestPrintings,
+  ownedCounts,
+  ownsAnything,
 } from "@arcanum/db";
 import { type CardView, cardView } from "./card-view.ts";
 
@@ -24,6 +26,8 @@ export interface DeckView {
   lockConflicts: Conflict[];
   /** By Oracle ID. A card that has left the catalog is missing. */
   cards: Record<string, CardView>;
+  /** Copies owned, by Oracle ID. Null if the player has not imported a collection. */
+  owned: Record<string, number> | null;
   history: { number: number; summary: string; createdAt: string }[];
 }
 
@@ -33,9 +37,11 @@ export async function deckView(
   deck: Deck,
 ): Promise<DeckView> {
   const cards = [...deck.cards.values()];
-  const [printings, versions] = await Promise.all([
+  const [printings, versions, owned, hasCollection] = await Promise.all([
     newestPrintings(db, cards),
     listVersions(db, ownerId, deck.id),
+    ownedCounts(db, ownerId, [...deck.cards.keys()]),
+    ownsAnything(db, ownerId),
   ]);
   return {
     id: deck.id,
@@ -57,6 +63,7 @@ export async function deckView(
         cardView(card, printings.get(card.oracleId)),
       ]),
     ),
+    owned: hasCollection ? Object.fromEntries(owned) : null,
     history: versions.map(({ number, summary, createdAt }) => ({
       number,
       summary,
