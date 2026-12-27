@@ -12,14 +12,19 @@ export function NewDeckForm() {
   return (
     <form action={submit} className="new-deck">
       <label>
-        Deck name
-        <input name="name" maxLength={100} defaultValue={state.name} />
+        Deck name (optional)
+        <input
+          name="name"
+          maxLength={100}
+          defaultValue={state.name}
+          placeholder="Named after its commander"
+        />
       </label>
       <label>
-        Paste a decklist (optional)
+        Paste a decklist
         <textarea
           name="list"
-          rows={8}
+          rows={14}
           defaultValue={state.list}
           placeholder={
             "Commander\n1 Krenko, Mob Boss\n\nDeck\n1 Sol Ring\n30 Mountain"

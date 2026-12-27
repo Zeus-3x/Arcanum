@@ -1,9 +1,12 @@
 import { collectionSummary } from "@arcanum/db";
-import Link from "next/link";
+import type { Metadata } from "next";
+import { CardBrowser } from "../../src/components/card-browser.tsx";
 import { CollectionImport } from "../../src/components/collection-import.tsx";
+import { SiteBar } from "../../src/components/site-bar.tsx";
 import { getDb } from "../../src/db.ts";
 import { currentUserId } from "../../src/user.ts";
 
+export const metadata: Metadata = { title: "Collection" };
 export const dynamic = "force-dynamic";
 
 export default async function CollectionPage() {
@@ -12,11 +15,9 @@ export default async function CollectionPage() {
   const number = (value: number) => value.toLocaleString("en");
   return (
     <>
-      <header className="bar">
-        <Link href="/">Decks</Link>
-        <h1>Collection</h1>
-      </header>
-      <main className="collection">
+      <SiteBar at="/collection" />
+      <main className="page collection">
+        <h1>Your collection</h1>
         {differentCards === 0 ? (
           <p>
             Your collection is empty. Import it to see which cards you own while
@@ -33,8 +34,8 @@ export default async function CollectionPage() {
         )}
         <CollectionImport hasCollection={differentCards > 0} />
         {imports.length > 0 && (
-          <section>
-            <h2>Past imports</h2>
+          <details>
+            <summary>Past imports</summary>
             <ul>
               {imports.map(
                 ({ id, fileName, replaced, copies: imported, createdAt }) => (
@@ -48,7 +49,15 @@ export default async function CollectionPage() {
                 ),
               )}
             </ul>
-          </section>
+          </details>
+        )}
+        {differentCards > 0 && (
+          <CardBrowser
+            key={imports[0]?.id}
+            title="Your cards"
+            only="owned"
+            hasCollection
+          />
         )}
       </main>
     </>

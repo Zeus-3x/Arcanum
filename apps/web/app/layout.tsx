@@ -4,7 +4,7 @@ import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Arcanum",
+  title: { default: "Arcanum", template: "%s · Arcanum" },
   description: "Commander deck builder",
 };
 

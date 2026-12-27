@@ -16,13 +16,26 @@ interface Results {
   cards: FoundCard[];
 }
 
+const COLORS = {
+  W: "White",
+  U: "Blue",
+  B: "Black",
+  R: "Red",
+  G: "Green",
+};
+
 export function CardSearch({
+  title = "Add cards",
+  only,
   identity,
   hasCommander,
   hasCollection,
   onShow,
   actions,
 }: {
+  title?: string;
+  /** Search only these, outside a deck. */
+  only?: "commanders" | "owned";
   /** The deck's colors, such as "WU", or "C" for colorless. */
   identity: string;
   hasCommander: boolean;
@@ -42,7 +55,10 @@ export function CardSearch({
   const [commandersOnly, setCommandersOnly] = useState<boolean>();
   const [upcoming, setUpcoming] = useState(false);
   const [ownedOnly, setOwnedOnly] = useState(false);
-  const commander = commandersOnly ?? !hasCommander;
+  const [colors, setColors] = useState("");
+  const commander = only
+    ? only === "commanders"
+    : (commandersOnly ?? !hasCommander);
   const [page, setPage] = useState(1);
   const [results, setResults] = useState<Results>();
   const [error, setError] = useState("");
@@ -51,7 +67,12 @@ export function CardSearch({
   if (hasCommander && fitsColors) params.set("identity", identity);
   if (commander) params.set("commander", "true");
   if (hasCollection && ownedOnly) params.set("owned", "true");
-  if (upcoming) params.set("includeUpcoming", "true");
+  if (only && colors) params.set("identity", colors);
+  if (only === "owned") {
+    params.set("owned", "true");
+    params.set("includeNotLegal", "true");
+  }
+  if (upcoming || only === "owned") params.set("includeUpcoming", "true");
   const query = params.toString();
   // A new search starts again from the first page.
   const wanted = results?.query === query ? page : 1;
@@ -107,19 +128,43 @@ export function CardSearch({
   );
   return (
     <section className="search" aria-label="Find cards">
-      <h2>Add cards</h2>
+      <h2>{title}</h2>
       <search>
         {field("name", "Card name", { type: "search" })}
+        {only && (
+          <fieldset className="colors">
+            <legend>Fits in these colors</legend>
+            {Object.entries(COLORS).map(([color, label]) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={label}
+                aria-pressed={colors.includes(color)}
+                onClick={() =>
+                  setColors(
+                    colors.includes(color)
+                      ? colors.replace(color, "")
+                      : colors + color,
+                  )
+                }
+              >
+                <Mana cost={`{${color}}`} />
+              </button>
+            ))}
+          </fieldset>
+        )}
         <div className="checks">
-          <label>
-            <input
-              type="checkbox"
-              checked={commander}
-              onChange={(event) => setCommandersOnly(event.target.checked)}
-            />
-            Only commanders
-          </label>
-          {hasCommander && (
+          {!only && (
+            <label>
+              <input
+                type="checkbox"
+                checked={commander}
+                onChange={(event) => setCommandersOnly(event.target.checked)}
+              />
+              Only commanders
+            </label>
+          )}
+          {!only && hasCommander && (
             <label>
               <input
                 type="checkbox"
@@ -129,15 +174,17 @@ export function CardSearch({
               Only cards in my colors
             </label>
           )}
-          <label>
-            <input
-              type="checkbox"
-              checked={upcoming}
-              onChange={(event) => setUpcoming(event.target.checked)}
-            />
-            Include cards that are not out yet
-          </label>
-          {hasCollection && (
+          {only !== "owned" && (
+            <label>
+              <input
+                type="checkbox"
+                checked={upcoming}
+                onChange={(event) => setUpcoming(event.target.checked)}
+              />
+              Include cards that are not out yet
+            </label>
+          )}
+          {only !== "owned" && hasCollection && (
             <label>
               <input
                 type="checkbox"

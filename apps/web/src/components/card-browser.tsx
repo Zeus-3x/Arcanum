@@ -1,0 +1,56 @@
+"use client";
+
+import { type ReactNode, useRef, useState } from "react";
+import { CardDetails } from "./card-details.tsx";
+import { CardPeek } from "./card-peek.tsx";
+import { CardSearch, type FoundCard } from "./card-search.tsx";
+import { priceText } from "./card-text.tsx";
+
+/** Cards to look through outside a deck, with details beside them. */
+export function CardBrowser({
+  title,
+  only,
+  hasCollection,
+  actions = () => null,
+}: {
+  title: string;
+  only: "commanders" | "owned";
+  hasCollection: boolean;
+  actions?: (card: FoundCard) => ReactNode;
+}) {
+  const [shown, setShown] = useState<FoundCard>();
+  const opener = useRef<Element>(null);
+  return (
+    <CardPeek>
+      <div className="browser" data-details={shown !== undefined}>
+        <CardSearch
+          title={title}
+          only={only}
+          identity="C"
+          hasCommander={false}
+          hasCollection={hasCollection}
+          onShow={(card) => {
+            if (!shown) opener.current = document.activeElement;
+            setShown(card);
+          }}
+          actions={actions}
+        />
+        {shown && (
+          <CardDetails
+            card={shown}
+            price={priceText(shown.usd)}
+            onClose={() => {
+              setShown(undefined);
+              if (opener.current instanceof HTMLElement) opener.current.focus();
+            }}
+          >
+            <div className="actions">
+              {actions(shown)}
+              {shown.owned > 0 && <span>You own {shown.owned}</span>}
+            </div>
+          </CardDetails>
+        )}
+      </div>
+    </CardPeek>
+  );
+}

@@ -72,7 +72,17 @@ test("import a collection and use it while building", async ({ page }) => {
   ).toBeVisible();
   await button("Cancel").click();
 
-  await page.getByRole("link", { name: "Decks" }).click();
+  // Every owned card can be looked through.
+  const mine = page.getByRole("region", { name: "Find cards" });
+  await expect(mine.getByRole("listitem")).toHaveCount(2);
+  await mine.getByRole("button", { name: "Red" }).click();
+  await mine.getByRole("button", { name: "Ring", exact: true }).click();
+  await expect(
+    page.getByRole("complementary", { name: "Card details" }),
+  ).toContainText("You own 2");
+
+  await page.getByRole("link", { name: "New deck" }).click();
+  await button("Bring a decklist").click();
   await page.getByLabel("Deck name").fill("Owned cards");
   await page
     .getByLabel("Paste a decklist")

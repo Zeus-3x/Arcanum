@@ -4,6 +4,7 @@ import {
   createDeck,
   DeckConflictError,
   deleteDeck,
+  findCardsById,
   readDeck,
   StaleDeckError,
 } from "@arcanum/db";
@@ -28,6 +29,16 @@ export async function sendEdit(
   edit: DeckEdit,
 ): Promise<EditResult> {
   return editDeck(getDb(), await currentUserId(), { deckId, revision, edit });
+}
+
+const NEW_DECK = "New deck";
+/** Names a deck after its commander until the player picks a name. */
+async function nameAfter(commanders: readonly string[]): Promise<string> {
+  const cards = await findCardsById(getDb(), commanders);
+  const names = commanders.flatMap(
+    (id) => cards.get(id)?.name.split(" // ")[0] ?? [],
+  );
+  return names.join(" and ").slice(0, 100) || NEW_DECK;
 }
 
 export interface NewDeckState {
@@ -55,11 +66,12 @@ export async function createDeckFromForm(
     if ("error" in read) return fail(read.error);
     backup = read;
   }
-  const parsedName = deckName.safeParse(name.trim() || backup?.name || "");
+  const db = getDb();
+  const typedName = name.trim() || backup?.name;
+  const parsedName = deckName.safeParse(typedName ?? NEW_DECK);
   if (!parsedName.success)
     return fail(...parsedName.error.issues.map((issue) => issue.message));
 
-  const db = getDb();
   let id: string;
   try {
     const { content, problems } = backup
@@ -69,7 +81,7 @@ export async function createDeckFromForm(
     ({ id } = await createDeck(
       db,
       await currentUserId(),
-      parsedName.data,
+      typedName ? parsedName.data : await nameAfter(content.commanders),
       content,
       backup?.constraints,
       backup?.limits,
@@ -88,6 +100,23 @@ export async function createDeckFromForm(
       );
     if (error instanceof RangeError) return fail(error.message);
     throw error;
+  }
+  redirect(`/decks/${id}`);
+}
+
+/** Starts a deck with its commander. Returns a message if that failed. */
+export async function startDeck(commander: string): Promise<string> {
+  let id: string;
+  try {
+    ({ id } = await createDeck(
+      getDb(),
+      await currentUserId(),
+      await nameAfter([commander]),
+      { commanders: [commander], cards: [] },
+    ));
+  } catch (error) {
+    if (!(error instanceof DeckConflictError)) throw error;
+    return error.conflicts.map(explain).join(" ");
   }
   redirect(`/decks/${id}`);
 }

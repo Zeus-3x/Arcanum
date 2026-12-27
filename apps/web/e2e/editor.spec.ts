@@ -35,7 +35,7 @@ async function open(page: Page, name: string) {
 }
 
 async function create(page: Page, list = "") {
-  await page.goto("/");
+  await page.goto("/new?from=list");
   await page.getByLabel("Deck name").fill(test.info().title);
   await page.getByLabel("Paste a decklist").fill(list);
   await button(page, "Create deck").click();
@@ -137,7 +137,7 @@ test("two tabs cannot overwrite each other", async ({ page, context }) => {
 });
 
 test("a bad list is explained and kept for fixing", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/new?from=list");
   await page.getByLabel("Deck name").fill("Typos");
   await page.getByLabel("Paste a decklist").fill("1 Rign\nBolt");
   await button(page, "Create deck").click();
@@ -198,6 +198,10 @@ test("pages fit the screen", async ({ page }) => {
     page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
+  for (const path of ["/", "/new", "/new?from=list", "/collection"]) {
+    await page.goto(path);
+    expect(await overflow()).toBeLessThanOrEqual(0);
+  }
   await create(page, LIST);
   expect(await overflow()).toBeLessThanOrEqual(0);
   await look(page, "Add cards");
@@ -223,7 +227,7 @@ test("a backup restores the deck with its locks", async ({ page }) => {
   const download = await downloading;
   expect(download.suggestedFilename()).toBe(`${test.info().title}.json`);
 
-  await page.goto("/");
+  await page.goto("/new?from=list");
   await page.getByLabel("Deck name").fill("Restored");
   await page.getByLabel("Or open a list or backup file").setInputFiles({
     name: "deck.json",
@@ -544,4 +548,25 @@ test("the deck can be shown as a list or cards, by type or cost", async ({
       deck(page).getByRole("heading", { name: "Artifacts 1" }),
     ).toBeVisible();
   }
+});
+
+test("start a deck by picking its commander", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "New deck", exact: true }).click();
+  await expect(search(page).getByRole("listitem")).toHaveCount(3);
+  await search(page).getByRole("button", { name: "Red" }).click();
+  await search(page)
+    .getByRole("button", { name: "Goblin Boss", exact: true })
+    .click();
+  await details(page)
+    .getByRole("button", { name: "Start a deck with Goblin Boss" })
+    .click();
+  await expect(status(page)).toContainText("1 / 100");
+  await expect(
+    page.getByRole("region", { name: "Build step by step" }),
+  ).toBeAttached();
+  await page.getByRole("link", { name: "Decks" }).click();
+  await expect(
+    page.getByRole("link", { name: /Goblin Boss.*1 of 100 cards/ }).first(),
+  ).toBeVisible();
 });

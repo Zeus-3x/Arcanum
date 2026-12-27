@@ -1,10 +1,13 @@
 import { DeckNotFoundError, loadDeck } from "@arcanum/db";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { Editor } from "../../../src/components/editor.tsx";
 import { getDb } from "../../../src/db.ts";
 import { deckView } from "../../../src/deck-view.ts";
 import { currentUserId } from "../../../src/user.ts";
+
+export const metadata: Metadata = { title: "Deck" };
 
 export default async function DeckPage({
   params,

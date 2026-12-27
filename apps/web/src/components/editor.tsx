@@ -3,6 +3,7 @@
 import type { Color } from "@arcanum/core";
 import Link from "next/link";
 import { type ReactNode, useRef, useState } from "react";
+import { accentOf } from "../accent.ts";
 import type { CardView } from "../card-view.ts";
 import { sendEdit } from "../deck-actions.ts";
 import type { DeckView } from "../deck-view.ts";
@@ -58,7 +59,7 @@ export function Editor({ initial }: { initial: DeckView }) {
     initial.content.commanders.length > 0 ? "guide" : "add",
   );
   /** Only matters on a phone. */
-  const [onDeck, setOnDeck] = useState(initial.content.commanders.length > 0);
+  const [onDeck, setOnDeck] = useState(initial.content.cards.length > 0);
 
   // Edits are sent one at a time, each based on the result of the one before, so fast clicks all count.
   const latest = useRef(initial);
@@ -261,9 +262,7 @@ export function Editor({ initial }: { initial: DeckView }) {
   );
 
   const identity = validation.colorIdentity;
-  const accent = (["U", "B", "R", "G", "W"] as const).find((color) =>
-    identity.includes(color),
-  );
+  const accent = accentOf(identity);
   const full = deck.problems !== null;
   const leaders = content.commanders.flatMap((id) => deck.cards[id] ?? []);
   const cost = [...content.commanders, ...content.cards.map((c) => c.oracleId)]

@@ -30,7 +30,13 @@ export function CardArt({ card }: { card: CardView | undefined }) {
   const src = card?.images[0]?.art;
   return src ? (
     // biome-ignore lint/performance/noImgElement: Scryfall already serves sized images from its own CDN
-    <img className="art" src={src} alt="" loading="lazy" />
+    <img
+      className="art"
+      src={src}
+      alt=""
+      title={card.images[0]?.artist && `Art: ${card.images[0].artist}`}
+      loading="lazy"
+    />
   ) : (
     <span className="art" aria-hidden />
   );

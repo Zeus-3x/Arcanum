@@ -177,32 +177,201 @@ footer {
   content: "✓ ";
 }
 
-.home {
-  display: grid;
-  gap: 1rem 3rem;
-  padding: 0 1rem;
-  max-width: 70rem;
+/* Pages outside a deck */
+.site {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  height: var(--bar-height);
+  padding: 0 max(1rem, env(safe-area-inset-left));
+  z-index: 5;
 }
-.deck-links {
+.site b {
+  font-size: 1.35rem;
+  font-stretch: 80%;
+  font-weight: 800;
+}
+.site nav {
+  display: flex;
+  gap: 0.25rem;
+}
+.site a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .site nav {
+    gap: 0;
+  }
+  .site a {
+    padding: 0 0.6rem;
+    font-stretch: 90%;
+  }
+}
+.site [aria-current] {
+  background: #ffffff26;
+}
+.page {
+  display: grid;
+  gap: 1rem;
+  max-width: 80rem;
+  margin: auto;
+  padding: 1.5rem max(1rem, 3vw) 2rem;
+}
+.page h1 {
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+}
+.page h2 {
+  margin-top: 0;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 1rem;
   list-style: none;
+  margin: 0;
   padding: 0;
 }
-.deck-links li {
+.tile {
+  position: relative;
   display: flex;
-  justify-content: space-between;
+  align-items: end;
+  height: 100%;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--bar);
+  color: #fff;
+  text-decoration: none;
+}
+.tile > img:not(.face) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 12%;
+  transition: scale 0.3s;
+}
+.tile:hover > img:not(.face) {
+  scale: 1.04;
+}
+.tile > .face {
+  flex: none;
+  width: 118px;
+  margin: 1rem 0 1rem 1rem;
+}
+.tile > span:not(.face) {
+  position: relative;
+  flex: 1;
+  display: grid;
+  padding: 4rem 1rem 1rem;
+  background: linear-gradient(#0000, #000c 55%);
+}
+.tile strong {
+  font-size: 1.45rem;
+  font-stretch: 85%;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.tile small {
+  color: #dfe5e0;
+}
+.tile i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  background: #fff;
+}
+/* The last deck you worked on. */
+@media (min-width: 700px) {
+  .shelf li:first-child {
+    grid-column: 1 / -1;
+  }
+  .shelf li:first-child .tile {
+    min-height: 330px;
+  }
+  .shelf li:first-child strong {
+    font-size: 2.6rem;
+  }
+  .shelf li:first-child .face {
+    width: 210px;
+  }
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
+}
+.ways a {
+  display: grid;
+  gap: 0.3rem;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: var(--panel);
+  text-decoration: none;
+}
+.ways strong {
+  font-size: 1.35rem;
+  font-stretch: 85%;
+}
+.page > .choice {
+  justify-self: start;
+}
+.page > .alerts {
+  margin: 0;
+}
+/* It stays on the page so that screen readers notice new text. */
+.page > .alerts:empty {
+  position: absolute;
+}
+.collection .danger {
+  margin-top: 0.75rem;
 }
 .new-deck {
   display: grid;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
+  gap: 1rem;
+  max-width: 40rem;
   justify-items: start;
 }
 .new-deck > label,
 .new-deck > .alerts {
   width: 100%;
+}
+input[type="file"] {
+  padding: 0.8rem;
+  border-style: dashed;
+  background: var(--panel);
+}
+.browser .finds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  column-gap: 2rem;
+}
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+}
+.colors button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+}
+.colors button[aria-pressed="true"] {
+  background: var(--panel);
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 
 .alerts:not(:empty),
@@ -380,12 +549,6 @@ h3 {
   white-space: pre-line;
 }
 
-.collection {
-  display: grid;
-  gap: 1rem;
-  padding: 1rem;
-  max-width: 50rem;
-}
 .collection form {
   display: grid;
   gap: 0.75rem;
@@ -416,12 +579,6 @@ h3 {
   align-items: center;
   gap: 0.5rem 1rem;
   margin: 0.5rem 0;
-}
-
-@media (min-width: 800px) {
-  .home {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* Cards */
@@ -1074,6 +1231,12 @@ progress::-moz-progress-bar {
   }
 }
 @media (min-width: 900px) {
+  .browser[data-details="true"] {
+    display: grid;
+    grid-template-columns: 1fr minmax(380px, 430px);
+    align-items: start;
+    gap: 1.5rem;
+  }
   .editor main {
     grid-template-columns: 1fr minmax(380px, 430px);
     align-items: start;
@@ -1107,6 +1270,7 @@ progress::-moz-progress-bar {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .tile img,
   .piles li {
     transition: none;
   }
