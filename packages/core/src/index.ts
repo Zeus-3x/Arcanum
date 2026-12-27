@@ -1,3 +1,10 @@
+export {
+  analyzeRoles,
+  type Role,
+  type RoleAnalysis,
+  type RoleCount,
+  TAGS_IN_USE,
+} from "./analysis/card-roles.ts";
 export type { ManaColor } from "./analysis/land-colors.ts";
 export {
   analyzeMana,
