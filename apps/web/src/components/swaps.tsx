@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from "react";
+import type { CardView } from "../card-view.ts";
+import { COLOR_NAMES, goalName } from "../explain-reason.ts";
+import type { SwapsView, SwapView } from "../find-swaps.ts";
+import { Mana } from "./mana.tsx";
+
+/** Give it the card and deck revision as its key, so old suggestions never stay. */
+export function Swaps({
+  deckId,
+  card,
+  onSwap,
+}: {
+  deckId: string;
+  card: CardView;
+  onSwap: (next: CardView) => void;
+}) {
+  const [found, setFound] = useState<SwapsView | "loading">();
+  const request = useRef<AbortController>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
+  const find = async () => {
+    const controller = new AbortController();
+    request.current = controller;
+    setFound("loading");
+    try {
+      const response = await fetch(
+        `/api/decks/${deckId}/swaps?card=${card.oracleId}`,
+        { signal: controller.signal },
+      );
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      setFound(await response.json());
+    } catch {
+      if (!controller.signal.aborted)
+        setFound({ message: "Could not find replacements. Try again." });
+    }
+  };
+
+  return (
+    <section className="swaps" aria-label="Replacements">
+      <button type="button" disabled={found === "loading"} onClick={find}>
+        {found === "loading" ? "Looking…" : "Find replacements"}
+      </button>
+      <div role="status">
+        {found && found !== "loading" && "message" in found && (
+          <p>{found.message}</p>
+        )}
+        {found && found !== "loading" && "swaps" in found && (
+          <>
+            {found.swaps.length === 0 && (
+              <p>No other card with a similar job fits your limits.</p>
+            )}
+            <ul>
+              {found.swaps.map((swap) => (
+                <li key={swap.card.oracleId}>
+                  <b>{swap.card.name}</b>{" "}
+                  <Mana cost={swap.card.faces[0]?.manaCost ?? ""} />{" "}
+                  <button
+                    type="button"
+                    aria-label={`Swap ${card.name} for ${swap.card.name}`}
+                    onClick={() => onSwap(swap.card)}
+                  >
+                    Swap
+                  </button>
+                  <p className="rules">
+                    {swap.card.faces.map((face) => face.oracleText).join("\n")}
+                  </p>
+                  <p className="type">{describeSwap(card, swap).join(" ")}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** What changes if you swap, in plain words. */
+export function describeSwap(old: CardView, swap: SwapView): string[] {
+  const { card, owned, usd, goals, colors, solves, causes } = swap;
+  const difference = card.manaValue - old.manaValue;
+  const colorList = (list: (keyof typeof COLOR_NAMES)[]) =>
+    list.map((color) => COLOR_NAMES[color]).join(", ") || "no colored";
+  return [
+    owned
+      ? "You own it."
+      : usd === null
+        ? "Price unknown."
+        : `About $${usd.toFixed(2)}.`,
+    ...(difference === 0
+      ? []
+      : [
+          `Costs ${Math.abs(difference)} mana ${difference > 0 ? "more" : "less"}.`,
+        ]),
+    ...(colors && colorList(colors.from) !== colorList(colors.to)
+      ? [
+          `Makes or finds ${colorList(colors.to)} mana instead of ${colorList(colors.from)}.`,
+        ]
+      : []),
+    ...(goals.length === 0 && !colors ? ["No change to your goals."] : []),
+    ...goals.map(
+      ({ goal, from, to, aim }) =>
+        `${goalName(goal)}: ${from} to ${to}, aim about ${aim}.`,
+    ),
+    ...solves.map((problem) => `Fixes: ${problem}`),
+    ...causes.map((problem) => `New problem: ${problem}`),
+  ];
+}

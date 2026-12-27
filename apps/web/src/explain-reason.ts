@@ -1,7 +1,7 @@
 import type { BuildReason } from "@arcanum/core";
 import { ROLE_NAMES } from "./role-names.ts";
 
-const COLOR_NAMES = {
+export const COLOR_NAMES = {
   W: "white",
   U: "blue",
   B: "black",
@@ -9,7 +9,8 @@ const COLOR_NAMES = {
   G: "green",
 };
 
-const goalName = (goal: string) =>
+/** The name of a goal in a `BuildReason` or `Swap`. */
+export const goalName = (goal: string) =>
   goal === "threat"
     ? "Ways to win"
     : ((ROLE_NAMES as Record<string, string>)[goal] ?? goal);

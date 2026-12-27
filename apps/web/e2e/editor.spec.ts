@@ -378,3 +378,23 @@ test("building fills the deck around locks, and can be undone", async ({
   await button(page, "Undo").click();
   await expect(deck(page)).not.toContainText("Bolt");
 });
+
+test("replace a card with a suggestion", async ({ page }) => {
+  await create(page, "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00");
+  await look(page, "Deck");
+  const name = (card: string) =>
+    deck(page).getByRole("button", { name: card, exact: true });
+  await name("Relic 00").click();
+  await button(page, "Find replacements").click();
+  const swaps = page.getByRole("region", { name: "Replacements" });
+  await expect(swaps.getByRole("listitem")).toHaveCount(5);
+  await expect(swaps).toContainText("About $12.50.");
+  await button(page, "Swap Relic 00 for Ring").click();
+  await expect(name("Ring")).toBeAttached();
+  await expect(name("Relic 00")).toHaveCount(0);
+  // The panel now shows the new card, ready for another try.
+  await expect(
+    page.getByRole("complementary", { name: "Card details" }),
+  ).toContainText("Add two mana.");
+  await expect(button(page, "Find replacements")).toBeVisible();
+});

@@ -17,6 +17,7 @@ import { Mana } from "./mana.tsx";
 import { ManaReport } from "./mana-report.tsx";
 import { ProblemList } from "./problem-list.tsx";
 import { RoleReport } from "./role-report.tsx";
+import { Swaps } from "./swaps.tsx";
 
 const STATUS = {
   legal: "Legal deck",
@@ -541,7 +542,24 @@ export function Editor({ initial }: { initial: DeckView }) {
               card={shown.card}
               reasons={deck.reasons[shown.card.oracleId]}
               onClose={() => setShown(undefined)}
-            />
+            >
+              {quantities.has(shown.card.oracleId) &&
+                !/^Basic .*\bLand\b/.test(shown.card.typeLine) && (
+                  <Swaps
+                    key={`${shown.card.oracleId} ${deck.revision}`}
+                    deckId={deck.id}
+                    card={shown.card}
+                    onSwap={(next) => {
+                      edit({
+                        type: "swap",
+                        oracleId: shown.card.oracleId,
+                        for: next.oracleId,
+                      });
+                      setShown({ card: next, pinned: true });
+                    }}
+                  />
+                )}
+            </CardDetails>
           </div>
         )}
       </main>

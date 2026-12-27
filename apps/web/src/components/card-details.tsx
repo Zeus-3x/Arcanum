@@ -1,4 +1,5 @@
 import type { BuildReason } from "@arcanum/core";
+import type { ReactNode } from "react";
 import type { CardView } from "../card-view.ts";
 import { explainReason } from "../explain-reason.ts";
 import { Mana } from "./mana.tsx";
@@ -7,11 +8,14 @@ import { Rulings } from "./rulings.tsx";
 export function CardDetails({
   card,
   reasons = [],
+  children,
   onClose,
 }: {
   card: CardView;
   /** Why the deck builder added it, if it did. */
   reasons?: BuildReason[] | undefined;
+  /** Shown under the card, above the rulings. */
+  children?: ReactNode;
   onClose: () => void;
 }) {
   const LEGALITY: Record<string, string> = {
@@ -61,6 +65,7 @@ export function CardDetails({
           </ul>
         </section>
       )}
+      {children}
       <Rulings key={`rulings ${card.oracleId}`} oracleId={card.oracleId} />
     </aside>
   );
