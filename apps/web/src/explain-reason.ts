@@ -18,7 +18,7 @@ export const goalName = (goal: string) =>
 /** The name of a step in a guided build. */
 export const stepName = ({ step }: Pick<GuideStep, "step">) =>
   step === "open_slots"
-    ? "Best of the rest"
+    ? "All nonland cards"
     : step === "lands"
       ? "Lands"
       : goalName(step);
@@ -36,11 +36,28 @@ const withoutRepeats = (tags: string[]) =>
     (tag) => !tags.some((other) => other !== tag && tag.includes(other)),
   );
 
-/** The same for a card that is not in the deck yet. */
-export const explainOption = (reason: BuildReason): string =>
-  reason.kind === "need"
-    ? `${goalName(reason.goal)}: the deck has ${reason.had} and aims for about ${reason.aim}.`
-    : explainReason(reason);
+/** Why a card is offered for a step. The steps show the numbers, so this only names what else it does. */
+export function explainOption(reasons: BuildReason[], step: string): string {
+  const others = reasons.flatMap((reason) =>
+    reason.kind === "need" && reason.goal !== step
+      ? [goalName(reason.goal)]
+      : [],
+  );
+  return [
+    ...(others.length > 0
+      ? [
+          `${step === "open_slots" ? "Helps" : "Also helps"} with: ${others.join(", ")}.`,
+        ]
+      : []),
+    ...reasons.flatMap((reason) =>
+      reason.kind === "need"
+        ? []
+        : reason.kind === "best_left"
+          ? ["A good card, though no step needs it."]
+          : [explainReason(reason)],
+    ),
+  ].join(" ");
+}
 
 /** One reason for adding a card, as a sentence. */
 export function explainReason(reason: BuildReason): string {

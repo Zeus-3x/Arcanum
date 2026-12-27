@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CardView } from "../card-view.ts";
 import { explainOption, stepName } from "../explain-reason.ts";
 import type { GuideView } from "../find-swaps.ts";
+import { Mana } from "./mana.tsx";
 
 /** Builds the deck one step at a time. After every change it plans the rest again. */
 export function Guide({
@@ -144,11 +145,12 @@ export function Guide({
                   <button type="button" onClick={() => onShow(card)}>
                     {card.name}
                   </button>{" "}
+                  <Mana cost={card.faces[0]?.manaCost ?? ""} />{" "}
                   {!owned &&
                     (usd === null
                       ? "Price unknown. "
                       : `About $${usd.toFixed(2)}. `)}
-                  {reasons.map(explainOption).join(" ")}
+                  {explainOption(reasons, current.step)}
                   <span className="try">
                     <button
                       {...act(() => onAdd(card.oracleId))}

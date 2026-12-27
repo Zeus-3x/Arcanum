@@ -52,10 +52,21 @@ it("names the steps of a guided build, and why a card is offered", () => {
     "Ramp",
     "Ways to win",
     "Death payoffs",
-    "Best of the rest",
+    "All nonland cards",
     "Lands",
   ]);
-  expect(explainOption({ kind: "need", goal: "ramp", had: 2, aim: 10 })).toBe(
-    "Ramp: the deck has 2 and aims for about 10.",
+  const reasons = [
+    { kind: "need" as const, goal: "ramp", had: 2, aim: 10 },
+    { kind: "need" as const, goal: "threat", had: 4, aim: 24 },
+    { kind: "owned" as const },
+  ];
+  expect(explainOption(reasons, "ramp")).toBe(
+    "Also helps with: Ways to win. You own it.",
+  );
+  expect(explainOption(reasons, "open_slots")).toBe(
+    "Helps with: Ramp, Ways to win. You own it.",
+  );
+  expect(explainOption([{ kind: "best_left" }], "ramp")).toBe(
+    "A good card, though no step needs it.",
   );
 });
