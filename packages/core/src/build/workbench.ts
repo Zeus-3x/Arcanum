@@ -531,7 +531,7 @@ function buildGoals(
           goal: best.goal,
           weight: 1.3,
           fits: (card, tags) =>
-            tags.includes(best.tag) && fitsPart(part, card, tags),
+            fitsPart(best, card, tags) && fitsPart(part, card, tags),
         },
       ];
     }),

@@ -14,11 +14,25 @@ const hasWord = (card: RulesCard, ...wanted: string[]) =>
 const OTHER_DIES =
   /whenever (?![^.]*\bopponents?\b[^.]*\bdies?\b)[^.]*\b(another|a|an|one or more)\b[^.]*\bdies?\b/i;
 
+const LAND_TRIGGER = /^landfall|\blands?\b[^.]*\benters?\b/i;
+const GETS_BIGGER = /gets? \+|\+1\/\+1 counter|double[^.]* power/i;
+
 const CARD_TESTS = {
   spell: (card: RulesCard) => hasWord(card, "Instant", "Sorcery"),
   gear: (card: RulesCard) => hasWord(card, "Equipment", "Aura"),
   bigCreature: (card: RulesCard) =>
     hasWord(card, "Creature") && card.manaValue >= 6,
+  /** Colorless ones, such as Meteor Golem, fit any deck and reward nothing. */
+  bigColoredCreature: (card: RulesCard) =>
+    CARD_TESTS.bigCreature(card) &&
+    /[WUBRG]/.test(card.faces[0]?.manaCost ?? ""),
+  /** A creature that makes itself or others bigger when a land enters. */
+  growsWithLands: (card: RulesCard) =>
+    hasWord(card, "Creature") &&
+    (card.faces[0]?.oracleText ?? "")
+      .replace(/\([^()]*\)/g, "")
+      .split("\n")
+      .some((line) => LAND_TRIGGER.test(line) && GETS_BIGGER.test(line)),
   otherDies: (card: RulesCard) =>
     OTHER_DIES.test(card.faces.map((face) => face.oracleText).join("\n")),
 };
@@ -29,7 +43,7 @@ export interface Part {
   goal: Goal;
   tags?: string[];
   /** The cards that do this best. A builder wants some of these among the rest. */
-  best?: { name: string; tag: string; goal: Goal };
+  best?: Pick<Part, "name" | "goal" | "tags" | "test">;
   test?: keyof typeof CARD_TESTS;
   /** Counts the most common creature type in the deck instead. */
   mainType?: true;
@@ -74,7 +88,7 @@ export const THEMES = {
         tags: ["sacrifice-outlet-creature"],
         best: {
           name: "Free sacrifice outlets",
-          tag: "free-sacrifice-outlet",
+          tags: ["free-sacrifice-outlet"],
           goal: goal(4, 6, 8),
         },
         goal: goal(7, 10, 17),
@@ -84,7 +98,7 @@ export const THEMES = {
         tags: ["sacrifice-matters"],
         best: {
           name: "Cards that drain with each death",
-          tag: "blood-artist-ability",
+          tags: ["blood-artist-ability"],
           goal: goal(4, 6, 8),
         },
         test: "otherDies",
@@ -132,6 +146,11 @@ export const THEMES = {
       {
         name: "Landfall payoffs",
         tags: ["landfall"],
+        best: {
+          name: "Creatures that grow when lands enter",
+          test: "growsWithLands",
+          goal: goal(3, 5, 8),
+        },
         goal: goal(7, 10, 15),
       },
       {
@@ -140,10 +159,10 @@ export const THEMES = {
         tags: ["land-count-matters", "lands-in-graveyard-matter"],
         best: {
           name: "Cards that grow with your lands",
-          tag: "land-count-matters",
+          tags: ["land-count-matters"],
           goal: goal(3, 5, 8),
         },
-        test: "bigCreature",
+        test: "bigColoredCreature",
         goal: goal(7, 11, 16),
       },
     ],

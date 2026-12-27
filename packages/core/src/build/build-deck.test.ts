@@ -315,6 +315,65 @@ it("puts the theme before a common ability of the commander", () => {
   expect(countWith("voltron")("Rare Friend")).toBe(1);
 });
 
+it("wants landfall creatures that grow, and no colorless giants as payoffs", () => {
+  const green = { colors: ["G" as const], manaCost: "{G}" };
+  const { count } = built({
+    deck: { commanders: ["Boss"], cards: [], theme: "landfall" },
+    candidates: [
+      ...pool,
+      // Reprinted more, so they win unless growing counts for something.
+      ...many(20, "Lander", "Creature — Elf", {
+        ...green,
+        sets: 8,
+        tags: ["landfall"],
+        oracleText: "Whenever a land you control enters, you gain 1 life.",
+      }),
+      ...many(20, "Grower", "Creature — Cat", {
+        ...green,
+        tags: ["landfall"],
+        oracleText:
+          "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.",
+      }),
+      ...many(20, "Golem", "Artifact Creature — Golem", {
+        manaCost: "{7}",
+        manaValue: 7,
+        power: "7",
+        sets: 8,
+      }),
+      ...many(20, "Giant", "Creature — Giant", {
+        ...green,
+        manaValue: 7,
+        power: "7",
+      }),
+    ],
+  });
+  expect(count("Grower")).toBeGreaterThanOrEqual(3);
+  expect(count("Giant")).toBeGreaterThan(count("Golem"));
+});
+
+it("does not link cards to the commander by a tag that covers unrelated cards", () => {
+  const candidates = [
+    ...pool,
+    make("Name Card", "Artifact", { tags: ["name-matters"] }),
+    make("Grave Card", "Artifact", { tags: ["lands-in-graveyard-matter"] }),
+  ];
+  const input = inputFor({
+    candidates,
+    deck: { commanders: ["Boss"], cards: [] },
+  });
+  const result = buildDeck({
+    ...input,
+    tagsOf: new Map([
+      ...input.tagsOf,
+      ["Boss", ["name-matters", "lands-in-graveyard-matter"]],
+    ]),
+  });
+  if (!result.ok) throw new Error("not built");
+  const ids = result.deck.cards.map(({ oracleId }) => oracleId);
+  expect(ids).toContain("Grave Card");
+  expect(ids).not.toContain("Name Card");
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });
