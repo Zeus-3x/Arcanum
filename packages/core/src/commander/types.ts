@@ -1,3 +1,5 @@
+import type { ThemeId } from "../analysis/themes.ts";
+
 export type Color = "W" | "U" | "B" | "R" | "G";
 
 /** The catalog fields the rules need. Database card rows fit this shape. */
@@ -28,6 +30,8 @@ export interface CommanderDeck {
   companion?: string | undefined;
   /** Colors picked for commanders such as Clara Oswald, by Oracle ID. */
   chosenColors?: Readonly<Record<string, Color>> | undefined;
+  /** The plan the player picked. It changes advice, never the rules. */
+  theme?: ThemeId | undefined;
 }
 
 export type IssueCode =

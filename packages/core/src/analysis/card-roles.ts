@@ -1,6 +1,13 @@
 import { hasType } from "../commander/card-facts.ts";
 import { DECK_SIZE } from "../commander/config.ts";
 import type { CommanderDeck, RulesCard } from "../commander/types.ts";
+import {
+  fitsPart,
+  mainCreatureType,
+  THEME_TAGS,
+  THEMES,
+  type Theme,
+} from "./themes.ts";
 
 /**
  * What cards do in a deck, read from Scryfall's community tags. A tag also counts for its parent tags.
@@ -46,9 +53,12 @@ const ROLES = Object.entries(ROLE_TAGS) as [
   { any: string[]; not?: string[] },
 ][];
 
-/** Every tag the roles depend on. If one disappears, the role would silently become empty. */
+/** Every tag the roles and themes depend on. If one disappears, its count would silently become zero. */
 export const TAGS_IN_USE: readonly string[] = [
-  ...new Set(ROLES.flatMap(([, { any, not = [] }]) => [...any, ...not])),
+  ...new Set([
+    ...ROLES.flatMap(([, { any, not = [] }]) => [...any, ...not]),
+    ...THEME_TAGS,
+  ]),
 ];
 
 export function rolesOf(tags: readonly string[]): Role[] {
@@ -87,8 +97,17 @@ export interface RoleCount {
   cards: string[];
   goal?: Goal;
 }
+export interface PartCount {
+  name: string;
+  count: number;
+  /** Oracle IDs. */
+  cards: string[];
+  goal: Goal;
+}
 export interface RoleAnalysis {
-  /** Roles with a goal first, even when empty. Then every other role in the deck. */
+  /** What the chosen theme needs, beside roles. Empty without a theme. */
+  parts: PartCount[];
+  /** Roles with a goal, even when empty, and every other role in the deck. */
   roles: RoleCount[];
   /** Cards nobody has tagged, so their roles are unknown. Lands are left out. */
   untagged: string[];
@@ -101,12 +120,15 @@ export function analyzeRoles(
   cards: ReadonlyMap<string, RulesCard>,
   tagsOf: ReadonlyMap<string, readonly string[]>,
 ): RoleAnalysis {
+  const theme: Theme | undefined = deck.theme && THEMES[deck.theme];
+  const goals = theme?.goals ?? ROLE_GOALS;
   const found = new Map<Role, RoleCount>(
     ROLES.map(([role]) => {
-      const goal = ROLE_GOALS[role];
+      const goal = goals[role];
       return [role, { role, count: 0, cards: [], ...(goal && { goal }) }];
     }),
   );
+  const known: { card: RulesCard; quantity: number }[] = [];
   const untagged: string[] = [];
   let size = 0;
   let spells = 0;
@@ -123,6 +145,7 @@ export function analyzeRoles(
     size += quantity;
     const card = cards.get(oracleId);
     if (!card) continue;
+    known.push({ card, quantity });
     const tags = tagsOf.get(oracleId);
     const roles = rolesOf(tags ?? []);
     for (const role of roles) {
@@ -143,14 +166,31 @@ export function analyzeRoles(
       cheapHelp += quantity;
   }
   const roles = [...found.values()].filter(({ count, goal }) => goal || count);
-  if (size < DECK_SIZE || spells === 0) return { roles, untagged };
+  const parts = (theme?.parts ?? []).map((part): PartCount => {
+    const main = part.mainType && mainCreatureType(known);
+    const fitting = part.mainType
+      ? main
+        ? main.cards
+        : []
+      : known.filter(({ card }) =>
+          fitsPart(part, card, tagsOf.get(card.oracleId) ?? []),
+        );
+    return {
+      name: main ? `${part.name} (${main.type})` : part.name,
+      count: fitting.reduce((sum, { quantity }) => sum + quantity, 0),
+      cards: fitting.map(({ card }) => card.oracleId),
+      goal: part.goal,
+    };
+  });
+  if (size < DECK_SIZE || spells === 0) return { parts, roles, untagged };
   // Frank Karsten's 2022 formula for 99 cards, fitted to tournament decks and scaled up.
   const most = Math.round(
     31.42 + 3.13 * (manaValue / spells) - 0.28 * cheapHelp,
   );
   return {
+    parts,
     roles,
     untagged,
-    suggestedLands: { min: most - LAND_RANGE, max: most },
+    suggestedLands: theme?.lands ?? { min: most - LAND_RANGE, max: most },
   };
 }

@@ -1,5 +1,7 @@
 export {
   analyzeRoles,
+  type Goal,
+  type PartCount,
   type Role,
   type RoleAnalysis,
   type RoleCount,
@@ -11,6 +13,13 @@ export {
   type ColorNeed,
   type ManaAnalysis,
 } from "./analysis/mana.ts";
+export {
+  isThemeId,
+  THEME_IDS,
+  THEMES,
+  type Theme,
+  type ThemeId,
+} from "./analysis/themes.ts";
 export { CsvError, writeCsv } from "./collection/csv.ts";
 export {
   COLLECTION_COLUMNS,
