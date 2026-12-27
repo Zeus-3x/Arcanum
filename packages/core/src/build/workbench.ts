@@ -106,9 +106,12 @@ const PROTECTION: Goal = { min: 3, aim: 5, max: 9 };
 /** From this many sets on, reprints are worth giving as a reason. */
 const OFTEN_PRINTED = 10;
 
-/** Tags that say what a commander cares about. The rest describe names, cycles or card styles, or a cost like giving up a land. */
+/**
+ * Tags that say what a commander cares about. The rest describe names, cycles or card styles, or a cost like
+ * giving up a land. "name-matters" and "lands-matter" are left out, as each covers hundreds of unrelated cards.
+ */
 const MEANINGFUL =
-  /-matters$|^synergy-|^typal-(?!creature$)|landfall|^reanimate|^sacrifice-outlet-(?:creature|artifact|universal)$|repeatable-creature-tokens|cast-trigger-you|blood-artist|lifegain|mill|flicker/;
+  /(?<!^(?:name|lands))-matters?$|^synergy-|^typal-(?!creature$)|landfall|^reanimate|^sacrifice-outlet-(?:creature|artifact|universal)$|repeatable-creature-tokens|cast-trigger-you|blood-artist|lifegain|mill|flicker/;
 /**
  * Outside the chosen theme, only a link that at most about 1 in 65 cards share counts. Hundreds of cards gain
  * life or fill the graveyard, so one small ability of the commander would outweigh the theme.
