@@ -250,6 +250,11 @@ export const THEMES = {
       {
         name: "Team payoffs",
         tags: ["anthem", "overrun", "synergy-token", "token-increaser"],
+        best: {
+          name: "Cards that double your tokens",
+          tags: ["token-doubler"],
+          goal: goal(1, 2, 4),
+        },
         goal: goal(6, 9, 12),
       },
     ],

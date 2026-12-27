@@ -113,6 +113,8 @@ const WEIGHTS = {
 /** How much a theme part counts for a card that already does something needed more. */
 const PART_AS_WELL = 0.6;
 const HIGH_AVERAGE = 3.3;
+/** A single card may use this many times an even share of the money left. */
+export const PRICE_SHARE = 4;
 /** Without a chosen bracket, picks stay within this one's guidelines. */
 const DEFAULT_BRACKET = 3;
 const THREATS: Goal = { min: 16, aim: 24, max: 40 };
@@ -152,7 +154,21 @@ const text = (card: RulesCard) =>
 
 /** Newer cards have had little time to be reprinted, so their price shows whether players want them. */
 const NEW_YEARS = 3;
-const NEW_QUALITY = { base: 0.18, perPrice: 0.12, most: 0.5 };
+/** Older cards count from a higher price, as reprints already say much about them. */
+const DEMAND = {
+  new: { base: 0.18, perPrice: 0.12, most: 0.5 },
+  old: { base: -0.1, perPrice: 0.2, most: 0.75 },
+};
+/** Cards this old with this few printings are dear because few exist, not because decks want them. */
+const SCARCE = { before: "2003-07-28", sets: 4 };
+/** Wizards lists the Game Changers for being unusually strong. */
+const GAME_CHANGER_QUALITY = 0.9;
+/** The other kinds, like combo pieces and tutors, are only as good as what the deck does with them. */
+const STRONG_ALONE = new Set(["disruption", "resource_advantage"]);
+/** Even on a small budget, prices up to about this hardly count. In cents. */
+const CHEAP = 500;
+/** From here on even a player without a budget would rather have a cheaper card. In cents. */
+const DEAR = 5000;
 /** From 0 to about 1. Only a hint, since a card printed once may be just as good. */
 const qualityOf = (
   { card, sets, commanderSets }: Candidate,
@@ -161,11 +177,16 @@ const qualityOf = (
 ) => {
   const reprints =
     (Math.log(1 + sets) + Math.log(1 + commanderSets)) / Math.log(41 * 21);
-  if ((card.releasedAt ?? "") < newSince) return reprints;
-  const { base, perPrice, most } = NEW_QUALITY;
+  const released = card.releasedAt ?? "";
+  const { base, perPrice, most } =
+    released < newSince ? DEMAND.old : DEMAND.new;
+  const scarce = released < SCARCE.before && sets <= SCARCE.sets;
   return Math.max(
     reprints,
-    Math.min(most, base + perPrice * Math.log(1 + usd)),
+    scarce ? 0 : Math.min(most, base + perPrice * Math.log(1 + usd)),
+    STRONG_ALONE.has(GAME_CHANGERS.get(card.oracleId) ?? "")
+      ? GAME_CHANGER_QUALITY
+      : 0,
   );
 };
 /** Counted from the newest card, not from today, so the same card data gives the same deck. */
@@ -284,6 +305,11 @@ export function openWorkbench(
           },
           deck.companion ? cents(deck.companion) : 0,
         );
+  // A bigger budget is there to be used, so a price only counts against a card if it is high for the budget.
+  const evenShare = money / Math.max(1, DECK_SIZE - sum(start.values()));
+  const highPrice = Math.min(DEAR, Math.max(CHEAP, evenShare * PRICE_SHARE));
+  const priceCostOf = (id: string) =>
+    WEIGHTS.price * Math.log(1 + cents(id) / highPrice);
   const theme: Theme | undefined = deck.theme && THEMES[deck.theme];
   const leaderTags = new Set(
     deck.commanders.flatMap((id) => tagsOf.get(id) ?? []),
@@ -399,7 +425,7 @@ export function openWorkbench(
       const strayCost = isStrayPayoff(card, tags, deck.theme)
         ? WEIGHTS.strayPayoff
         : 0;
-      const priceCost = WEIGHTS.price * Math.log(1 + cents(id) / 500);
+      const priceCost = priceCostOf(id);
       const score =
         WEIGHTS.quality * qualityOf(candidate, newSince, usd.get(id) ?? 0) +
         WEIGHTS.synergy * synergy +
@@ -523,7 +549,7 @@ export function openWorkbench(
             qualityOf(candidate, newSince, usd.get(id) ?? 0) +
             (preferred.has(id) ? WEIGHTS.preferred : 0) +
             (owned && own(id) ? WEIGHTS.owned : 0) -
-            WEIGHTS.price * Math.log(1 + cents(id) / 500);
+            priceCostOf(id);
           return [{ id, card, colors, sets, score }];
         })
         .sort((a, b) => b.score - a.score),

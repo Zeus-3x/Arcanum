@@ -18,6 +18,7 @@ import {
   isLand,
   known,
   openWorkbench,
+  PRICE_SHARE,
   type Spell,
   sum,
 } from "./workbench.ts";
@@ -35,8 +36,6 @@ export type BuildResult =
     }
   | { ok: false; conflicts: Conflict[] };
 
-/** A single card may use this many times an even share of the money left. */
-const PRICE_SHARE = 4;
 const LAND_BUDGET = 0.12;
 
 /** The most one card may cost when `slots` more must come out of the same money. */

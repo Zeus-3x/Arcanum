@@ -218,6 +218,39 @@ it("judges new cards by their price, since they had no time for reprints", () =>
   expect(count("Ignored")).toBe(0);
 });
 
+it("uses the money it is given, but not on cards that are only scarce", () => {
+  const candidates = [
+    ...pool,
+    make("Staple", "Instant", {
+      ...RED,
+      tags: ["spot-removal"],
+      releasedAt: "2012-05-04",
+      sets: 2,
+    }),
+    make("Relic", "Instant", {
+      ...RED,
+      tags: ["spot-removal"],
+      releasedAt: "1994-06-01",
+      sets: 1,
+    }),
+  ];
+  const usd = {
+    ...Object.fromEntries(candidates.map(({ card }) => [card.name, 0.2])),
+    Boss: 1,
+    Staple: 25,
+    Relic: 100,
+  };
+  const none = built({ candidates, usd });
+  expect(none.count("Staple")).toBe(1);
+  expect(none.count("Relic")).toBe(0);
+  expect(
+    built({ candidates, usd, limits: { budgetUsd: 500 } }).count("Staple"),
+  ).toBe(1);
+  expect(
+    built({ candidates, usd, limits: { budgetUsd: 30 } }).count("Staple"),
+  ).toBe(0);
+});
+
 it("prefers cards that also fit the theme, and skips cards with no job", () => {
   const { count } = built({
     deck: { commanders: ["Boss"], cards: [], theme: "typal" },
