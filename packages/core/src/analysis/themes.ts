@@ -7,9 +7,12 @@ const typeLine = (card: RulesCard) => card.faces[0]?.typeLine ?? "";
 const hasWord = (card: RulesCard, ...wanted: string[]) =>
   wanted.some((word) => typeLine(card).split(" ").includes(word));
 
-/** "Whenever this or another creature dies", but not "when this dies". */
+/**
+ * "Whenever this or another creature dies", but not "when this dies" or only when an opponent's creature
+ * does.
+ */
 const OTHER_DIES =
-  /whenever [^.]*\b(another|a|an|one or more)\b[^.]*\bdies?\b/i;
+  /whenever (?![^.]*\bopponents?\b[^.]*\bdies?\b)[^.]*\b(another|a|an|one or more)\b[^.]*\bdies?\b/i;
 
 const CARD_TESTS = {
   spell: (card: RulesCard) => hasWord(card, "Instant", "Sorcery"),

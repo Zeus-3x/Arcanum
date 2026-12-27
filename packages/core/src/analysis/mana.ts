@@ -143,14 +143,21 @@ export function landsForGoal(
   return low;
 }
 
+/** Nobody wants to cast an X spell for nothing, so each X is judged as this much mana. */
+const X_VALUE = 2;
+
 /** The turn a cost can first be paid with one land a turn, and its plain colored symbols. */
 function readCost(cost: string) {
   let value = 0;
   const symbols = new Map<ManaColor, number>();
   for (const [, symbol = ""] of cost.matchAll(/\{([^}]+)\}/g)) {
+    if (symbol === "X") {
+      value += X_VALUE;
+      continue;
+    }
     // Hybrid symbols such as {2/W} count at their larger side. They can be paid in more than one way,
     // so they do not demand a color.
-    value += Number.parseInt(symbol, 10) || (/^[XYZ\d]/.test(symbol) ? 0 : 1);
+    value += Number.parseInt(symbol, 10) || (/^\d/.test(symbol) ? 0 : 1);
     if (/^[WUBRGC]$/.test(symbol)) {
       const color = symbol as ManaColor;
       symbols.set(color, (symbols.get(color) ?? 0) + 1);
