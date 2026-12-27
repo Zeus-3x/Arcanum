@@ -91,6 +91,18 @@ export function BuildLimitsForm({
         />
         Build only from my collection, plus basic lands
       </label>
+      {(limits.bracket ?? 0) >= 4 && (
+        <label>
+          <input
+            type="checkbox"
+            checked={limits.noCombos ?? false}
+            onChange={({ target }) =>
+              onChange({ ...limits, noCombos: target.checked || undefined })
+            }
+          />
+          Build without a combo
+        </label>
+      )}
       <div role="status">
         {status === "ready" && (
           <p>✓ Your commander, locked cards and limits fit together.</p>
@@ -119,10 +131,10 @@ export function BuildLimitsForm({
       <p className="note">
         The budget covers cards you do not own, at the cheapest price Scryfall
         lists{pricesFrom && ` on ${pricesFrom}`}. Shipping is not included.
-        Brackets are Wizards’ guidance, not a rule, and only Game Changers are
-        checked so far. Without a bracket, new cards stay within Bracket 3.
-        Brackets 4 and 5 build a faster deck, with cheaper cards and more ways
-        to find the best ones.
+        Brackets are Wizards’ guidance, not a rule, and only Game Changers and
+        two-card combos are checked so far. Without a bracket, new cards stay
+        within Bracket 3. Brackets 4 and 5 build a faster deck around a combo
+        that wins, with cheaper cards and more ways to find the best ones.
       </p>
     </details>
   );

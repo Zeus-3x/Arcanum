@@ -1,6 +1,7 @@
 import type { BuildInput } from "@arcanum/core";
 import {
   cheapestUsd,
+  combosToPlan,
   type Database,
   type Deck,
   findCandidates,
@@ -28,12 +29,13 @@ export async function buildInput(
       ...candidates.map(({ card }) => card.oracleId),
     ]),
   ];
-  const [usd, hasCollection, owned, tagsOf, pairs] = await Promise.all([
+  const [usd, hasCollection, owned, tagsOf, pairs, combos] = await Promise.all([
     cheapestUsd(db, ids, deck.printings.values()),
     ownsAnything(db, ownerId),
     ownedCounts(db, ownerId, ids),
     findCardTags(db, deck.cards.keys()),
     twoCardCombos(db),
+    combosToPlan(db, deck.content.commanders, deck.validation.colorIdentity),
   ]);
   return {
     deck: deck.content,
@@ -44,5 +46,6 @@ export async function buildInput(
     candidates,
     supply: { usd, owned: hasCollection ? owned : null },
     twoCardCombos: pairs,
+    combos,
   };
 }

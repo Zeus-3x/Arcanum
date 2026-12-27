@@ -48,6 +48,7 @@ export const buildLimits = z.strictObject({
     .max(1_000_000, "That budget is too large")
     .optional(),
   ownedOnly: z.boolean().optional(),
+  noCombos: z.boolean().optional(),
   bracket: z.int().min(1).max(5).optional(),
 });
 
@@ -77,6 +78,11 @@ const reasons = z
       z.strictObject({
         kind: z.literal("land"),
         colors: z.array(z.enum(["W", "U", "B", "R", "G"])).max(5),
+      }),
+      z.strictObject({
+        kind: z.literal("combo"),
+        with: z.array(z.string().max(200)).max(5),
+        result: z.string().max(300),
       }),
       z.strictObject({ kind: z.literal("basic_land") }),
       z.strictObject({ kind: z.literal("best_left") }),

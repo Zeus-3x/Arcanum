@@ -27,7 +27,9 @@ export const stepName = ({ step }: Pick<GuideStep, "step">) =>
     ? "All nonland cards"
     : step === "lands"
       ? "Lands"
-      : goalName(step);
+      : step === "combo"
+        ? "A winning combo"
+        : goalName(step);
 
 /** "typal-goblin" and "synergy-artifact" read better the other way around. */
 const tagName = (tag: string) =>
@@ -72,6 +74,8 @@ export function explainReason(reason: BuildReason): string {
       return `${goalName(reason.goal)}: the deck had ${reason.had} and aims for about ${reason.aim}.`;
     case "commander":
       return `Shares this with your commander: ${withoutRepeats(reason.tags).map(tagName).join(", ")}.`;
+    case "combo":
+      return `Combo with ${reason.with.join(" and ")}: ${reason.result}.`;
     case "printed":
       return `Often reprinted: ${reason.sets} sets.`;
     case "locked":
