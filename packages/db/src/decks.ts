@@ -3,6 +3,7 @@ import {
   type CommanderDeck,
   type Conflict,
   copiesOf,
+  isThemeId,
   preflightConstraints,
   type ValidationResult,
   validateCommanderDeck,
@@ -122,6 +123,7 @@ async function readVersion(
     })),
     companion: inZone("companion")[0]?.oracleId,
     chosenColors: version.chosenColors,
+    theme: isThemeId(version.theme) ? version.theme : undefined,
   };
   return { parent: version.parent, content };
 }
@@ -219,6 +221,7 @@ async function writeVersion(
     parent,
     summary,
     chosenColors: { ...content.chosenColors },
+    theme: content.theme,
   });
   const entries = [
     ...content.commanders.map((oracleId) => ({

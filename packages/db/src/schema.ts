@@ -199,6 +199,8 @@ export const deckVersions = pgTable(
       .$type<Record<string, "W" | "U" | "B" | "R" | "G">>()
       .notNull()
       .default({}),
+    /** Null when the player has not picked one. */
+    theme: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.deckId, table.number] })],
