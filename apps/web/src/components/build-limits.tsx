@@ -32,7 +32,8 @@ export function BuildLimitsForm({
       <p className="note">
         Arcanum fills the empty slots with cards that suit your commander and
         theme, then adds lands. It is a first draft to improve, not a finished
-        list. Nothing already in the deck is removed, and you can undo it.
+        list. Nothing already in the deck is removed, and you can undo it. Open
+        a card to see why it was added.
       </p>
       <div className="fields">
         <label>

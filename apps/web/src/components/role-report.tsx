@@ -1,33 +1,12 @@
 import {
   type Goal,
-  type Role,
   type RoleAnalysis,
   THEME_IDS,
   THEMES,
   type Theme,
   type ThemeId,
 } from "@arcanum/core";
-
-const NAMES: Record<Role, string> = {
-  ramp: "Ramp",
-  card_draw: "Card draw",
-  spot_removal: "Single removal",
-  sweeper: "Board wipes",
-  card_selection: "Card selection",
-  tutor: "Tutors",
-  recursion: "Recursion",
-  stack_interaction: "Counterspells",
-  protection: "Protection",
-  graveyard_interaction: "Graveyard hate",
-  land_interaction: "Land removal",
-  resource_denial: "Taxes and limits",
-  burst_mana: "Burst mana",
-  cost_reduction: "Cost reduction",
-  sacrifice_outlet: "Sacrifice outlets",
-  token_maker: "Token makers",
-  mana_sink: "Mana sinks",
-  finisher: "Finishers",
-};
+import { ROLE_NAMES } from "../role-names.ts";
 
 /** What the deck's cards do, beside general goals. */
 export function RoleReport({
@@ -108,12 +87,12 @@ export function RoleReport({
         {parts.map((part) => row(part.name, part))}
         {roles
           .filter(({ goal }) => goal)
-          .map((role) => row(NAMES[role.role], role))}
+          .map((role) => row(ROLE_NAMES[role.role], role))}
       </ul>
       {others.length > 0 && (
         <>
           <h3>Also in this deck</h3>
-          <ul>{others.map((role) => row(NAMES[role.role], role))}</ul>
+          <ul>{others.map((role) => row(ROLE_NAMES[role.role], role))}</ul>
         </>
       )}
       {untagged.length > 0 && (

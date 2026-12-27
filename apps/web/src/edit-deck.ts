@@ -178,9 +178,10 @@ async function build(db: Database, ref: DeckRef) {
     supply: { usd, owned: hasCollection ? owned : null },
   });
   if (!result.ok) throw new DeckConflictError(result.conflicts);
-  const { added, notes } = result;
+  const { added, notes, reasons } = result;
   const saved = await saveDeck(db, ref, result.deck, {
     summary: `Built the deck: added ${added} ${added === 1 ? "card" : "cards"}`,
+    reasons,
   });
   return { deck: saved, notes };
 }

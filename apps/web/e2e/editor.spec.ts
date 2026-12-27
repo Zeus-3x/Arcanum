@@ -366,6 +366,12 @@ test("building fills the deck around locks, and can be undone", async ({
   await expect(
     page.getByRole("region", { name: "Worth a look" }),
   ).toBeVisible();
+  await deck(page).getByRole("button", { name: "Bolt", exact: true }).click();
+  const why = page.getByRole("region", { name: "Why Arcanum added it" });
+  await expect(why).toContainText("Single removal: the deck had 0");
+  // On a wide screen the panel sits beside the deck and has no close button.
+  const close = page.getByRole("button", { name: "Close", exact: true });
+  if (await close.isVisible()) await close.click();
   // It is full now, so building again only says so.
   await button(page, "Fill the empty slots").click();
   await expect(page.getByRole("alert").first()).toContainText("already full");

@@ -1,12 +1,17 @@
+import type { BuildReason } from "@arcanum/core";
 import type { CardView } from "../card-view.ts";
+import { explainReason } from "../explain-reason.ts";
 import { Mana } from "./mana.tsx";
 import { Rulings } from "./rulings.tsx";
 
 export function CardDetails({
   card,
+  reasons = [],
   onClose,
 }: {
   card: CardView;
+  /** Why the deck builder added it, if it did. */
+  reasons?: BuildReason[] | undefined;
   onClose: () => void;
 }) {
   const LEGALITY: Record<string, string> = {
@@ -45,6 +50,17 @@ export function CardDetails({
         {card.gameChanger && " · Game Changer"}
         {card.releasesOn && ` · Not out until ${card.releasesOn}`}
       </p>
+      {reasons.length > 0 && (
+        <section aria-label="Why Arcanum added it">
+          <h3>Why Arcanum added it</h3>
+          <ul>
+            {reasons.map((reason) => {
+              const sentence = explainReason(reason);
+              return <li key={sentence}>{sentence}</li>;
+            })}
+          </ul>
+        </section>
+      )}
       <Rulings key={`rulings ${card.oracleId}`} oracleId={card.oracleId} />
     </aside>
   );

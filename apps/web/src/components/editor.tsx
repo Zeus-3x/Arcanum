@@ -539,6 +539,7 @@ export function Editor({ initial }: { initial: DeckView }) {
           <div className="preview" data-pinned={shown.pinned}>
             <CardDetails
               card={shown.card}
+              reasons={deck.reasons[shown.card.oracleId]}
               onClose={() => setShown(undefined)}
             />
           </div>

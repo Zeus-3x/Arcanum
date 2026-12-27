@@ -3,6 +3,7 @@ import {
   analyzeRoles,
   type BuildCheck,
   type BuildLimits,
+  type BuildReason,
   type CommanderDeck,
   type Conflict,
   checkBuildRequest,
@@ -44,6 +45,8 @@ export interface DeckView {
   limits: BuildLimits;
   /** Whether the commander, locks and limits could fit in one deck. */
   buildCheck: BuildCheck;
+  /** Why the deck builder added a card, by Oracle ID. */
+  reasons: Record<string, BuildReason[]>;
   /** When the prices are from. */
   pricesFrom: string | null;
   mana: ManaAnalysis;
@@ -104,6 +107,7 @@ export async function deckView(
     validation: deck.validation,
     lockConflicts: deck.lockConflicts,
     limits: deck.limits,
+    reasons: Object.fromEntries(deck.reasons),
     buildCheck: checkBuildRequest(
       deck.content,
       deck.constraints,

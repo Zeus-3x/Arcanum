@@ -99,6 +99,18 @@ it("fills a deck, or says why it cannot", async () => {
   expect(deck.content.cards.map((card) => card.oracleId)).not.toContain(
     cardId("Relic"),
   );
+  const MOUNTAIN = cardId("Mountain");
+  const why = [{ kind: "basic_land" }];
+  expect(deck.reasons[MOUNTAIN]).toEqual(why);
+  // Reasons stay through other edits, but not when a card leaves and the player adds it again.
+  await ok({ type: "change", oracleId: MOUNTAIN, by: -1 });
+  await ok({ type: "change", oracleId: MOUNTAIN, by: 1 });
+  expect(deck.reasons[MOUNTAIN]).toEqual(why);
+  await ok({ type: "remove", oracleId: MOUNTAIN });
+  await ok({ type: "change", oracleId: MOUNTAIN, by: 1 });
+  expect(deck.reasons).not.toHaveProperty(MOUNTAIN);
+  for (let n = 0; n < 4; n++) await ok({ type: "undo" });
+  expect(deck.reasons[MOUNTAIN]).toEqual(why);
   expect(await send({ type: "build" })).toMatchObject({
     ok: false,
     messages: [expect.stringContaining("already full")],
