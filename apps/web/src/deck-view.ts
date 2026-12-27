@@ -3,7 +3,9 @@ import {
   analyzeRoles,
   type CommanderDeck,
   type Conflict,
+  findProblems,
   type ManaAnalysis,
+  type Problem,
   type RoleAnalysis,
   type ValidationResult,
 } from "@arcanum/core";
@@ -35,6 +37,8 @@ export interface DeckView {
   validation: ValidationResult;
   lockConflicts: Conflict[];
   mana: ManaAnalysis;
+  /** The main things to look at. Null until the deck is full. */
+  problems: Problem[] | null;
   /** Null until card tags have been downloaded. */
   roles: RoleAnalysis | null;
   /** By Oracle ID. A card that has left the catalog is missing. */
@@ -59,6 +63,12 @@ export async function deckView(
       findCardTags(db, deck.cards.keys()),
       hasCardTags(db),
     ]);
+  const mana = analyzeMana(
+    deck.content,
+    deck.cards,
+    deck.validation.colorIdentity,
+  );
+  const roles = hasTags ? analyzeRoles(deck.content, deck.cards, tags) : null;
   return {
     id: deck.id,
     name: deck.name,
@@ -73,14 +83,20 @@ export async function deckView(
     })),
     validation: deck.validation,
     lockConflicts: deck.lockConflicts,
-    mana: analyzeMana(deck.content, deck.cards, deck.validation.colorIdentity),
+    mana,
+    problems: findProblems(
+      deck.content,
+      deck.cards,
+      mana,
+      roles ? { tagsOf: tags, roles } : undefined,
+    ),
     cards: Object.fromEntries(
       cards.map((card) => [
         card.oracleId,
         cardView(card, printings.get(card.oracleId)),
       ]),
     ),
-    roles: hasTags ? analyzeRoles(deck.content, deck.cards, tags) : null,
+    roles,
     owned: hasCollection ? Object.fromEntries(owned) : null,
     history: versions.map(({ number, summary, createdAt }) => ({
       number,

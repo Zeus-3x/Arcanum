@@ -305,3 +305,17 @@ test("a theme changes the goals, and undo brings the old one back", async ({
   await theme.selectOption("No theme");
   await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
 });
+
+test("the problem list names weak spots once the deck is full", async ({
+  page,
+}) => {
+  await create(page, LIST.replace("98 Mountain", "20 Mountain\n78 Bolt"));
+  await look(page, "Deck");
+  const problems = page.getByRole("region", { name: "Worth a look" });
+  await expect(problems).toContainText("Too few lands for these costs: 20");
+  await expect(problems).toContainText("Little card draw: 0");
+  await expect(problems).toContainText("Few ways to win: 0 cards");
+  await expect(problems).not.toContainText("Few answers");
+  await button(page, "Remove one Bolt").click();
+  await expect(problems).toBeHidden();
+});

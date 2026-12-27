@@ -341,6 +341,9 @@ h3 {
   background: var(--accent);
   border-radius: 0 4px 4px 0;
 }
+.problems li {
+  margin-block: 0.6rem;
+}
 .color-needs {
   list-style: none;
   padding: 0;

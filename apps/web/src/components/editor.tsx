@@ -14,6 +14,7 @@ import { CardDetails } from "./card-details.tsx";
 import { CardSearch } from "./card-search.tsx";
 import { Mana } from "./mana.tsx";
 import { ManaReport } from "./mana-report.tsx";
+import { ProblemList } from "./problem-list.tsx";
 import { RoleReport } from "./role-report.tsx";
 
 const STATUS = {
@@ -428,6 +429,9 @@ export function Editor({ initial }: { initial: DeckView }) {
                 ? "You own every card in this deck, not counting basic lands."
                 : `You are missing ${missing} ${missing === 1 ? "card" : "cards"}, not counting basic lands.`}
             </p>
+          )}
+          {deck.problems && (
+            <ProblemList problems={deck.problems} nameOf={nameOf} />
           )}
           {size > 0 && <ManaReport mana={deck.mana} nameOf={nameOf} />}
           {size > 0 && deck.roles && (
