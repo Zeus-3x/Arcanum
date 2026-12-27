@@ -1,0 +1,259 @@
+import { describe, expect, it } from "vitest";
+import type { BuildLimits } from "../build-request.ts";
+import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
+import { validateCommanderDeck } from "../commander/validate.ts";
+import type { CardConstraint } from "../constraints.ts";
+import { type BuildInput, buildDeck, type Candidate } from "./build-deck.ts";
+
+const make = (
+  oracleId: string,
+  typeLine: string,
+  {
+    colors = [],
+    manaCost = "{2}",
+    manaValue = 2,
+    oracleText = "",
+    tags = [],
+    sets = 1,
+    power,
+  }: {
+    colors?: Color[];
+    manaCost?: string;
+    manaValue?: number;
+    oracleText?: string;
+    tags?: string[];
+    sets?: number;
+    power?: string;
+  } = {},
+): Candidate => ({
+  card: {
+    oracleId,
+    name: oracleId,
+    layout: "normal",
+    manaValue,
+    colorIdentity: colors,
+    keywords: [],
+    legalities: { commander: "legal" },
+    // Basics are new, so the rest count as old and their sets decide.
+    releasedAt: typeLine.startsWith("Basic") ? "2026-01-01" : "2010-01-01",
+    faces: [{ typeLine, manaCost, oracleText, power }],
+  } satisfies RulesCard,
+  tags,
+  sets,
+  commanderSets: 0,
+});
+const many = (
+  count: number,
+  name: string,
+  type: string,
+  options: Parameters<typeof make>[2],
+) =>
+  Array.from({ length: count }, (_, n) =>
+    make(`${name} ${n}`, type, { ...options, sets: 1 + (n % 7) }),
+  );
+
+const land = (name: string, type: string, color: Color) =>
+  make(name, `Basic Land — ${type}`, {
+    colors: [color],
+    manaCost: "",
+    manaValue: 0,
+  });
+const BOSS = make("Boss", "Legendary Creature — Goblin", {
+  colors: ["R", "G"],
+  manaCost: "{R}{G}",
+  power: "2",
+});
+const TOMB = "23467047-6dba-4498-b783-1ebc4f74b8c2";
+const RED = { colors: ["R" as const], manaCost: "{1}{R}" };
+const pool = [
+  land("Mountain", "Mountain", "R"),
+  land("Forest", "Forest", "G"),
+  ...many(20, "Dual", "Land", {
+    colors: ["R", "G"],
+    manaCost: "",
+    manaValue: 0,
+    oracleText: "{T}: Add {R} or {G}.",
+  }),
+  ...many(30, "Beast", "Creature — Beast", {
+    colors: ["G"],
+    manaCost: "{2}{G}",
+    manaValue: 3,
+    power: "4",
+  }),
+  ...many(20, "Rock", "Artifact", { tags: ["mana-rock", "ramp"] }),
+  ...many(20, "Study", "Sorcery", { ...RED, tags: ["pure-draw"] }),
+  ...many(20, "Bolt", "Instant", { ...RED, tags: ["spot-removal"] }),
+  ...many(10, "Storm", "Sorcery", { ...RED, tags: ["sweeper"] }),
+  ...many(10, "Island Fan", "Artifact", { tags: ["typal-merfolk", "ramp"] }),
+  make(TOMB, "Artifact", { tags: ["ramp"], sets: 50 }),
+];
+
+function build({
+  deck = { commanders: ["Boss"], cards: [] },
+  constraints = [],
+  limits = {},
+  usd = {},
+  owned = null,
+  candidates = pool,
+}: {
+  deck?: CommanderDeck;
+  constraints?: CardConstraint[];
+  limits?: BuildLimits;
+  usd?: Record<string, number>;
+  owned?: Record<string, number> | null;
+  candidates?: Candidate[];
+} = {}) {
+  const all = [BOSS, ...pool];
+  const input: BuildInput = {
+    deck,
+    constraints,
+    limits,
+    cards: new Map(all.map(({ card }) => [card.oracleId, card])),
+    tagsOf: new Map(all.map(({ card, tags }) => [card.oracleId, tags])),
+    candidates,
+    supply: {
+      usd: new Map(Object.entries(usd)),
+      owned: owned && new Map(Object.entries(owned)),
+    },
+  };
+  const result = buildDeck(input);
+  if (!result.ok)
+    return { codes: result.conflicts.map(({ code }) => code), ...result };
+  const count = (name: string) =>
+    result.deck.cards
+      .filter(({ oracleId }) => oracleId.startsWith(name))
+      .reduce((sum, { quantity }) => sum + quantity, 0);
+  return { ...result, count, cards: input.cards };
+}
+function built(options?: Parameters<typeof build>[0]) {
+  const result = build(options);
+  if (!result.ok) throw new Error(result.codes.join());
+  return result;
+}
+const lock = (oracleId: string, quantity = 1): CardConstraint => ({
+  oracleId,
+  kind: "require",
+  quantity,
+});
+
+it("fills a legal deck with a bit of everything", () => {
+  const { deck, cards, count, notes } = built();
+  expect(validateCommanderDeck(deck, cards).status).toBe("legal");
+  expect(notes).toEqual([]);
+  for (const [name, least] of [
+    ["Rock", 8],
+    ["Study", 8],
+    ["Bolt", 7],
+    ["Storm", 2],
+    ["Beast", 10],
+    ["Dual", 10],
+    ["Mountain", 3],
+    ["Forest", 3],
+  ] as const)
+    expect(count(name), name).toBeGreaterThanOrEqual(least);
+  // These only help Merfolk.
+  expect(count("Island Fan")).toBe(0);
+});
+
+it("gives the same deck whatever order the cards come in", () => {
+  expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
+});
+
+it("keeps the deck and locks, and leaves out exclusions", () => {
+  const best = "Rock 6";
+  expect(built().count(best)).toBe(1);
+  const { count, deck } = built({
+    deck: {
+      commanders: ["Boss"],
+      cards: [{ oracleId: "Island Fan 3", quantity: 1 }],
+    },
+    constraints: [
+      lock("Mountain", 25),
+      lock("Island Fan 4"),
+      { oracleId: best, kind: "exclude", quantity: 1 },
+    ],
+  });
+  // Locking a Merfolk card is a hint, so more of them may join these two.
+  expect(count("Island Fan 3")).toBe(1);
+  expect(count("Island Fan 4")).toBe(1);
+  expect(count("Mountain")).toBeGreaterThanOrEqual(25);
+  expect(count(best)).toBe(0);
+  expect(deck.commanders).toEqual(["Boss"]);
+});
+
+describe("limits", () => {
+  const usd = Object.fromEntries(
+    [BOSS, ...pool].map(({ card }, n) => [card.oracleId, 0.5 + (n % 9)]),
+  );
+  const cost = (deck: CommanderDeck, owned: Record<string, number> = {}) =>
+    ["Boss", ...deck.cards.map((card) => card.oracleId)]
+      .filter((id) => !["Mountain", "Forest"].includes(id) && !owned[id])
+      .reduce((sum, id) => sum + (usd[id] ?? Number.NaN), 0);
+
+  it("never spends more than the budget", () => {
+    for (const budgetUsd of [10, 40, 90]) {
+      const { deck } = built({ limits: { budgetUsd }, usd });
+      expect(cost(deck)).toBeLessThanOrEqual(budgetUsd);
+    }
+  });
+  it("skips cards without a price if there is a budget", () => {
+    const { "Rock 6": _, ...known } = usd;
+    expect(
+      built({ limits: { budgetUsd: 500 }, usd: known }).count("Rock 6"),
+    ).toBe(0);
+  });
+  it("uses only owned cards, and says when they run out", () => {
+    const owned = { Boss: 1, "Rock 1": 1, "Bolt 1": 1 };
+    const { deck, notes } = built({ limits: { ownedOnly: true }, owned });
+    expect(deck.cards.map((card) => card.oracleId).sort()).toEqual([
+      "Bolt 1",
+      "Forest",
+      "Mountain",
+      "Rock 1",
+    ]);
+    expect(notes).toHaveLength(1);
+  });
+  it("adds fast mana Game Changers only when the bracket allows it", () => {
+    expect(built().count(TOMB)).toBe(0);
+    expect(built({ limits: { bracket: 4 } }).count(TOMB)).toBe(1);
+  });
+});
+
+describe("refuses", () => {
+  it("without a commander, or without room", () => {
+    expect(build({ deck: { commanders: [], cards: [] } })).toMatchObject({
+      codes: ["needs_commander"],
+    });
+    const full = [{ oracleId: "Mountain", quantity: 99 }];
+    expect(
+      build({ deck: { commanders: ["Boss"], cards: full } }),
+    ).toMatchObject({ codes: ["deck_full"] });
+  });
+  it("when a lock or a card in the deck breaks a limit", () => {
+    const usd = { Boss: 1, "Rock 1": 30 };
+    const limits = { budgetUsd: 20 };
+    expect(build({ limits, usd, constraints: [lock("Rock 1")] })).toMatchObject(
+      {
+        conflicts: [{ code: "over_budget" }],
+      },
+    );
+    // It is not locked, so it can simply be removed.
+    expect(
+      build({
+        limits,
+        usd,
+        deck: {
+          commanders: ["Boss"],
+          cards: [{ oracleId: "Rock 1", quantity: 1 }],
+        },
+      }),
+    ).toMatchObject({
+      conflicts: [
+        {
+          code: "over_budget",
+          resolutions: ["raise_budget", "remove_from_deck", "change_commander"],
+        },
+      ],
+    });
+  });
+});

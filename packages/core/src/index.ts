@@ -26,6 +26,11 @@ export {
   type ThemeId,
 } from "./analysis/themes.ts";
 export {
+  type BuildResult,
+  buildDeck,
+  type Candidate,
+} from "./build/build-deck.ts";
+export {
   type BuildCheck,
   type BuildLimits,
   type CardSupply,
