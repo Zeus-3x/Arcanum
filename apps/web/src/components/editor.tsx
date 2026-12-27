@@ -8,6 +8,7 @@ import { removeDeck, sendEdit } from "../deck-actions.ts";
 import type { DeckView } from "../deck-view.ts";
 import type { DeckEdit } from "../edit-deck.ts";
 import { explain } from "../explain.ts";
+import type { ExportFormat } from "../export-deck.ts";
 import { GROUPS, groupOf } from "../group-cards.ts";
 import { CardDetails } from "./card-details.tsx";
 import { CardSearch } from "./card-search.tsx";
@@ -451,6 +452,7 @@ export function Editor({ initial }: { initial: DeckView }) {
               </ul>
             </section>
           )}
+          <Export deck={deck} />
           <History
             deck={deck}
             onRestore={(version) => edit({ type: "restore", version })}
@@ -472,6 +474,51 @@ export function Editor({ initial }: { initial: DeckView }) {
         )}
       </main>
     </div>
+  );
+}
+
+function Export({ deck }: { deck: DeckView }) {
+  const [copied, setCopied] = useState("");
+  const link = (format: ExportFormat) =>
+    `/api/decks/${deck.id}/export?format=${format}`;
+  const copy = async () => {
+    try {
+      const response = await fetch(link("text"));
+      if (!response.ok) throw new Error("Export failed");
+      await navigator.clipboard.writeText(await response.text());
+      setCopied("Copied. Paste it into another deck site.");
+    } catch {
+      setCopied("Could not copy. Download the text file instead.");
+    }
+  };
+  return (
+    <details>
+      <summary>Export</summary>
+      {deck.validation.status !== "legal" && (
+        <p className="note">
+          This deck is not a complete legal deck yet. You can still export it.
+        </p>
+      )}
+      <p className="links">
+        <button type="button" onClick={copy}>
+          Copy as text
+        </button>
+        <a href={link("text")} download>
+          Text file
+        </a>
+        <a href={link("csv")} download>
+          Spreadsheet (CSV)
+        </a>
+        <a href={link("backup")} download>
+          Full backup
+        </a>
+      </p>
+      <p role="status">{copied}</p>
+      <p className="note">
+        Only the full backup keeps your locks and exclusions. Open it from “New
+        deck” to restore it. History is not included.
+      </p>
+    </details>
   );
 }
 

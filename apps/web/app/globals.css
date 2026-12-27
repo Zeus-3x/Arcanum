@@ -388,3 +388,10 @@ summary {
 .collection .actions {
   margin-left: 0;
 }
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0;
+}

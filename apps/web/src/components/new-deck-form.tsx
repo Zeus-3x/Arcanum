@@ -13,7 +13,7 @@ export function NewDeckForm() {
     <form action={submit} className="new-deck">
       <label>
         Deck name
-        <input name="name" required maxLength={100} defaultValue={state.name} />
+        <input name="name" maxLength={100} defaultValue={state.name} />
       </label>
       <label>
         Paste a decklist (optional)
@@ -24,6 +24,14 @@ export function NewDeckForm() {
           placeholder={
             "Commander\n1 Krenko, Mob Boss\n\nDeck\n1 Sol Ring\n30 Mountain"
           }
+        />
+      </label>
+      <label>
+        Or open a list or backup file
+        <input
+          name="file"
+          type="file"
+          accept=".txt,.json,text/plain,application/json"
         />
       </label>
       {state.errors.length > 0 && (

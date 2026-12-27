@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 
 const LIST = "Commander\n1 Goblin Boss\n\nDeck\n1 Ring\n98 Mountain";
@@ -167,4 +168,40 @@ test("pages fit the screen", async ({ page }) => {
   await look(page, "Find cards");
   await expect(search(page).getByRole("listitem").first()).toBeVisible();
   expect(await overflow()).toBeLessThanOrEqual(0);
+});
+
+test("a backup restores the deck with its locks", async ({ page }) => {
+  await create(page, LIST);
+  await button(page, "Lock Ring").click();
+  await expect(button(page, "Unlock Ring")).toBeVisible();
+  await page.getByText("Export", { exact: true }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Full backup" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toBe(`${test.info().title}.json`);
+
+  await page.goto("/");
+  await page.getByLabel("Deck name").fill("Restored");
+  await page.getByLabel("Or open a list or backup file").setInputFiles({
+    name: "deck.json",
+    mimeType: "application/json",
+    buffer: await readFile(await download.path()),
+  });
+  await button(page, "Create deck").click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Restored" }),
+  ).toBeVisible();
+  await expect(status(page)).toContainText("Legal deck");
+  await expect(button(page, "Unlock Ring")).toBeVisible();
+});
+
+test("copy as text", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await create(page, LIST);
+  await page.getByText("Export", { exact: true }).click();
+  await button(page, "Copy as text").click();
+  await expect(page.getByText("Copied.")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "Commander\n1 Goblin Boss\n\nDeck\n98 Mountain\n1 Ring\n",
+  );
 });
