@@ -134,7 +134,7 @@ async function readVersion(
     eq(deckVersions.number, number),
   );
   const [version] = await db.select().from(deckVersions).where(where);
-  if (!version) throw new Error(`Version ${number} does not exist`);
+  if (!version) throw new RangeError(`Version ${number} does not exist`);
   const entries = await db
     .select()
     .from(deckEntries)
