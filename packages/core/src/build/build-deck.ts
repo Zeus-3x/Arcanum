@@ -4,17 +4,11 @@ import { COMPANIONS, DECK_SIZE } from "../commander/config.ts";
 import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
 import type { Conflict } from "../constraints.ts";
-import {
-  colorShares,
-  colorsGiven,
-  mostDuals,
-  splitBasics,
-} from "./build-lands.ts";
+import { colorShares, colorsGiven, splitBasics } from "./build-lands.ts";
 import {
   type BuildInput,
   type BuildReason,
   indexCards,
-  isExpensive,
   isLand,
   known,
   openWorkbench,
@@ -139,7 +133,7 @@ export function buildDeck(input: BuildInput): BuildResult {
     const left = room - picked.length - Math.max(0, landsWanted() - landsNow);
     const most = Math.max(0, money - landMoney);
     const share = mostToSpend(most, left);
-    const high = isExpensive(manaValue, spellCount);
+    const high = bench.isExpensive(manaValue, spellCount);
     const needs = bench.needs();
     let best: Spell | undefined;
     let bestScore = Number.NEGATIVE_INFINITY;
@@ -225,7 +219,7 @@ export function buildDeck(input: BuildInput): BuildResult {
     let left = count;
     // Some basics always stay, for cards that search for them and against cards that punish the rest.
     const mostNow = Math.min(
-      mostDuals(identity) - duals,
+      bench.mostSpecialLands - duals,
       count - identity.length,
     );
     let added = 0;

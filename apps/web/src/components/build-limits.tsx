@@ -121,6 +121,8 @@ export function BuildLimitsForm({
         lists{pricesFrom && ` on ${pricesFrom}`}. Shipping is not included.
         Brackets are Wizards’ guidance, not a rule, and only Game Changers are
         checked so far. Without a bracket, new cards stay within Bracket 3.
+        Brackets 4 and 5 build a faster deck, with cheaper cards and more ways
+        to find the best ones.
       </p>
     </details>
   );

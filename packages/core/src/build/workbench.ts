@@ -1,4 +1,9 @@
-import { type Goal, ROLE_GOALS, rolesOf } from "../analysis/card-roles.ts";
+import {
+  type Goal,
+  ROLE_GOALS,
+  roleGoals,
+  rolesOf,
+} from "../analysis/card-roles.ts";
 import {
   isStrayPayoff,
   isThreat,
@@ -28,7 +33,9 @@ import {
   basicsFor,
   colorsExpected,
   dualValue,
+  landDrawbacks,
   landTypesWanted,
+  mostDuals,
 } from "./build-lands.ts";
 
 /** A legal card the builder may add. */
@@ -72,6 +79,8 @@ export interface Spell {
   card: RulesCard;
   id: string;
   score: number;
+  /** Mana it usually takes, which is less than printed for cards with a free way to cast them. */
+  cost: number;
   /** Tags it shares with a commander. */
   shared: string[];
   sets: number;
@@ -94,10 +103,6 @@ const WEIGHTS = {
   synergy: 1.2,
   preferred: 5,
   owned: 0.3,
-  /** Per mana over 2. */
-  cost: 0.12,
-  /** Extra per mana over 3 while the deck is already expensive. */
-  costWhenHigh: 0.25,
   /** Per extra symbol of one color, per extra color in the deck. */
   strictColors: 0.15,
   price: 0.25,
@@ -112,12 +117,51 @@ const WEIGHTS = {
 };
 /** How much a theme part counts for a card that already does something needed more. */
 const PART_AS_WELL = 0.6;
-const HIGH_AVERAGE = 3.3;
 /** A single card may use this many times an even share of the money left. */
 export const PRICE_SHARE = 4;
 /** Without a chosen bracket, picks stay within this one's guidelines. */
 const DEFAULT_BRACKET = 3;
 const THREATS: Goal = { min: 16, aim: 24, max: 40 };
+/** Fast decks win with a few cards they can find, so they need fewer. */
+const FAST_THREATS: Goal = { min: 14, aim: 16, max: 28 };
+
+/** How much speed matters. Starting values, tuned by reading decks. */
+interface Pace {
+  /** Per mana over 2. */
+  cost: number;
+  /** Extra per mana over 3 while the deck is already expensive. */
+  costWhenHigh: number;
+  /** The average mana value from which a deck is expensive. */
+  high: number;
+  /** For a land that always enters tapped, beside what every deck loses. */
+  tapped: number;
+  fast: boolean;
+}
+const NORMAL: Pace = {
+  cost: 0.12,
+  costWhenHigh: 0.25,
+  high: 3.3,
+  tapped: 0,
+  fast: false,
+};
+const PACES: Record<number, Pace> = {
+  4: {
+    cost: 0.25,
+    costWhenHigh: 0.35,
+    high: 2.6,
+
+    tapped: 0.5,
+    fast: true,
+  },
+  5: { cost: 0.35, costWhenHigh: 0.5, high: 2.1, tapped: 1, fast: true },
+};
+/** Mana to add for cards that cost more than their mana value. */
+const HIDDEN_COST = 3;
+/** Lands that make two mana at once, in a fast deck. As good as a land with two colors. */
+const SOL_LAND = 1.2;
+/** What keeps one from working early, or for every card. */
+const SOL_LAND_LIMITS =
+  /^(?:tapland|restricted-mana|land-count-matters|opponent-life-loss-matters|sacrifice-self|high-mana-value-matters)$/;
 const COUNTERSPELLS: Goal = { min: 5, aim: 8, max: 12 };
 const PROTECTION: Goal = { min: 3, aim: 5, max: 9 };
 /** From this many sets on, reprints are worth giving as a reason. */
@@ -148,6 +192,19 @@ const isFastMana = (card: RulesCard, tags: readonly string[]) =>
     tags.includes(tag),
   );
 
+/** Costs nothing and makes mana, like Chrome Mox. Fast decks give up a card for that, but not a whole hand. */
+const isFreeMana = (card: RulesCard, tags: readonly string[]) =>
+  card.faces[0]?.manaCost === "{0}" &&
+  tags.includes("manaless-value") &&
+  (tags.includes("mana-rock") || tags.includes("mana-egg")) &&
+  !tags.includes("ditch-hand");
+
+/** It takes more mana or time than its mana value says, like suspended cards and those with X. */
+const costsMore = (card: RulesCard, tags: readonly string[]) =>
+  card.faces[0]?.manaCost.includes("{X}") ||
+  tags.includes("more-expensive-than-mv") ||
+  tags.includes("spell-with-no-casting-cost");
+
 export const isLand = (card: RulesCard) => hasType(card, "Land");
 const text = (card: RulesCard) =>
   card.faces.map((face) => face.oracleText).join("\n");
@@ -165,15 +222,22 @@ const SCARCE = { before: "2003-07-28", sets: 4 };
 const GAME_CHANGER_QUALITY = 0.9;
 /** The other kinds, like combo pieces and tutors, are only as good as what the deck does with them. */
 const STRONG_ALONE = new Set(["disruption", "resource_advantage"]);
+/** A fast deck has cards worth finding, and uses early mana well. */
+const isStrongIfFast = (kind: string, tags: readonly string[]) =>
+  (kind === "permanent_fast_mana" && !tags.includes("ditch-hand")) ||
+  // Some only find a card by exiling the library, or put it in the graveyard.
+  (kind === "tutors" && FINDS_A_CARD.some((tag) => tags.includes(tag)));
+const FINDS_A_CARD = ["tutor-to-hand", "tutor-to-top", "tutor-to-battlefield"];
 /** Even on a small budget, prices up to about this hardly count. In cents. */
 const CHEAP = 500;
 /** From here on even a player without a budget would rather have a cheaper card. In cents. */
 const DEAR = 5000;
 /** From 0 to about 1. Only a hint, since a card printed once may be just as good. */
 const qualityOf = (
-  { card, sets, commanderSets }: Candidate,
+  { card, tags, sets, commanderSets }: Candidate,
   newSince: string,
   usd: number,
+  fast: boolean,
 ) => {
   const reprints =
     (Math.log(1 + sets) + Math.log(1 + commanderSets)) / Math.log(41 * 21);
@@ -181,10 +245,11 @@ const qualityOf = (
   const { base, perPrice, most } =
     released < newSince ? DEMAND.old : DEMAND.new;
   const scarce = released < SCARCE.before && sets <= SCARCE.sets;
+  const kind = GAME_CHANGERS.get(card.oracleId) ?? "";
   return Math.max(
     reprints,
     scarce ? 0 : Math.min(most, base + perPrice * Math.log(1 + usd)),
-    STRONG_ALONE.has(GAME_CHANGERS.get(card.oracleId) ?? "")
+    STRONG_ALONE.has(kind) || (fast && isStrongIfFast(kind, tags))
       ? GAME_CHANGER_QUALITY
       : 0,
   );
@@ -213,8 +278,8 @@ const needFor = ({ min, aim, max }: Goal, count: number, part = false) =>
           ? Math.max(-0.8, -0.15 * (count - max + 1))
           : -0.8 - 0.3 * (count - max);
 
-export const isExpensive = (manaValue: number, spells: number) =>
-  spells > 0 && manaValue / spells > HIGH_AVERAGE;
+const isExpensive = (manaValue: number, spells: number, high: number) =>
+  spells > 0 && manaValue / spells > high;
 
 /** How many rules the deck breaks. */
 export const countErrors = (
@@ -327,7 +392,8 @@ export function openWorkbench(
     : undefined;
   if (mainType) supported.add(`typal-${mainType.toLowerCase()}`);
 
-  const goals = buildGoals(theme, mainType, identity);
+  const pace = PACES[limits.bracket ?? DEFAULT_BRACKET] ?? NORMAL;
+  const goals = buildGoals(theme, mainType, identity, limits.bracket);
   const newSince = newCardsSince(input.candidates);
   const useBracket = BRACKETS.find(
     ({ number }) => number === (limits.bracket ?? DEFAULT_BRACKET),
@@ -386,7 +452,15 @@ export function openWorkbench(
     .map((candidate): Spell => {
       const { card, tags } = candidate;
       const id = card.oracleId;
-      const fastMana = isFastMana(card, tags);
+      const fastMana =
+        isFastMana(card, tags) || (pace.fast && isFreeMana(card, tags));
+      const cost = !pace.fast
+        ? card.manaValue
+        : costsMore(card, tags)
+          ? card.manaValue + HIDDEN_COST
+          : tags.includes("manaless-value")
+            ? Math.min(1, card.manaValue)
+            : card.manaValue;
       const fits = goals.flatMap((goal, index) =>
         goal.fits(card, tags) ? [index] : [],
       );
@@ -427,12 +501,13 @@ export function openWorkbench(
         : 0;
       const priceCost = priceCostOf(id);
       const score =
-        WEIGHTS.quality * qualityOf(candidate, newSince, usd.get(id) ?? 0) +
+        WEIGHTS.quality *
+          qualityOf(candidate, newSince, usd.get(id) ?? 0, pace.fast) +
         WEIGHTS.synergy * synergy +
         (preferred.has(id) ? WEIGHTS.preferred : 0) +
         (fastMana ? WEIGHTS.fastMana : 0) +
         (owned && own(id) ? WEIGHTS.owned : 0) -
-        WEIGHTS.cost * Math.max(0, card.manaValue - 2) -
+        pace.cost * Math.max(0, cost - 2) -
         WEIGHTS.strictColors * Math.max(0, strict - 1) * (identity.length - 1) -
         priceCost -
         (DRAWBACKS.some((tag) => tags.includes(tag)) ? WEIGHTS.drawback : 0) -
@@ -443,6 +518,7 @@ export function openWorkbench(
         card,
         id,
         score,
+        cost,
         shared,
         sets: candidate.sets,
         fits,
@@ -499,7 +575,11 @@ export function openWorkbench(
     landCards,
     wantedLands,
     /** Whether the deck's cards cost a lot on average. */
-    expensive: isExpensive(manaValue, spellCount),
+    expensive: isExpensive(manaValue, spellCount, pace.high),
+    isExpensive: (manaValue: number, spells: number) =>
+      isExpensive(manaValue, spells, pace.high),
+    /** The most lands to add that are not basic. */
+    mostSpecialLands: Math.max(mostDuals(identity), pace.fast ? 3 : 0),
     /** Cents left of the budget. Infinite without one. */
     money,
     cents,
@@ -523,9 +603,7 @@ export function openWorkbench(
         spell.fastMana ? 0 : Number.NEGATIVE_INFINITY,
         roleValue(spell.fits, needs, goals),
       ) -
-      (expensive
-        ? WEIGHTS.costWhenHigh * Math.max(0, spell.card.manaValue - 3)
-        : 0),
+      (expensive ? pace.costWhenHigh * Math.max(0, spell.cost - 3) : 0),
     /** Lands that make several of the deck's colors, best first. */
     rankLands: (shares: ReadonlyMap<Color, number>) =>
       landCards
@@ -534,19 +612,25 @@ export function openWorkbench(
             !isBasicLand(card) && !tags.includes("mass-land-denial"),
         )
         .flatMap((candidate) => {
-          const { card, sets } = candidate;
+          const { card, sets, tags } = candidate;
           const colors = colorsExpected(card, identity, basics, shares);
-          const value = dualValue(
-            card,
-            colors,
-            shares,
-            wantedLands.some((type) => hasType(card, type)),
-          );
+          const value =
+            pace.fast &&
+            tags.includes("sol-land") &&
+            !tags.some((tag) => SOL_LAND_LIMITS.test(tag))
+              ? SOL_LAND
+              : dualValue(
+                  card,
+                  colors,
+                  shares,
+                  wantedLands.some((type) => hasType(card, type)),
+                );
           const id = card.oracleId;
           if (value === undefined) return [];
           const score =
             value +
-            qualityOf(candidate, newSince, usd.get(id) ?? 0) +
+            qualityOf(candidate, newSince, usd.get(id) ?? 0, pace.fast) -
+            (landDrawbacks(card).slow === "always" ? pace.tapped : 0) +
             (preferred.has(id) ? WEIGHTS.preferred : 0) +
             (owned && own(id) ? WEIGHTS.owned : 0) -
             priceCostOf(id);
@@ -629,14 +713,18 @@ function buildGoals(
   theme: Theme | undefined,
   mainType: string | undefined,
   identity: readonly Color[],
+  bracket: number | undefined,
 ): BuildGoal[] {
   const roles = Object.entries({
     ...(theme?.needsCommander && { protection: PROTECTION }),
     // Only blue has enough counterspells, so the theme itself cannot ask for them.
     ...(theme === THEMES.control &&
       identity.includes("U") && { stack_interaction: COUNTERSPELLS }),
-    ...(theme?.goals ?? ROLE_GOALS),
+    ...roleGoals(theme, bracket, identity.includes("U")),
   });
+  const themeOnly = (role: string) =>
+    !(role in ROLE_GOALS) &&
+    (role in (theme?.goals ?? {}) || role === "protection");
   return [
     ...(theme?.parts ?? []).flatMap((part): BuildGoal[] => {
       const { best } = part;
@@ -672,13 +760,18 @@ function buildGoals(
     ...roles.map(
       ([role, goal]): BuildGoal => ({
         label: role,
-        ...(!(role in ROLE_GOALS) && { themeRole: true }),
+        ...(themeOnly(role) && { themeRole: true }),
         goal,
         weight: 1,
         fits: (_, tags) => rolesOf(tags).some((each) => each === role),
       }),
     ),
-    { label: "threat", goal: THREATS, weight: 0.8, fits: isThreat },
+    {
+      label: "threat",
+      goal: PACES[bracket ?? 0] ? FAST_THREATS : THREATS,
+      weight: 0.8,
+      fits: isThreat,
+    },
   ];
 }
 

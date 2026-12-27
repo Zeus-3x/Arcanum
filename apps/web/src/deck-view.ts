@@ -93,7 +93,9 @@ export async function deckView(
     deck.cards,
     deck.validation.colorIdentity,
   );
-  const roles = hasTags ? analyzeRoles(deck.content, deck.cards, tags) : null;
+  const roles = hasTags
+    ? analyzeRoles(deck.content, deck.cards, tags, deck.limits.bracket)
+    : null;
   return {
     id: deck.id,
     name: deck.name,

@@ -22,6 +22,7 @@ const AWKWARD = [
   /if you control no [^.]*, sacrifice this land/i,
   /return this land to its owner's hand|gains control of this land/i,
   /this land doesn't untap/i,
+  /sacrifice two untapped lands/i,
   // Lands have no color, so this needs a colored permanent first.
   /color of a permanent you control/i,
   /deals [2-9] damage to you/i,

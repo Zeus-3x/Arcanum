@@ -111,7 +111,7 @@ export function suggestSwaps(input: BuildInput, oracleId: string): SwapResult {
       (
         findProblems(next, cards, analyzeMana(next, cards, identity), {
           tagsOf,
-          roles: analyzeRoles(next, cards, tagsOf),
+          roles: analyzeRoles(next, cards, tagsOf, input.limits.bracket),
         }) ?? []
       ).map(({ code, message }) => [`${code} ${kindOf(message)}`, message]),
     );

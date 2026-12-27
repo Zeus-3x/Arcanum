@@ -251,6 +251,43 @@ it("uses the money it is given, but not on cards that are only scarce", () => {
   ).toBe(0);
 });
 
+it("builds faster decks for brackets 4 and 5", () => {
+  const fight = { ...RED, tags: ["spot-removal"], sets: 4 };
+  const mana = ["mana-rock", "ramp", "manaless-value"];
+  const candidates = [
+    ...pool,
+    ...many(20, "Slow", "Instant", { ...fight, manaValue: 5 }),
+    ...many(20, "Quick", "Instant", { ...fight, manaValue: 1 }),
+    ...many(20, "Finder", "Sorcery", { ...RED, tags: ["tutor"] }),
+    make("Mox", "Artifact", { manaCost: "{0}", manaValue: 0, tags: mana }),
+    make("Suspended Mox", "Artifact", {
+      manaCost: "",
+      manaValue: 0,
+      tags: [...mana, "spell-with-no-casting-cost"],
+    }),
+  ];
+  const all = new Map(candidates.map(({ card }) => [card.oracleId, card]));
+  const [normal, high, top] = [3, 4, 5].map((bracket) => {
+    const { deck, count } = built({ candidates, limits: { bracket } });
+    const names = deck.cards.map((card) => card.oracleId);
+    const spells = names.flatMap((id) => {
+      const card = all.get(id);
+      return card && !card.faces[0]?.typeLine.includes("Land") ? [card] : [];
+    });
+    return {
+      count,
+      tutors: names.filter((id) => id.startsWith("Finder")).length,
+      average: spells.reduce((n, c) => n + c.manaValue, 0) / spells.length,
+    };
+  });
+  expect(high?.average).toBeLessThan(normal?.average ?? 0);
+  expect(normal?.tutors).toBe(0);
+  expect(high?.tutors).toBeGreaterThanOrEqual(3);
+  expect(top?.tutors).toBeGreaterThan(high?.tutors ?? 0);
+  expect(high?.count("Mox")).toBe(1);
+  expect(high?.count("Suspended Mox")).toBe(0);
+});
+
 it("prefers cards that also fit the theme, and skips cards with no job", () => {
   const { count } = built({
     deck: { commanders: ["Boss"], cards: [], theme: "typal" },

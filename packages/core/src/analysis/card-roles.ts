@@ -85,6 +85,40 @@ export const ROLE_GOALS: Partial<Record<Role, Goal>> = {
   sweeper: { min: 2, aim: 6, max: 7 },
 };
 
+/**
+ * Brackets 4 and 5 end games in about five turns or fewer. Those decks find their best cards, stop others from
+ * winning, and have less time for board wipes. Starting values, like the goals above.
+ */
+const FAST_GOALS: Record<
+  number,
+  { tutor: Goal; stack_interaction: Goal; sweeper: Goal }
+> = {
+  4: {
+    tutor: { min: 3, aim: 5, max: 8 },
+    stack_interaction: { min: 4, aim: 7, max: 10 },
+    sweeper: { min: 1, aim: 2, max: 3 },
+  },
+  5: {
+    tutor: { min: 5, aim: 8, max: 12 },
+    stack_interaction: { min: 6, aim: 10, max: 14 },
+    sweeper: { min: 0, aim: 1, max: 2 },
+  },
+};
+
+/** How many cards of each role to aim for. */
+export function roleGoals(
+  theme: Theme | undefined,
+  bracket: number | undefined,
+  /** Only blue has enough counterspells to ask for them. */
+  hasBlue: boolean,
+): Partial<Record<Role, Goal>> {
+  const goals = theme?.goals ?? ROLE_GOALS;
+  const fast = FAST_GOALS[bracket ?? 0];
+  if (!fast) return goals;
+  const { stack_interaction, ...others } = fast;
+  return { ...goals, ...others, ...(hasBlue && { stack_interaction }) };
+}
+
 /** Official decks run up to about this many lands fewer than the formula. */
 const LAND_RANGE = 3;
 const CHEAP = 2;
@@ -128,9 +162,15 @@ export function analyzeRoles(
   deck: CommanderDeck,
   cards: ReadonlyMap<string, RulesCard>,
   tagsOf: ReadonlyMap<string, readonly string[]>,
+  /** The highest bracket the deck may be, if chosen. */
+  bracket?: number,
 ): RoleAnalysis {
   const theme: Theme | undefined = deck.theme && THEMES[deck.theme];
-  const goals = theme?.goals ?? ROLE_GOALS;
+  const goals = roleGoals(
+    theme,
+    bracket,
+    deck.commanders.some((id) => cards.get(id)?.colorIdentity.includes("U")),
+  );
   const found = new Map<Role, RoleCount>(
     ROLES.map(([role]) => {
       const goal = goals[role];
