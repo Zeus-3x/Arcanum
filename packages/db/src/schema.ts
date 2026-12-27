@@ -1,4 +1,4 @@
-import type { BuildLimits } from "@arcanum/core";
+import type { BuildLimits, BuildReason } from "@arcanum/core";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -223,6 +223,8 @@ export const deckEntries = pgTable(
     zone: deckZone().notNull(),
     oracleId: uuid().notNull(),
     quantity: integer().notNull(),
+    /** Why the deck builder added it. Null for cards the player added. */
+    reasons: jsonb().$type<BuildReason[]>(),
   },
   (table) => [
     primaryKey({

@@ -1,0 +1,1 @@
+ALTER TABLE "deck_entries" ADD COLUMN "reasons" jsonb;

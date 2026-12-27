@@ -1,5 +1,6 @@
 import {
   type BuildLimits,
+  type BuildReason,
   brokenConstraints,
   type CommanderDeck,
   type Conflict,
@@ -56,6 +57,8 @@ export interface Deck {
   content: CommanderDeck;
   constraints: Constraint[];
   limits: BuildLimits;
+  /** Why the deck builder added a card, by Oracle ID. Cards the player added are missing. */
+  reasons: Map<string, BuildReason[]>;
   /** Checked against the current catalog each time, so it is never out of date. */
   validation: ValidationResult;
   /** Reasons the locked cards can never form a legal deck. */
@@ -127,7 +130,12 @@ async function readVersion(
     chosenColors: version.chosenColors,
     theme: isThemeId(version.theme) ? version.theme : undefined,
   };
-  return { parent: version.parent, content };
+  const reasons = new Map(
+    entries.flatMap(({ oracleId, reasons }) =>
+      reasons ? [[oracleId, reasons] as const] : [],
+    ),
+  );
+  return { parent: version.parent, content, reasons };
 }
 
 const readConstraints = (
@@ -211,6 +219,8 @@ async function writeVersion(
   parent: number | null,
   content: CommanderDeck,
   summary: string,
+  /** Reasons for the cards in it. Those for other cards are ignored. */
+  reasons: ReadonlyMap<string, BuildReason[]> = new Map(),
 ): Promise<number> {
   const [latest] = await tx
     .select({ number: max(deckVersions.number) })
@@ -231,7 +241,11 @@ async function writeVersion(
       oracleId,
       quantity: 1,
     })),
-    ...content.cards.map((card) => ({ zone: "main" as const, ...card })),
+    ...content.cards.map((card) => ({
+      zone: "main" as const,
+      ...card,
+      reasons: reasons.get(card.oracleId),
+    })),
     ...(content.companion
       ? [
           {
@@ -303,7 +317,7 @@ export async function loadDeck(
   return db.transaction(
     async (tx) => {
       const deck = await findDeck(tx, ownerId, deckId);
-      const { parent, content } = await readVersion(
+      const { parent, content, reasons } = await readVersion(
         tx,
         deckId,
         deck.currentVersion,
@@ -322,6 +336,7 @@ export async function loadDeck(
         content,
         constraints,
         limits: deck.limits,
+        reasons,
         validation: validateCommanderDeck(content, cards),
         lockConflicts: preflightConstraints(content, constraints, cards),
         cards,
@@ -364,12 +379,18 @@ export async function saveDeck(
   {
     summary,
     changeCommander = false,
-  }: { summary: string; changeCommander?: boolean },
+    reasons,
+  }: {
+    summary: string;
+    changeCommander?: boolean;
+    /** Why new cards were added. Cards that stay keep the reasons they had. */
+    reasons?: ReadonlyMap<string, BuildReason[]>;
+  },
 ): Promise<Deck> {
   const next = normalize(content);
   await db.transaction(async (tx) => {
     const deck = await lockDeck(tx, ref);
-    const { content: before } = await readVersion(
+    const { content: before, reasons: kept } = await readVersion(
       tx,
       deck.id,
       deck.currentVersion,
@@ -392,7 +413,14 @@ export async function saveDeck(
     await advance(
       tx,
       deck,
-      await writeVersion(tx, deck.id, deck.currentVersion, next, summary),
+      await writeVersion(
+        tx,
+        deck.id,
+        deck.currentVersion,
+        next,
+        summary,
+        new Map([...kept, ...(reasons ?? [])]),
+      ),
     );
   });
   return loadDeck(db, ref.ownerId, ref.deckId);
