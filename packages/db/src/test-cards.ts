@@ -88,7 +88,7 @@ export async function addTestCatalog(
         rarity: "common",
         releasedAt,
         finishes: [],
-        games: [],
+        games: ["paper"],
         images: [],
         prices: usd ? { usd } : {},
       }),
