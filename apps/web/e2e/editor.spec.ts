@@ -133,9 +133,14 @@ test("search shows more results and card details", async ({ page }) => {
   await page.getByLabel("Card name").fill("ring");
   await expect(search(page).getByRole("listitem")).toHaveCount(1);
   await search(page).getByRole("button", { name: /^Ring/ }).click();
-  await expect(
-    page.getByRole("complementary", { name: "Card details" }),
-  ).toContainText("Add two mana.");
+  const details = page.getByRole("complementary", { name: "Card details" });
+  await expect(details).toContainText("Add two mana.");
+  await details.getByText("Rulings (1)").click();
+  await expect(details.getByText("The ring is round.")).toBeVisible();
+  await expect(details).toContainText("Wizards of the Coast, 2020-01-02");
+  await page.getByLabel("Card name").fill("bolt");
+  await search(page).getByRole("button", { name: /^Bolt/ }).click();
+  await expect(details).toContainText("No rulings");
 });
 
 test("rename, restore and delete", async ({ page }) => {

@@ -1,5 +1,6 @@
 import type { CardView } from "../card-view.ts";
 import { Mana } from "./mana.tsx";
+import { Rulings } from "./rulings.tsx";
 
 export function CardDetails({
   card,
@@ -44,6 +45,7 @@ export function CardDetails({
         {card.gameChanger && " · Game Changer"}
         {card.releasesOn && ` · Not out until ${card.releasesOn}`}
       </p>
+      <Rulings key={`rulings ${card.oracleId}`} oracleId={card.oracleId} />
     </aside>
   );
 }

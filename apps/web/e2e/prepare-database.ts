@@ -1,6 +1,6 @@
-import { connect, databaseUrl } from "@arcanum/db";
+import { connect, databaseUrl, rulings } from "@arcanum/db";
 import { applyMigrations } from "@arcanum/db/migrate";
-import { addTestCatalog, recreateTemplate } from "@arcanum/db/testing";
+import { addTestCatalog, cardId, recreateTemplate } from "@arcanum/db/testing";
 
 await recreateTemplate(databaseUrl());
 await applyMigrations();
@@ -32,4 +32,11 @@ await addTestCatalog(db, [
     name: `Relic ${String(n).padStart(2, "0")}`,
   })),
 ]);
+await db.insert(rulings).values({
+  oracleId: cardId("Ring"),
+  position: 0,
+  source: "wotc",
+  publishedAt: "2020-01-02",
+  comment: "The ring is round.",
+});
 await db.$client.end();
