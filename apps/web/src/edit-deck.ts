@@ -1,5 +1,7 @@
 import {
   type CommanderDeck,
+  THEME_IDS,
+  THEMES,
   withCommanders,
   withCompanion,
   withCopies,
@@ -57,6 +59,10 @@ const deckEdit = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("companion"),
     oracleId: oracleId.nullable(),
+  }),
+  z.strictObject({
+    type: z.literal("theme"),
+    theme: z.enum(THEME_IDS).nullable(),
   }),
   z.strictObject({ type: z.literal("undo") }),
   z.strictObject({ type: z.literal("restore"), version: z.int().min(1) }),
@@ -178,6 +184,11 @@ async function apply(
           },
         }),
         `Chose ${edit.color} for ${await nameOf(edit.oracleId)}`,
+      );
+    case "theme":
+      return save(
+        (content) => ({ ...content, theme: edit.theme ?? undefined }),
+        edit.theme ? `Theme: ${THEMES[edit.theme].name}` : "Removed the theme",
       );
     case "lock":
       return setConstraints(db, ref, [

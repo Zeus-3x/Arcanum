@@ -1,4 +1,12 @@
-import type { Role, RoleAnalysis, RoleCount } from "@arcanum/core";
+import {
+  type Goal,
+  type Role,
+  type RoleAnalysis,
+  THEME_IDS,
+  THEMES,
+  type Theme,
+  type ThemeId,
+} from "@arcanum/core";
 
 const NAMES: Record<Role, string> = {
   ramp: "Ramp",
@@ -23,24 +31,32 @@ const NAMES: Record<Role, string> = {
 
 /** What the deck's cards do, beside general goals. */
 export function RoleReport({
-  analysis: { roles, untagged, suggestedLands },
+  analysis: { parts, roles, untagged, suggestedLands },
+  theme: themeId,
+  onTheme,
   lands,
   nameOf,
 }: {
   analysis: RoleAnalysis;
+  theme: ThemeId | undefined;
+  onTheme: (theme: ThemeId | null) => void;
   lands: number;
   nameOf: (oracleId: string) => string;
 }) {
   // Judging half a deck would only repeat that it is unfinished.
   const finished = suggestedLands !== undefined;
-  const row = ({ role, count, cards, goal }: RoleCount) => (
-    <li key={role}>
+  const theme: Theme | undefined = themeId && THEMES[themeId];
+  const row = (
+    name: string,
+    { count, cards, goal }: { count: number; cards: string[]; goal?: Goal },
+  ) => (
+    <li key={name}>
       <details>
         <summary>
-          {NAMES[role]}: {count}{" "}
+          {name}: {count}{" "}
           {goal && (
             <Advice count={count} goal={goal} finished={finished}>
-              {`aim for about ${goal.aim}, usually ${goal.min} to ${goal.max}`}
+              {`aim for about ${goal.aim}, ${goal.min} to ${goal.max} is fine`}
             </Advice>
           )}
         </summary>
@@ -56,6 +72,30 @@ export function RoleReport({
   return (
     <details className="role-report">
       <summary>What your cards do</summary>
+      <p className="check">
+        <label htmlFor="deck-theme">Deck theme</label>{" "}
+        <select
+          id="deck-theme"
+          value={themeId ?? ""}
+          onChange={(event) =>
+            onTheme((event.target.value || null) as ThemeId | null)
+          }
+        >
+          <option value="">No theme</option>
+          {THEME_IDS.map((id) => (
+            <option key={id} value={id}>
+              {THEMES[id].name}
+            </option>
+          ))}
+        </select>
+      </p>
+      {theme && (
+        <p>
+          {theme.summary} Watch out for {theme.weakness}.
+          {theme.needsCommander &&
+            " This plan leans heavily on your commander, so include ways to protect it or win without it."}
+        </p>
+      )}
       <ul>
         {suggestedLands && (
           <li>
@@ -65,12 +105,15 @@ export function RoleReport({
             </Advice>
           </li>
         )}
-        {roles.filter(({ goal }) => goal).map(row)}
+        {parts.map((part) => row(part.name, part))}
+        {roles
+          .filter(({ goal }) => goal)
+          .map((role) => row(NAMES[role.role], role))}
       </ul>
       {others.length > 0 && (
         <>
           <h3>Also in this deck</h3>
-          <ul>{others.map(row)}</ul>
+          <ul>{others.map((role) => row(NAMES[role.role], role))}</ul>
         </>
       )}
       {untagged.length > 0 && (
@@ -80,8 +123,10 @@ export function RoleReport({
       )}
       <p className="note">
         Roles come from Scryfall’s community tags, and some are wrong. A card
-        can have several. The numbers are general starting points, not rules: a
-        deck built around a theme often needs something else.
+        can have several.{" "}
+        {theme
+          ? "The numbers are starting points for this theme, not rules."
+          : "The numbers are general starting points, not rules. Choose a theme for closer advice."}
       </p>
     </details>
   );

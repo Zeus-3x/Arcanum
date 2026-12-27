@@ -1,4 +1,4 @@
-import { type CommanderDeck, writeCsv } from "@arcanum/core";
+import { type CommanderDeck, THEME_IDS, writeCsv } from "@arcanum/core";
 import type { Constraint, Deck } from "@arcanum/db";
 import { z } from "zod";
 
@@ -77,6 +77,8 @@ const backup = z.object({
   cards: z.array(z.object({ ...named, quantity })).max(5000),
   companion: z.object(named).nullable(),
   chosenColors: z.record(oracleId, z.enum(["W", "U", "B", "R", "G"])),
+  /** Missing from older backups. A theme we do not know is only advice, so the deck still opens. */
+  theme: z.enum(THEME_IDS).nullish().catch(null),
   constraints: z
     .array(
       z.object({
@@ -110,6 +112,7 @@ function toBackup({ name, content, constraints, cards }: ExportedDeck): string {
     })),
     companion: content.companion ? withName(content.companion) : null,
     chosenColors: { ...content.chosenColors },
+    theme: content.theme ?? null,
     constraints: constraints.map(
       ({ oracleId: id, kind, quantity: copies, printingId }) => ({
         ...withName(id),
@@ -153,8 +156,15 @@ export function readBackup(text: string): Backup | { error: string } {
       error: `This is not a deck backup we can read (${issue?.path.join(".") || "file"}: ${issue?.message}).`,
     };
   }
-  const { name, commanders, cards, companion, chosenColors, constraints } =
-    parsed.data;
+  const {
+    name,
+    commanders,
+    cards,
+    companion,
+    chosenColors,
+    theme,
+    constraints,
+  } = parsed.data;
   return {
     name,
     content: {
@@ -165,6 +175,7 @@ export function readBackup(text: string): Backup | { error: string } {
       })),
       companion: companion?.oracleId,
       chosenColors,
+      theme: theme ?? undefined,
     },
     constraints: constraints.map(
       ({ oracleId: id, kind, quantity: copies, printingId }) => ({

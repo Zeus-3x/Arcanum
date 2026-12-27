@@ -50,6 +50,7 @@ beforeAll(async () => {
       "Lim-Dûl's Vault",
     ].map((name, n) => ({ oracleId: id(name), quantity: n + 1 })),
     chosenColors: { [id("Boss, the Big")]: "W" },
+    theme: "tokens",
   });
   deck = await setConstraints(
     db,
@@ -75,7 +76,12 @@ it("writes text that reads back as the same deck", async () => {
   const { content, problems } = await readDeck(db, body);
   expect(problems).toEqual([]);
   expect(
-    sorted({ ...content, chosenColors: deck.content.chosenColors }),
+    // A plain list has no place for these.
+    sorted({
+      ...content,
+      chosenColors: deck.content.chosenColors,
+      theme: "tokens",
+    }),
   ).toEqual(sorted(deck.content));
 });
 
@@ -103,6 +109,15 @@ it("restores a backup with everything but history", async () => {
     version: 1,
   });
   expect(backup.names.get(cardId("Bolt"))).toBe("Bolt");
+});
+
+it("opens backups with no theme or one we do not know", () => {
+  const { theme, ...older } = JSON.parse(exportDeck(deck, "backup").body);
+  expect(theme).toBe("tokens");
+  for (const file of [older, { ...older, theme: "from-the-future" }])
+    expect(readBackup(JSON.stringify(file))).toMatchObject({
+      content: { theme: undefined, commanders: deck.content.commanders },
+    });
 });
 
 it("refuses damaged, foreign and contradictory backups", async () => {

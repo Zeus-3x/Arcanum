@@ -433,6 +433,8 @@ export function Editor({ initial }: { initial: DeckView }) {
           {size > 0 && deck.roles && (
             <RoleReport
               analysis={deck.roles}
+              theme={content.theme}
+              onTheme={(theme) => edit({ type: "theme", theme })}
               lands={deck.mana.lands}
               nameOf={nameOf}
             />

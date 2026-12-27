@@ -279,3 +279,29 @@ test("the role report counts cards and suggests lands", async ({ page }) => {
   await expect(report).toContainText("Single removal: 59 aim for");
   await expect(report).not.toContainText("suggested");
 });
+
+test("a theme changes the goals, and undo brings the old one back", async ({
+  page,
+}) => {
+  await create(page, LIST.replace("98 Mountain", "38 Mountain\n60 Bolt"));
+  await look(page, "Deck");
+  const report = deck(page).locator(".role-report");
+  const theme = report.getByLabel("Deck theme");
+  await report.getByText("What your cards do").click();
+  await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
+  await theme.selectOption("Spellslinger");
+  await expect(report).toContainText(
+    "Instants and sorceries: 60 High: aim for about 34",
+  );
+  await expect(report).toContainText("Board wipes: 0 Low: aim for about 4");
+  await expect(report).toContainText("leans heavily on your commander");
+  await page.reload();
+  await report.getByText("What your cards do").click();
+  await expect(theme).toHaveValue("spellslinger");
+  await theme.selectOption("Typal (one creature type)");
+  await expect(report).toContainText("Creatures of your main type (Goblin): 1");
+  await button(page, "Undo").click();
+  await expect(theme).toHaveValue("spellslinger");
+  await theme.selectOption("No theme");
+  await expect(report).toContainText("Board wipes: 0 Low: aim for about 6");
+});
