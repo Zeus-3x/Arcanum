@@ -102,6 +102,24 @@ async function lockDeck(tx: Transaction, ref: DeckRef): Promise<DeckRow> {
   return deck;
 }
 
+function toContent(
+  version: typeof deckVersions.$inferSelect,
+  entries: (typeof deckEntries.$inferSelect)[],
+): CommanderDeck {
+  const inZone = (zone: string) =>
+    entries.filter((entry) => entry.zone === zone);
+  return {
+    commanders: inZone("commander").map((entry) => entry.oracleId),
+    cards: inZone("main").map(({ oracleId, quantity }) => ({
+      oracleId,
+      quantity,
+    })),
+    companion: inZone("companion")[0]?.oracleId,
+    chosenColors: version.chosenColors,
+    theme: isThemeId(version.theme) ? version.theme : undefined,
+  };
+}
+
 async function readVersion(
   db: Database | Transaction,
   deckId: string,
@@ -118,18 +136,7 @@ async function readVersion(
     .from(deckEntries)
     .where(and(eq(deckEntries.deckId, deckId), eq(deckEntries.version, number)))
     .orderBy(deckEntries.oracleId);
-  const inZone = (zone: string) =>
-    entries.filter((entry) => entry.zone === zone);
-  const content: CommanderDeck = {
-    commanders: inZone("commander").map((entry) => entry.oracleId),
-    cards: inZone("main").map(({ oracleId, quantity }) => ({
-      oracleId,
-      quantity,
-    })),
-    companion: inZone("companion")[0]?.oracleId,
-    chosenColors: version.chosenColors,
-    theme: isThemeId(version.theme) ? version.theme : undefined,
-  };
+  const content = toContent(version, entries);
   const reasons = new Map(
     entries.flatMap(({ oracleId, reasons }) =>
       reasons ? [[oracleId, reasons] as const] : [],
@@ -352,6 +359,70 @@ export const listDecks = (db: Database, ownerId: string) =>
     .from(decks)
     .where(eq(decks.ownerId, ownerId))
     .orderBy(desc(decks.updatedAt));
+
+export interface DeckSummary {
+  id: string;
+  name: string;
+  updatedAt: Date;
+  /** Cards that count towards the 100. */
+  size: number;
+  status: ValidationResult["status"];
+  colorIdentity: ValidationResult["colorIdentity"];
+  /** Those the catalog knows. */
+  commanders: Card[];
+}
+
+/** Every deck with what a list of decks shows, last changed first. */
+export async function deckSummaries(
+  db: Database,
+  ownerId: string,
+): Promise<DeckSummary[]> {
+  const rows = await db
+    .select({ deck: decks, version: deckVersions })
+    .from(decks)
+    .innerJoin(
+      deckVersions,
+      and(
+        eq(deckVersions.deckId, decks.id),
+        eq(deckVersions.number, decks.currentVersion),
+      ),
+    )
+    .where(eq(decks.ownerId, ownerId))
+    .orderBy(desc(decks.updatedAt));
+  const entries = await db
+    .select({ entry: deckEntries })
+    .from(deckEntries)
+    .innerJoin(
+      decks,
+      and(
+        eq(decks.id, deckEntries.deckId),
+        eq(decks.currentVersion, deckEntries.version),
+      ),
+    )
+    .where(eq(decks.ownerId, ownerId))
+    .orderBy(deckEntries.oracleId);
+  const cards = await findCardsById(
+    db,
+    entries.map(({ entry }) => entry.oracleId),
+  );
+  const byDeck = Map.groupBy(entries, ({ entry }) => entry.deckId);
+  return rows.map(({ deck, version }) => {
+    const content = toContent(
+      version,
+      (byDeck.get(deck.id) ?? []).map(({ entry }) => entry),
+    );
+    const { status, colorIdentity } = validateCommanderDeck(content, cards);
+    return {
+      id: deck.id,
+      name: deck.name,
+      updatedAt: deck.updatedAt,
+      size: [...copiesOf(content).values()].reduce((sum, n) => sum + n, 0),
+      status,
+      colorIdentity,
+      commanders: content.commanders.flatMap((id) => cards.get(id) ?? []),
+    };
+  });
+}
 
 export async function listVersions(
   db: Database,

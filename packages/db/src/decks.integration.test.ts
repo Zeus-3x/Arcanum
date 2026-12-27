@@ -6,6 +6,7 @@ import {
   type Deck,
   DeckConflictError,
   type DeckRef,
+  deckSummaries,
   deleteDeck,
   listDecks,
   listVersions,
@@ -138,6 +139,28 @@ describe("saved decks", () => {
       (await listVersions(db, ownerId, v1.id)).map((v) => v.number),
     ).toEqual([3, 2, 1]);
     await expect(undo(db, ref(again))).rejects.toThrow("changed since");
+  });
+
+  it("summarizes the version each deck shows now", async () => {
+    const goblins = await createDeck(
+      db,
+      ownerId,
+      "Goblins",
+      content(GOBLIN, { Mountain: 99 }),
+    );
+    const undone = await edit(goblins, content(GOBLIN, { Ring: 1 }));
+    await undo(db, ref(undone));
+    await createDeck(db, ownerId, "Empty");
+    expect(await deckSummaries(db, ownerId)).toMatchObject([
+      { name: "Empty", size: 0, status: "illegal", commanders: [] },
+      {
+        name: "Goblins",
+        size: 100,
+        status: "legal",
+        colorIdentity: ["R"],
+        commanders: [{ oracleId: goblins.content.commanders[0] }],
+      },
+    ]);
   });
 
   it("has nothing to undo at the first version", async () => {
