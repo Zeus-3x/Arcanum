@@ -216,6 +216,26 @@ it("judges new cards by their price, since they had no time for reprints", () =>
   expect(count("Ignored")).toBe(0);
 });
 
+it("prefers cards that also fit the theme, and skips cards with no job", () => {
+  const { count } = built({
+    deck: { commanders: ["Boss"], cards: [], theme: "typal" },
+    candidates: [
+      ...pool,
+      ...many(40, "Goblin", "Creature — Goblin", { ...RED, power: "1" }),
+      // Printed less often than most of the Rocks.
+      make("Mana Goblin", "Creature — Goblin", {
+        ...RED,
+        tags: ["ramp"],
+        sets: 3,
+        power: "1",
+      }),
+      make("Trinket", "Artifact", { sets: 6 }),
+    ],
+  });
+  expect(count("Mana Goblin")).toBe(1);
+  expect(count("Trinket")).toBe(0);
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });

@@ -92,7 +92,11 @@ const WEIGHTS = {
   wrongSupport: 2.5,
   /** A payoff for a plan this deck does not have. */
   strayPayoff: 1.5,
+  /** It does nothing the deck asks for and has no link to a commander. */
+  noJob: 0.8,
 };
+/** How much a theme part counts for a card that already does something needed more. */
+const PART_AS_WELL = 0.6;
 const HIGH_AVERAGE = 3.3;
 /** Without a chosen bracket, picks stay within this one's guidelines. */
 const DEFAULT_BRACKET = 3;
@@ -102,9 +106,9 @@ const PROTECTION: Goal = { min: 3, aim: 5, max: 9 };
 /** From this many sets on, reprints are worth giving as a reason. */
 const OFTEN_PRINTED = 10;
 
-/** Tags that say what a commander cares about. The rest describe names, cycles or card styles. */
+/** Tags that say what a commander cares about. The rest describe names, cycles or card styles, or a cost like giving up a land. */
 const MEANINGFUL =
-  /-matters$|^synergy-|^typal-(?!creature$)|landfall|^reanimate|^sacrifice-outlet|repeatable-creature-tokens|cast-trigger-you|blood-artist|lifegain|mill|flicker/;
+  /-matters$|^synergy-|^typal-(?!creature$)|landfall|^reanimate|^sacrifice-outlet-(?:creature|artifact|universal)$|repeatable-creature-tokens|cast-trigger-you|blood-artist|lifegain|mill|flicker/;
 /** Cards that do little unless the rest of the deck plays along. */
 const NEEDS_SUPPORT =
   /^synergy-(?!instant$|sorcery$|token|creature$)|^typal-(?!creature$)/;
@@ -144,14 +148,19 @@ function newCardsSince(candidates: readonly Candidate[]): string {
   return `${Number(newest.slice(0, 4)) - NEW_YEARS}${newest.slice(4)}`;
 }
 
-const needFor = ({ min, aim, max }: Goal, count: number) =>
+/** Past its aim, a theme can still use a few more cards, and a role only takes up space. */
+const needFor = ({ min, aim, max }: Goal, count: number, part = false) =>
   count < min
     ? 1.5
     : count < aim
       ? 1.5 - (0.9 * (count - min + 1)) / (aim - min + 1)
       : count < max
-        ? -0.25
-        : -0.8;
+        ? part
+          ? 0.4
+          : -0.25
+        : part
+          ? Math.max(-0.8, -0.15 * (count - max + 1))
+          : -0.8 - 0.3 * (count - max);
 
 export const isExpensive = (manaValue: number, spells: number) =>
   spells > 0 && manaValue / spells > HIGH_AVERAGE;
@@ -342,7 +351,8 @@ export function openWorkbench(
         (needs.length > 0 && !needs.some((tag) => supported.has(tag))
           ? WEIGHTS.wrongSupport
           : 0) -
-        (isStrayPayoff(card, tags, deck.theme) ? WEIGHTS.strayPayoff : 0);
+        (isStrayPayoff(card, tags, deck.theme) ? WEIGHTS.strayPayoff : 0) -
+        (fits.length === 0 && shared.length === 0 ? WEIGHTS.noJob : 0);
       return {
         card,
         id,
@@ -390,11 +400,12 @@ export function openWorkbench(
     /** How much each goal wants another card now. */
     needs: () =>
       goals.map(
-        ({ goal, weight }, index) => weight * needFor(goal, counts[index] ?? 0),
+        ({ goal, weight, part }, index) =>
+          weight * needFor(goal, counts[index] ?? 0, part),
       ),
     scoreNow: (spell: Spell, needs: readonly number[], expensive: boolean) =>
       spell.score +
-      roleValue(spell.fits, needs) -
+      roleValue(spell.fits, needs, goals) -
       (expensive
         ? WEIGHTS.costWhenHigh * Math.max(0, spell.card.manaValue - 3)
         : 0),
@@ -523,12 +534,26 @@ const rewardsType = (card: RulesCard, type: string | undefined) =>
   ) ||
     /creature type|chosen type/i.test(text(card)));
 
-/** The strongest need counts fully, and others less, so a card doing many things does not win by count alone. */
-const roleValue = (fits: readonly number[], needs: readonly number[]) =>
+/**
+ * The strongest need counts fully, and others far less, so a card doing many things does not win by
+ * count alone. Fitting the theme as well counts more: an Elf that makes mana beats a rock in an Elf deck.
+ */
+const roleValue = (
+  fits: readonly number[],
+  needs: readonly number[],
+  goals: readonly BuildGoal[],
+) =>
   fits
-    .map((index) => needs[index] ?? 0)
-    .sort((a, b) => b - a)
-    .reduce((total, need, rank) => total + need / 4 ** rank, 0);
+    .map((index) => ({
+      need: needs[index] ?? 0,
+      part: goals[index]?.part ?? false,
+    }))
+    .sort((a, b) => b.need - a.need)
+    .reduce(
+      (total, { need, part }, rank) =>
+        total + need * (part && rank > 0 ? PART_AS_WELL : 1 / 4 ** rank),
+      0,
+    );
 
 /** The creature type a typal deck should follow: one the commander rewards, or else has. */
 function chooseType(
