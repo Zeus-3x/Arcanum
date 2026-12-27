@@ -60,6 +60,15 @@ So deck size, color identity and card eligibility must be computed from the comm
 
 A companion starts outside the game, so it is not one of the 100 cards. Its condition applies to the starting deck, including the commander. Lutri, the Spellchaser is banned as a companion only (S03) and is legal in the deck or as a commander.
 
+The nine other legal companions are checked by the validator. Details from the rulings on each card (S06) and the rules (S01):
+
+- `{X}` counts as 0 in mana values, and 0 is even.
+- Jegantha compares exact symbols, so `{X}{X}` fails. Symbols on both halves of a split card count together (709.4b).
+- Kaheera, Lurrus and Zirda only look at some cards. Noncreature cards, or instants and sorceries, may be anything.
+- Umori needs one card type that every nonland card has.
+- Zirda counts abilities written with a colon, the keywords the rules define as activated abilities, and the mana ability of basic land types. Abilities a card gives to something else do not count. "Max speed" abilities (702.178) are left for the player to judge.
+- Yorion can never be a companion in a 100-card deck. Whtz, the Bibliophile removes the maximum, so a Whtz deck of 120 or more cards qualifies. That is our reading: the ruling is older than Whtz.
+
 ## Banned cards (S03)
 
 The official list names 40 individual cards, plus three groups: Conspiracy cards, ante cards, and cards banned in all formats for offensive content. Griselbrand and Sylvan Primordial were unbanned on 2026-12-14.

@@ -6,6 +6,7 @@ import {
   isMeldResult,
 } from "./card-facts.ts";
 import { canBeCommander, canPair } from "./commanders.ts";
+import { checkCompanionRule } from "./companions.ts";
 import {
   BANNED_COMPANIONS,
   CHOSEN_COLOR_COMMANDERS,
@@ -131,7 +132,8 @@ export function validateCommanderDeck(
 
   if (deck.companion !== undefined) {
     const companion = find(deck.companion);
-    if (companion) checkCompanion(companion, copies, identity, today, report);
+    if (companion)
+      checkCompanion(companion, copies, catalog, identity, today, report);
   }
 
   return {
@@ -262,6 +264,7 @@ function checkCopies(card: RulesCard, quantity: number, report: Report) {
 function checkCompanion(
   card: RulesCard,
   copies: ReadonlyMap<string, number>,
+  catalog: ReadonlyMap<string, RulesCard>,
   identity: ReadonlySet<Color>,
   today: string,
   report: Report,
@@ -290,10 +293,48 @@ function checkCompanion(
       id,
     );
   }
-  report(
-    "companion_condition_unchecked",
-    `Check that your deck meets ${card.name}'s companion condition`,
-    id,
-    "unverified",
+  const deck = [...copies.keys()].flatMap(
+    (oracleId) => catalog.get(oracleId) ?? [],
   );
+  const size = [...copies.values()].reduce(
+    (total, quantity) => total + quantity,
+    0,
+  );
+  const result = checkCompanionRule(card, deck, size);
+  if (!result) {
+    report(
+      "companion_condition_unchecked",
+      `Check that your deck meets ${card.name}'s companion condition`,
+      id,
+      "unverified",
+    );
+    return;
+  }
+  const names = (cards: RulesCard[]) => {
+    const shown = cards
+      .slice(0, 3)
+      .map((failing) => failing.name)
+      .join(", ");
+    return cards.length > 3 ? `${shown} and ${cards.length - 3} more` : shown;
+  };
+  const { condition, failing, unclear } = result;
+  if (failing === "deck")
+    report(
+      "companion_condition",
+      `${card.name} cannot be your companion. ${condition}`,
+      id,
+    );
+  else if (failing.length > 0)
+    report(
+      "companion_condition",
+      `${card.name} cannot be your companion because of ${names(failing)}. ${condition}`,
+      failing.map((other) => other.oracleId),
+    );
+  if (unclear.length > 0)
+    report(
+      "companion_condition_unchecked",
+      `Check whether ${names(unclear)} fits ${card.name}'s condition. ${condition}`,
+      unclear.map((other) => other.oracleId),
+      "unverified",
+    );
 }

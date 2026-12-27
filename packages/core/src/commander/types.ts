@@ -13,6 +13,7 @@ export interface RulesCard {
   releasedAt?: string | null | undefined;
   faces: readonly {
     typeLine: string;
+    manaCost: string;
     oracleText: string;
     power?: string | undefined;
   }[];
@@ -47,6 +48,7 @@ export type IssueCode =
   | "not_a_companion"
   | "banned_companion"
   | "companion_in_deck"
+  | "companion_condition"
   | "companion_condition_unchecked"
   | "unsupported_rule";
 

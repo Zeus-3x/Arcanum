@@ -478,21 +478,182 @@ describe("Rulebreaker commanders", () => {
 describe("companions", () => {
   const withCompanion = (commander: string, companion: string, cards = {}) =>
     check(deck([commander], cards, { companion: id(companion) }));
-  it("sits outside the 100 cards and asks for its condition to be checked", () => {
-    const fiveColor = {
-      ...named("Isamaru, Hound of Konda"),
+  /** The companion's issues in a deck whose commander allows every color. */
+  const conditionOf = (
+    companion: string,
+    cards: Record<string, number>,
+    options: Parameters<typeof deck>[2] = {},
+    commander = "Isamaru, Hound of Konda",
+  ) => {
+    const anyColor = {
+      ...named(commander),
       colorIdentity: ["W", "U", "B", "R", "G"],
     };
-    const cards = new Map(catalog).set(fiveColor.oracleId, fiveColor);
-    const input = deck(
-      ["Isamaru, Hound of Konda"],
-      {},
-      { companion: id("Jegantha, the Wellspring") },
+    const input = deck([commander], cards, {
+      ...options,
+      companion: id(companion),
+    });
+    const { status, issues } = validateCommanderDeck(
+      input,
+      new Map(catalog).set(anyColor.oracleId, anyColor),
     );
-    expect(check(input, cards)).toEqual([
-      "unverified",
-      "companion_condition_unchecked",
-    ]);
+    const companionIssues = issues.filter((issue) =>
+      issue.code.startsWith("companion_condition"),
+    );
+    return {
+      status,
+      severity: companionIssues.map((issue) => issue.severity),
+      cards: companionIssues.flatMap((issue) =>
+        issue.cards.map((card) => all.find((c) => c.oracleId === card)?.name),
+      ),
+    };
+  };
+  const legal = { status: "legal", severity: [], cards: [] };
+  const broken = (...cards: string[]) => ({
+    status: "illegal",
+    severity: ["error"],
+    cards,
+  });
+
+  it("counts the commander, and sits outside the 100 cards", () => {
+    expect(conditionOf("Jegantha, the Wellspring", { "Sol Ring": 1 })).toEqual(
+      legal,
+    );
+    // Isamaru costs one mana, which is odd.
+    expect(conditionOf("Gyruda, Doom of Depths", {})).toEqual(
+      broken("Isamaru, Hound of Konda"),
+    );
+  });
+  it.each([
+    [
+      "Gyruda, Doom of Depths",
+      "Kogla, the Titan Ape",
+      ["Grizzly Bears", "Baneslayer Angel"],
+      ["Baneslayer Angel"],
+    ],
+    [
+      "Obosh, the Preypiercer",
+      "Isamaru, Hound of Konda",
+      ["Forest", "Sol Ring", "Fire // Ice"],
+      ["Fire // Ice"],
+    ],
+    [
+      "Keruga, the Macrosage",
+      "Krenko, Mob Boss",
+      ["Forest", "Baneslayer Angel", "Sol Ring"],
+      ["Sol Ring"],
+    ],
+    [
+      "Lurrus of the Dream-Den",
+      "Isamaru, Hound of Konda",
+      ["Forest", "Counterspell", "Baneslayer Angel"],
+      ["Baneslayer Angel"],
+    ],
+    // Both halves of Fire // Ice cost {1}.
+    [
+      "Jegantha, the Wellspring",
+      "Isamaru, Hound of Konda",
+      ["Counterspell", "Fire // Ice", "Lightning Bolt"],
+      ["Counterspell", "Fire // Ice"],
+    ],
+    // Mistform Ultimus is every creature type. Grist is an Insect creature outside the battlefield.
+    [
+      "Kaheera, the Orphanguard",
+      "Ghalta, Primal Hunger",
+      [
+        "Mistform Ultimus",
+        "Sol Ring",
+        "Grist, the Hunger Tide",
+        "Grizzly Bears",
+      ],
+      ["Grist, the Hunger Tide", "Grizzly Bears"],
+    ],
+    [
+      "Umori, the Collector",
+      "Isamaru, Hound of Konda",
+      ["Forest", "Solemn Simulacrum", "Grizzly Bears", "Sol Ring"],
+      ["Sol Ring"],
+    ],
+  ])("%s", (companion, commander, cards, failing) => {
+    const input = Object.fromEntries(cards.map((name) => [name, 1]));
+    expect(conditionOf(companion, input, {}, commander)).toEqual(
+      broken(...failing),
+    );
+    const good = Object.fromEntries(
+      cards.filter((name) => !failing.includes(name)).map((name) => [name, 1]),
+    );
+    expect(conditionOf(companion, good, {}, commander)).toEqual(legal);
+  });
+  it("Zirda needs an activated ability on the card itself", () => {
+    const zirda = (...cards: string[]) =>
+      conditionOf(
+        "Zirda, the Dawnwaker",
+        Object.fromEntries(cards.map((name) => [name, 1])),
+        { filler: "Forest" },
+        "Krenko, Mob Boss",
+      );
+    expect(
+      zirda(
+        "Overgrown Tomb",
+        "Bonesplitter",
+        "Samurai's Katana",
+        "Hedron Archive",
+        "Jace, the Mind Sculptor",
+        "Skysovereign, Consul Flagship",
+        "Lightning Bolt",
+      ),
+    ).toEqual(legal);
+    // Auriok Steelshaper only makes equip cheaper. Puresteel Paladin gives equip to others, Malanthrope only names an ability after a keyword, and
+    // Halvar's equip is on the back.
+    const no = [
+      "Grizzly Bears",
+      "Puresteel Paladin",
+      "Malanthrope",
+      "Halvar, God of Battle",
+      "Auriok Steelshaper",
+    ];
+    expect(zirda(...no)).toMatchObject({
+      status: "illegal",
+      severity: ["error"],
+    });
+    expect(zirda(...no).cards).toHaveLength(5);
+    expect(zirda("Endrider Catalyzer")).toEqual({
+      status: "unverified",
+      severity: ["unverified"],
+      cards: ["Endrider Catalyzer"],
+    });
+  });
+  it("Yorion needs a commander without a maximum deck size", () => {
+    const yorion = (commander: string, size: number) =>
+      conditionOf("Yorion, Sky Nomad", {}, { size }, commander);
+    expect(yorion("Isamaru, Hound of Konda", 100)).toMatchObject({
+      status: "illegal",
+      severity: ["error"],
+    });
+    expect(yorion("Whtz, the Bibliophile", 119)).toMatchObject({
+      status: "illegal",
+      severity: ["error"],
+    });
+    expect(yorion("Whtz, the Bibliophile", 120)).toEqual(legal);
+  });
+  it("asks for a check when the condition is worded differently", () => {
+    const keruga = named("Keruga, the Macrosage");
+    const changed = {
+      ...keruga,
+      colorIdentity: [],
+      faces: keruga.faces.map((face) => ({
+        ...face,
+        oracleText: "Companion — Something new. (Reminder.)",
+      })),
+    };
+    const input = deck(
+      ["Krenko, Mob Boss"],
+      {},
+      { companion: keruga.oracleId },
+    );
+    expect(
+      check(input, new Map(catalog).set(keruga.oracleId, changed)),
+    ).toEqual(["unverified", "companion_condition_unchecked"]);
   });
   it("must fit the color identity", () => {
     expect(

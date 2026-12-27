@@ -149,6 +149,62 @@
       "oracle_id": "158a6225-a246-4fd6-aa57-0df8067b4383"
     }
   ],
+  "companions": [
+    {
+      "name": "Gyruda, Doom of Depths",
+      "oracle_id": "25eaa977-ca85-4f8d-8be5-9297a3edb14f",
+      "rule": "even_mana_values",
+      "condition": "Your starting deck contains only cards with even mana values."
+    },
+    {
+      "name": "Jegantha, the Wellspring",
+      "oracle_id": "f0587c55-06c1-4930-a62e-668f37464ce9",
+      "rule": "no_repeated_mana_symbols",
+      "condition": "No card in your starting deck has more than one of the same mana symbol in its mana cost."
+    },
+    {
+      "name": "Kaheera, the Orphanguard",
+      "oracle_id": "35428c77-9731-4d4d-8f75-e939a491cf86",
+      "rule": "listed_creature_types",
+      "condition": "Each creature card in your starting deck is a Cat, Elemental, Nightmare, Dinosaur, or Beast card."
+    },
+    {
+      "name": "Keruga, the Macrosage",
+      "oracle_id": "ca5121b2-e6d9-40bc-a2d2-05852c4efbe8",
+      "rule": "mana_value_3_or_more",
+      "condition": "Your starting deck contains only cards with mana value 3 or greater and land cards."
+    },
+    {
+      "name": "Lurrus of the Dream-Den",
+      "oracle_id": "3bc757c1-3adb-4321-8832-8e1cc9e687f7",
+      "rule": "permanents_mana_value_2_or_less",
+      "condition": "Each permanent card in your starting deck has mana value 2 or less."
+    },
+    {
+      "name": "Obosh, the Preypiercer",
+      "oracle_id": "6985c8a9-9299-461b-8bef-bd2b2c739c11",
+      "rule": "odd_mana_values",
+      "condition": "Your starting deck contains only cards with odd mana values and land cards."
+    },
+    {
+      "name": "Umori, the Collector",
+      "oracle_id": "913383a1-9c0d-40a1-8c5a-b0a8a95c09a6",
+      "rule": "shared_card_type",
+      "condition": "Each nonland card in your starting deck shares a card type."
+    },
+    {
+      "name": "Yorion, Sky Nomad",
+      "oracle_id": "e15504a7-2b67-4185-b916-172145f10b19",
+      "rule": "twenty_extra_cards",
+      "condition": "Your starting deck contains at least twenty cards more than the minimum deck size."
+    },
+    {
+      "name": "Zirda, the Dawnwaker",
+      "oracle_id": "7b515c56-7b1e-42a8-82b0-1b30201fb162",
+      "rule": "permanents_have_activated_abilities",
+      "condition": "Each permanent card in your starting deck has an activated ability."
+    }
+  ],
   "brackets": {
     "status": "beta",
     "announced": "2026-12-14",

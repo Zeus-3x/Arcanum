@@ -12,11 +12,13 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker — Arlinn",
-        "oracleText": "Daybound (If a player casts no spells during their own turn, it becomes night next turn.)\n+1: Until your next turn, you may cast creature spells as though they had flash, and each creature you control enters with an additional +1/+1 counter on it.\n−3: Create two 2/2 green Wolf creature tokens."
+        "oracleText": "Daybound (If a player casts no spells during their own turn, it becomes night next turn.)\n+1: Until your next turn, you may cast creature spells as though they had flash, and each creature you control enters with an additional +1/+1 counter on it.\n−3: Create two 2/2 green Wolf creature tokens.",
+        "manaCost": "{2}{R}{G}"
       },
       {
         "typeLine": "Legendary Planeswalker — Arlinn",
-        "oracleText": "Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)\n+2: Add {R}{G}.\n0: Until end of turn, Arlinn becomes a 5/5 Werewolf creature with trample, indestructible, and haste."
+        "oracleText": "Nightbound (If a player casts at least two spells during their own turn, it becomes day next turn.)\n+2: Add {R}{G}.\n0: Until end of turn, Arlinn becomes a 5/5 Werewolf creature with trample, indestructible, and haste.",
+        "manaCost": ""
       }
     ]
   },
@@ -33,7 +35,8 @@
     "faces": [
       {
         "typeLine": "Legendary Sorcery",
-        "oracleText": "(You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)\nDiscover X, where X is the amount of mana spent to cast this spell. (Exile cards from the top of your library until you exile a nonland card with that mana value or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)\nAshaya's Enduring Bond can be your commander."
+        "oracleText": "(You may cast a legendary sorcery only if you control a legendary creature or planeswalker.)\nDiscover X, where X is the amount of mana spent to cast this spell. (Exile cards from the top of your library until you exile a nonland card with that mana value or less. Cast it without paying its mana cost or put it into your hand. Put the rest on the bottom in a random order.)\nAshaya's Enduring Bond can be your commander.",
+        "manaCost": "{1}{R}{G}"
       }
     ]
   },
@@ -51,7 +54,8 @@
       {
         "typeLine": "Legendary Creature — Phyrexian Angel",
         "oracleText": "Flying, vigilance, deathtouch, lifelink\nWhen Atraxa enters, reveal the top ten cards of your library. For each card type, you may put a card of that type from among the revealed cards into your hand. Put the rest on the bottom of your library in a random order. (Artifact, battle, creature, enchantment, instant, land, planeswalker, and sorcery are card types.)",
-        "power": "7"
+        "power": "7",
+        "manaCost": "{3}{G}{W}{U}{B}"
       }
     ]
   },
@@ -69,7 +73,8 @@
       {
         "typeLine": "Legendary Creature — Angel",
         "oracleText": "Flying, vigilance, haste\nWhenever Aurelia attacks for the first time each turn, untap all creatures you control. After this phase, there is an additional combat phase.",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{2}{R}{R}{W}{W}"
       }
     ]
   },
@@ -87,7 +92,8 @@
       {
         "typeLine": "Creature — Elemental",
         "oracleText": "When this creature enters, create a 0/1 green Plant creature token for each land you control.\nLandfall — Whenever a land you control enters, you may put a +1/+1 counter on each Plant creature you control.",
-        "power": "5"
+        "power": "5",
+        "manaCost": "{5}{G}{G}"
       }
     ]
   },
@@ -105,7 +111,8 @@
       {
         "typeLine": "Creature — Angel",
         "oracleText": "Flying, first strike, lifelink, protection from Demons and from Dragons",
-        "power": "5"
+        "power": "5",
+        "manaCost": "{3}{W}{W}"
       }
     ]
   },
@@ -122,7 +129,8 @@
     "faces": [
       {
         "typeLine": "Artifact",
-        "oracleText": "{T}, Sacrifice this artifact: Add three mana of any one color."
+        "oracleText": "{T}, Sacrifice this artifact: Add three mana of any one color.",
+        "manaCost": "{0}"
       }
     ]
   },
@@ -140,7 +148,8 @@
       {
         "typeLine": "Artifact Creature — Shapeshifter",
         "oracleText": "Changeling (This card is every creature type.)\nAs this creature enters, choose a creature type.\nWhenever another creature you control of the chosen type enters, put a +1/+1 counter on this creature.",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{3}"
       }
     ]
   },
@@ -158,7 +167,8 @@
       {
         "typeLine": "Legendary Creature — Human Wizard",
         "oracleText": "Your maximum hand size is eleven.\nWhenever Cecily, Haunted Mage attacks, you draw a card and you lose 1 life. Then if you have eleven or more cards in your hand, you may cast an instant or sorcery spell from your hand without paying its mana cost.\nPartner—Friends forever (You can have two commanders if both have this ability.)",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{1}{U}{B}{R}"
       }
     ]
   },
@@ -176,7 +186,8 @@
       {
         "typeLine": "Legendary Creature — Human Advisor",
         "oracleText": "Impossible Girl — If Clara Oswald is your commander, choose a color before the game begins. Clara Oswald is the chosen color.\nIf a triggered ability of a Doctor you control triggers, that ability triggers an additional time.\nDoctor's companion (You can have two commanders if the other is the Doctor.)",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{6}"
       }
     ]
   },
@@ -193,7 +204,8 @@
     "faces": [
       {
         "typeLine": "Instant",
-        "oracleText": "Counter target spell."
+        "oracleText": "Counter target spell.",
+        "manaCost": "{U}{U}"
       }
     ]
   },
@@ -210,7 +222,8 @@
     "faces": [
       {
         "typeLine": "Legendary Artifact — Spacecraft",
-        "oracleText": "When Deep Space 9 enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery.)\n9+ | Creatures you control get +3/+3."
+        "oracleText": "When Deep Space 9 enters and at the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled this way onto the battlefield.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery.)\n9+ | Creatures you control get +3/+3.",
+        "manaCost": "{9}"
       }
     ]
   },
@@ -228,7 +241,8 @@
       {
         "typeLine": "Legendary Creature — Phyrexian Praetor",
         "oracleText": "Vigilance\nOther creatures you control get +2/+2.\nCreatures your opponents control get -2/-2.",
-        "power": "4"
+        "power": "4",
+        "manaCost": "{5}{W}{W}"
       }
     ]
   },
@@ -246,7 +260,8 @@
       {
         "typeLine": "Artifact Creature — Human Soldier",
         "oracleText": "Whenever an opponent casts their first noncreature spell each turn, draw a card unless that player pays {X}, where X is this creature's power.",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{W}"
       }
     ]
   },
@@ -264,7 +279,8 @@
       {
         "typeLine": "Legendary Enchantment Creature — Background",
         "oracleText": "If Faceless One is your commander, choose a color before the game begins. Faceless One is the chosen color.\nChoose a Background (You can have a Background as a second commander.)",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{5}"
       }
     ]
   },
@@ -281,11 +297,13 @@
     "faces": [
       {
         "typeLine": "Instant",
-        "oracleText": "Fire deals 2 damage divided as you choose among one or two targets."
+        "oracleText": "Fire deals 2 damage divided as you choose among one or two targets.",
+        "manaCost": "{1}{R}"
       },
       {
         "typeLine": "Instant",
-        "oracleText": "Tap target permanent.\nDraw a card."
+        "oracleText": "Tap target permanent.\nDraw a card.",
+        "manaCost": "{1}{U}"
       }
     ]
   },
@@ -302,7 +320,8 @@
     "faces": [
       {
         "typeLine": "Basic Land — Forest",
-        "oracleText": "({T}: Add {G}.)"
+        "oracleText": "({T}: Add {G}.)",
+        "manaCost": ""
       }
     ]
   },
@@ -320,7 +339,8 @@
       {
         "typeLine": "Legendary Creature — Elder Dinosaur",
         "oracleText": "This spell costs {X} less to cast, where X is the total power of creatures you control.\nTrample (This creature can deal excess combat damage to the player or planeswalker it's attacking.)",
-        "power": "12"
+        "power": "12",
+        "manaCost": "{10}{G}{G}"
       }
     ]
   },
@@ -337,7 +357,8 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker — Grist",
-        "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard."
+        "oracleText": "As long as Grist isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types.\n+1: Create a 1/1 black and green Insect creature token, then mill a card. If an Insect card was milled this way, put a loyalty counter on Grist and repeat this process.\n−2: You may sacrifice a creature. When you do, destroy target creature or planeswalker.\n−5: Each opponent loses life equal to the number of creature cards in your graveyard.",
+        "manaCost": "{1}{B}{G}"
       }
     ]
   },
@@ -355,7 +376,8 @@
       {
         "typeLine": "Legendary Creature — Minotaur Warrior",
         "oracleText": "Rulebreaker — A deck with this commander can have any land cards.\nWhenever Grizzlegom attacks, create a 1/1 white Soldier creature token for each Plains you control. Draw a card for each Island you control. Each opponent loses 1 life for each Swamp you control. Put a +1/+1 counter on Grizzlegom for each Mountain you control. You gain 1 life for each Forest you control.",
-        "power": "4"
+        "power": "4",
+        "manaCost": "{5}{R}{G}"
       }
     ]
   },
@@ -373,7 +395,8 @@
       {
         "typeLine": "Creature — Bear",
         "oracleText": "",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{1}{G}"
       }
     ]
   },
@@ -391,7 +414,8 @@
       {
         "typeLine": "Legendary Creature — Dog",
         "oracleText": "",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{W}"
       }
     ]
   },
@@ -408,7 +432,8 @@
     "faces": [
       {
         "typeLine": "Basic Land — Island",
-        "oracleText": "({T}: Add {U}.)"
+        "oracleText": "({T}: Add {U}.)",
+        "manaCost": ""
       }
     ]
   },
@@ -425,7 +450,8 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker — Jace",
-        "oracleText": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.\n0: Draw three cards, then put two cards from your hand on top of your library in any order.\n−1: Return target creature to its owner's hand.\n−12: Exile all cards from target player's library, then that player shuffles their hand into their library."
+        "oracleText": "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.\n0: Draw three cards, then put two cards from your hand on top of your library in any order.\n−1: Return target creature to its owner's hand.\n−12: Exile all cards from target player's library, then that player shuffles their hand into their library.",
+        "manaCost": "{2}{U}{U}"
       }
     ]
   },
@@ -443,11 +469,13 @@
       {
         "typeLine": "Legendary Creature — Human Wizard",
         "oracleText": "{T}: Draw a card, then discard a card. If there are five or more cards in your graveyard, exile Jace, then return him to the battlefield transformed under his owner's control.",
-        "power": "0"
+        "power": "0",
+        "manaCost": "{1}{U}"
       },
       {
         "typeLine": "Legendary Planeswalker — Jace",
-        "oracleText": "+1: Up to one target creature gets -2/-0 until your next turn.\n−3: You may cast target instant or sorcery card from your graveyard this turn. If that spell would be put into your graveyard, exile it instead.\n−9: You get an emblem with \"Whenever you cast a spell, target opponent mills five cards.\""
+        "oracleText": "+1: Up to one target creature gets -2/-0 until your next turn.\n−3: You may cast target instant or sorcery card from your graveyard this turn. If that spell would be put into your graveyard, exile it instead.\n−9: You get an emblem with \"Whenever you cast a spell, target opponent mills five cards.\"",
+        "manaCost": ""
       }
     ]
   },
@@ -465,7 +493,8 @@
       {
         "typeLine": "Legendary Creature — Elemental Elk",
         "oracleText": "Companion — No card in your starting deck has more than one of the same mana symbol in its mana cost. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\n{T}: Add {W}{U}{B}{R}{G}. This mana can't be spent to pay generic mana costs.",
-        "power": "5"
+        "power": "5",
+        "manaCost": "{4}{R/G}"
       }
     ]
   },
@@ -483,7 +512,8 @@
       {
         "typeLine": "Creature — Ouphe",
         "oracleText": "When this creature enters, you gain 2 life.\nPersist (When this creature dies, if it had no -1/-1 counters on it, return it to the battlefield under its owner's control with a -1/-1 counter on it.)",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{1}{G/W}{G/W}"
       }
     ]
   },
@@ -501,7 +531,8 @@
       {
         "typeLine": "Legendary Creature — Ape",
         "oracleText": "When Kogla enters, it fights up to one target creature you don't control.\nWhenever Kogla attacks, destroy target artifact or enchantment defending player controls.\n{1}{G}: Return target Human you control to its owner's hand. Kogla gains indestructible until end of turn.",
-        "power": "7"
+        "power": "7",
+        "manaCost": "{3}{G}{G}{G}"
       }
     ]
   },
@@ -519,7 +550,8 @@
       {
         "typeLine": "Legendary Creature — Goblin Warrior",
         "oracleText": "{T}: Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control.",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{2}{R}{R}"
       }
     ]
   },
@@ -536,7 +568,8 @@
     "faces": [
       {
         "typeLine": "Instant",
-        "oracleText": "Lightning Bolt deals 3 damage to any target."
+        "oracleText": "Lightning Bolt deals 3 damage to any target.",
+        "manaCost": "{R}"
       }
     ]
   },
@@ -554,7 +587,8 @@
       {
         "typeLine": "Creature — Elf Druid",
         "oracleText": "{T}: Add {G}.",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{G}"
       }
     ]
   },
@@ -572,7 +606,8 @@
       {
         "typeLine": "Legendary Creature — Elemental Otter",
         "oracleText": "Companion — Each nonland card in your starting deck has a different name. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nFlash\nWhen Lutri enters, if you cast it, copy target instant or sorcery spell you control. You may choose new targets for the copy.",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{1}{U/R}{U/R}"
       }
     ]
   },
@@ -589,7 +624,8 @@
     "faces": [
       {
         "typeLine": "Artifact",
-        "oracleText": "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.\n{3}, {T}: Create a 2/2 blue Shapeshifter creature token with changeling. (It is every creature type.)"
+        "oracleText": "Creatures you control are every creature type. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.\n{3}, {T}: Create a 2/2 blue Shapeshifter creature token with changeling. (It is every creature type.)",
+        "manaCost": "{4}"
       }
     ]
   },
@@ -607,7 +643,8 @@
       {
         "typeLine": "Legendary Creature — Dinosaur Mutant",
         "oracleText": "Rulebreaker — A deck with this commander can have creature cards with mana value 7 or greater of any color identity and any basic land cards.\nWhenever a creature you control with mana value 7 or greater attacks, double its power and toughness until end of turn.",
-        "power": "10"
+        "power": "10",
+        "manaCost": "{5}{G}{G}"
       }
     ]
   },
@@ -625,7 +662,8 @@
       {
         "typeLine": "Legendary Creature — Illusion",
         "oracleText": "Mistform Ultimus is every creature type (even if this card isn't on the battlefield).",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{3}{U}"
       }
     ]
   },
@@ -642,7 +680,8 @@
     "faces": [
       {
         "typeLine": "Basic Land — Mountain",
-        "oracleText": "({T}: Add {R}.)"
+        "oracleText": "({T}: Add {R}.)",
+        "manaCost": ""
       }
     ]
   },
@@ -660,7 +699,8 @@
       {
         "typeLine": "Creature — Wraith Knight",
         "oracleText": "Deathtouch\nWhen this creature enters, the Ring tempts you.\nWhenever the Ring tempts you, put a +1/+1 counter on each Wraith you control.\nA deck can have up to nine cards named Nazgûl.",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{2}{B}"
       }
     ]
   },
@@ -678,7 +718,8 @@
       {
         "typeLine": "Legendary Creature — Human",
         "oracleText": "{2}, {T}: Choose target creature card in your graveyard that was put there from the battlefield this turn. Return it to the battlefield tapped.\nPartner—Friends forever (You can have two commanders if both have this ability.)",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{1}{G}{W}"
       }
     ]
   },
@@ -695,7 +736,8 @@
     "faces": [
       {
         "typeLine": "Land — Swamp Forest",
-        "oracleText": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        "oracleText": "({T}: Add {B} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+        "manaCost": ""
       }
     ]
   },
@@ -713,7 +755,8 @@
       {
         "typeLine": "Creature — Phyrexian Horror",
         "oracleText": "Trample\nWhenever a source deals damage to this creature, that source's controller sacrifices that many permanents of their choice.",
-        "power": "5"
+        "power": "5",
+        "manaCost": "{B}{B}{B}{B}"
       }
     ]
   },
@@ -731,7 +774,8 @@
       {
         "typeLine": "Legendary Creature — Human",
         "oracleText": "Partner with Toothy, Imaginary Friend (When this creature enters, target player may put Toothy into their hand from their library, then shuffle.)\nIf one or more counters would be put on a permanent your team controls, that many plus one of each of those kinds of counters are put on that permanent instead.",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{2}{G}"
       }
     ]
   },
@@ -748,7 +792,8 @@
     "faces": [
       {
         "typeLine": "Basic Land — Plains",
-        "oracleText": "({T}: Add {W}.)"
+        "oracleText": "({T}: Add {W}.)",
+        "manaCost": ""
       }
     ]
   },
@@ -765,7 +810,8 @@
     "faces": [
       {
         "typeLine": "Legendary Enchantment — Background",
-        "oracleText": "Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types."
+        "oracleText": "Commander creatures you own have base power and toughness 10/10 and are Giants in addition to their other types.",
+        "manaCost": "{5}{G}"
       }
     ]
   },
@@ -782,7 +828,8 @@
     "faces": [
       {
         "typeLine": "Enchantment — Aura",
-        "oracleText": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand."
+        "oracleText": "Enchant creature\nEnchanted creature gets +2/+0 and has trample.\nWhen this Aura is put into a graveyard from the battlefield, return it to its owner's hand.",
+        "manaCost": "{G}"
       }
     ]
   },
@@ -800,7 +847,8 @@
       {
         "typeLine": "Creature — Rat",
         "oracleText": "This creature gets +1/+1 for each other creature on the battlefield named Relentless Rats.\nA deck can have any number of cards named Relentless Rats.",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{1}{B}{B}"
       }
     ]
   },
@@ -817,7 +865,8 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker — Rowan",
-        "oracleText": "+2: During target player's next turn, each creature that player controls attacks if able.\n−2: Rowan Kenrith deals 3 damage to each tapped creature target player controls.\n−8: Target player gets an emblem with \"Whenever you activate an ability that isn't a mana ability, copy it. You may choose new targets for the copy.\"\nPartner with Will Kenrith\nRowan Kenrith can be your commander."
+        "oracleText": "+2: During target player's next turn, each creature that player controls attacks if able.\n−2: Rowan Kenrith deals 3 damage to each tapped creature target player controls.\n−8: Target player gets an emblem with \"Whenever you activate an ability that isn't a mana ability, copy it. You may choose new targets for the copy.\"\nPartner with Will Kenrith\nRowan Kenrith can be your commander.",
+        "manaCost": "{4}{R}{R}"
       }
     ]
   },
@@ -835,7 +884,8 @@
       {
         "typeLine": "Legendary Creature — Angel Warrior",
         "oracleText": "Rulebreaker — A deck with this commander can have Angel cards of any color identity and any basic land cards.\nFlying\nWhenever Seluma deals combat damage to a player, return target Angel creature card from your graveyard to the battlefield.",
-        "power": "4"
+        "power": "4",
+        "manaCost": "{4}{W}"
       }
     ]
   },
@@ -853,7 +903,8 @@
       {
         "typeLine": "Creature — Dwarf",
         "oracleText": "This creature gets +1/+1 for each other creature named Seven Dwarves you control.\nA deck can have up to seven cards named Seven Dwarves.",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{1}{R}"
       }
     ]
   },
@@ -871,7 +922,8 @@
       {
         "typeLine": "Legendary Artifact — Vehicle",
         "oracleText": "Flying\nWhenever Skysovereign enters or attacks, it deals 3 damage to target creature or planeswalker an opponent controls.\nCrew 3 (Tap any number of creatures you control with total power 3 or more: This Vehicle becomes an artifact creature until end of turn.)",
-        "power": "6"
+        "power": "6",
+        "manaCost": "{5}"
       }
     ]
   },
@@ -888,7 +940,8 @@
     "faces": [
       {
         "typeLine": "Basic Snow Land — Forest",
-        "oracleText": "({T}: Add {G}.)"
+        "oracleText": "({T}: Add {G}.)",
+        "manaCost": ""
       }
     ]
   },
@@ -906,7 +959,8 @@
       {
         "typeLine": "Artifact Creature — Golem",
         "oracleText": "When this creature enters, you may search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.\nWhen this creature dies, you may draw a card.",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{4}"
       }
     ]
   },
@@ -923,7 +977,8 @@
     "faces": [
       {
         "typeLine": "Artifact",
-        "oracleText": "{T}: Add {C}{C}."
+        "oracleText": "{T}: Add {C}{C}.",
+        "manaCost": "{1}"
       }
     ]
   },
@@ -940,7 +995,8 @@
     "faces": [
       {
         "typeLine": "Land — Mountain Forest",
-        "oracleText": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped."
+        "oracleText": "({T}: Add {R} or {G}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+        "manaCost": ""
       }
     ]
   },
@@ -957,7 +1013,8 @@
     "faces": [
       {
         "typeLine": "Basic Land — Swamp",
-        "oracleText": "({T}: Add {B}.)"
+        "oracleText": "({T}: Add {B}.)",
+        "manaCost": ""
       }
     ]
   },
@@ -974,7 +1031,8 @@
     "faces": [
       {
         "typeLine": "Artifact — Equipment",
-        "oracleText": "Equipped creature gets +2/+2 and has protection from black and from green.\nWhenever equipped creature deals combat damage to a player, that player discards a card and you untap all lands you control.\nEquip {2}"
+        "oracleText": "Equipped creature gets +2/+2 and has protection from black and from green.\nWhenever equipped creature deals combat damage to a player, that player discards a card and you untap all lands you control.\nEquip {2}",
+        "manaCost": "{3}"
       }
     ]
   },
@@ -991,7 +1049,8 @@
     "faces": [
       {
         "typeLine": "Instant",
-        "oracleText": "Exile target creature. Its controller gains life equal to its power."
+        "oracleText": "Exile target creature. Its controller gains life equal to its power.",
+        "manaCost": "{W}"
       }
     ]
   },
@@ -1008,7 +1067,8 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker — Teferi",
-        "oracleText": "+1: Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.\n−1: Untap up to four target permanents.\n−10: You get an emblem with \"You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.\"\nTeferi, Temporal Archmage can be your commander."
+        "oracleText": "+1: Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.\n−1: Untap up to four target permanents.\n−10: You get an emblem with \"You may activate loyalty abilities of planeswalkers you control on any player's turn any time you could cast an instant.\"\nTeferi, Temporal Archmage can be your commander.",
+        "manaCost": "{4}{U}{U}"
       }
     ]
   },
@@ -1026,7 +1086,8 @@
       {
         "typeLine": "Legendary Artifact Creature — Construct",
         "oracleText": "Rulebreaker — A deck with this commander can have artifact creature and Equipment cards of any color identity and any basic land cards.\nWhenever you cast an artifact creature or Equipment spell, you may copy that spell. Do this only once each turn. (The copy becomes a token.)",
-        "power": "4"
+        "power": "4",
+        "manaCost": "{6}"
       }
     ]
   },
@@ -1044,7 +1105,8 @@
       {
         "typeLine": "Legendary Creature — Time Lord Rogue",
         "oracleText": "Myriad\nThe \"legend rule\" doesn't apply to creature tokens you control.\nTriggered abilities you control can't cause you to sacrifice or exile creature tokens you control.",
-        "power": "4"
+        "power": "4",
+        "manaCost": "{4}{B}{R}"
       }
     ]
   },
@@ -1062,7 +1124,8 @@
       {
         "typeLine": "Legendary Creature — Shapeshifter",
         "oracleText": "If The Prismatic Piper is your commander, choose a color before the game begins. The Prismatic Piper is the chosen color.\nPartner (You can have two commanders if both have partner.)",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{5}"
       }
     ]
   },
@@ -1080,7 +1143,8 @@
       {
         "typeLine": "Legendary Artifact — Spacecraft",
         "oracleText": "When The Seriema enters, search your library for a legendary creature card, reveal it, put it into your hand, then shuffle.\nStation (Tap another creature you control: Put charge counters equal to its power on this Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)\n7+ | Flying\nOther tapped legendary creatures you control have indestructible.",
-        "power": "5"
+        "power": "5",
+        "manaCost": "{1}{W}{W}"
       }
     ]
   },
@@ -1098,7 +1162,8 @@
       {
         "typeLine": "Legendary Creature — Time Lord Doctor",
         "oracleText": "Allons-y! — Whenever you attack, exile cards from the top of your library until you exile a nonland card. Put three time counters on it. If it doesn't have suspend, it gains suspend.\nTimey-Wimey — {7}: Time travel three times. Activate only as a sorcery. (For each suspended card you own and each permanent you control with a time counter on it, you may add or remove a time counter. Then do it two more times.)",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{3}{U}{R}"
       }
     ]
   },
@@ -1115,7 +1180,8 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker",
-        "oracleText": "Rulebreaker — A deck with this commander can have Aura cards of any color identity and any basic land cards.\n+1: Add one mana of any color. When you spend this mana to cast an Aura spell this turn, create a 1/1 red Gremlin creature token.\n−3: Discard your hand, then draw cards equal to twice the number of Auras you control. For each Aura attached to you, attach it to an opponent of your choice.\nThe Unluckiest Planeswalker can be your commander."
+        "oracleText": "Rulebreaker — A deck with this commander can have Aura cards of any color identity and any basic land cards.\n+1: Add one mana of any color. When you spend this mana to cast an Aura spell this turn, create a 1/1 red Gremlin creature token.\n−3: Discard your hand, then draw cards equal to twice the number of Auras you control. For each Aura attached to you, attach it to an opponent of your choice.\nThe Unluckiest Planeswalker can be your commander.",
+        "manaCost": "{2}{R}"
       }
     ]
   },
@@ -1133,7 +1199,8 @@
       {
         "typeLine": "Legendary Creature — Merfolk Wizard",
         "oracleText": "{4}: Scry 1, then reveal the top card of your library. If it's a land card, put it onto the battlefield tapped. Otherwise, draw a card.\nPartner (You can have two commanders if both have partner.)",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{G}{U}"
       }
     ]
   },
@@ -1151,7 +1218,8 @@
       {
         "typeLine": "Legendary Creature — Otter",
         "oracleText": "Rulebreaker — If Tolabow, Loch Rascal is your commander, the color identity of instant and sorcery cards in your deck can include one color of your choice not in your commander's color identity, and your deck can have any basic land cards.\nWhenever you cast an instant or sorcery spell, create a 1/1 blue and red Otter creature token with prowess. (Whenever you cast a noncreature spell, it gets +1/+1 until end of turn.)",
-        "power": "3"
+        "power": "3",
+        "manaCost": "{2}{U}{U}"
       }
     ]
   },
@@ -1169,7 +1237,8 @@
       {
         "typeLine": "Legendary Creature — Illusion",
         "oracleText": "Partner with Pir, Imaginative Rascal (When this creature enters, target player may put Pir into their hand from their library, then shuffle.)\nWhenever you draw a card, put a +1/+1 counter on Toothy.\nWhen Toothy leaves the battlefield, draw a card for each +1/+1 counter on it.",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{3}{U}"
       }
     ]
   },
@@ -1187,7 +1256,8 @@
       {
         "typeLine": "Legendary Creature — Human Cleric",
         "oracleText": "Lifelink\nAt the beginning of each of your postcombat main phases, you may pay X life, where X is the number of opponents that were dealt combat damage this turn. If you do, draw X cards.\nPartner (You can have two commanders if both have partner.)",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{1}{W}{B}"
       }
     ]
   },
@@ -1205,7 +1275,8 @@
       {
         "typeLine": "Legendary Creature — Human Wizard",
         "oracleText": "Rulebreaker — A deck with this commander can have Phyrexian cards of any color identity and any basic land cards.\nPhyrexian creatures you control have menace and lifelink.",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{3}{B}"
       }
     ]
   },
@@ -1222,7 +1293,8 @@
     "faces": [
       {
         "typeLine": "Basic Land",
-        "oracleText": "{T}: Add {C}."
+        "oracleText": "{T}: Add {C}.",
+        "manaCost": ""
       }
     ]
   },
@@ -1240,7 +1312,8 @@
       {
         "typeLine": "Legendary Creature — Homunculus",
         "oracleText": "Rulebreaker — A deck with this commander has no maximum deck size.\n{3}, {T}: You draw a card and gain 1 life. This ability costs {3} less to activate if you had 200 or more cards in your starting deck.",
-        "power": "1"
+        "power": "1",
+        "manaCost": "{1}{W}{U}"
       }
     ]
   },
@@ -1257,7 +1330,8 @@
     "faces": [
       {
         "typeLine": "Legendary Planeswalker — Will",
-        "oracleText": "+2: Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities.\n−2: Target player draws two cards. Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast.\n−8: Target player gets an emblem with \"Whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy.\"\nPartner with Rowan Kenrith\nWill Kenrith can be your commander."
+        "oracleText": "+2: Until your next turn, up to two target creatures each have base power and toughness 0/3 and lose all abilities.\n−2: Target player draws two cards. Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast.\n−8: Target player gets an emblem with \"Whenever you cast an instant or sorcery spell, copy it. You may choose new targets for the copy.\"\nPartner with Rowan Kenrith\nWill Kenrith can be your commander.",
+        "manaCost": "{4}{U}{U}"
       }
     ]
   },
@@ -1281,7 +1355,8 @@
       {
         "typeLine": "Legendary Creature — Bear Warrior",
         "oracleText": "This spell can't be countered.\nReach, vigilance, trample\nWard {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nChoose a Background (You can have a Background as a second commander.)",
-        "power": "2"
+        "power": "2",
+        "manaCost": "{1}{G}"
       }
     ]
   },
@@ -1298,7 +1373,8 @@
     "faces": [
       {
         "typeLine": "Land",
-        "oracleText": "This land enters tapped unless you control a legendary green creature.\n{T}: Add {G}.\n{2}{G}{G}, {T}: Create a 2/2 green Bear creature token, then mill three cards. Activate only as a sorcery.\n(Melds with Titania, Voice of Gaea.)"
+        "oracleText": "This land enters tapped unless you control a legendary green creature.\n{T}: Add {G}.\n{2}{G}{G}, {T}: Create a 2/2 green Bear creature token, then mill three cards. Activate only as a sorcery.\n(Melds with Titania, Voice of Gaea.)",
+        "manaCost": ""
       }
     ]
   },
@@ -1316,7 +1392,8 @@
       {
         "power": "9",
         "typeLine": "Legendary Creature — Eldrazi Angel",
-        "oracleText": "Flying, first strike, vigilance, lifelink\nYour opponents can't cast spells with mana value 3 or less."
+        "oracleText": "Flying, first strike, vigilance, lifelink\nYour opponents can't cast spells with mana value 3 or less.",
+        "manaCost": ""
       }
     ]
   },
@@ -1334,7 +1411,314 @@
       {
         "power": "5",
         "typeLine": "Legendary Creature — Angel Horror",
-        "oracleText": "When you cast this spell, you may return target Angel or Human creature card from your graveyard to the battlefield.\nFlying, vigilance\n(Melds with Gisela, the Broken Blade.)"
+        "oracleText": "When you cast this spell, you may return target Angel or Human creature card from your graveyard to the battlefield.\nFlying, vigilance\n(Melds with Gisela, the Broken Blade.)",
+        "manaCost": "{5}{W}{W}"
+      }
+    ]
+  },
+  {
+    "oracleId": "452e3f5f-ce17-4682-966b-5cc100210aee",
+    "name": "Bonesplitter",
+    "layout": "normal",
+    "manaValue": 1,
+    "colorIdentity": [],
+    "keywords": ["Equip"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "manaCost": "{1}",
+        "typeLine": "Artifact — Equipment",
+        "oracleText": "Equipped creature gets +2/+0.\nEquip {1}"
+      }
+    ]
+  },
+  {
+    "oracleId": "b4d970ed-f332-440c-8c2f-8a8a0191410b",
+    "name": "Endrider Catalyzer",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["R"],
+    "keywords": ["Max speed", "Start your engines!"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "3",
+        "manaCost": "{1}{R}",
+        "typeLine": "Creature — Human Warrior",
+        "oracleText": "Start your engines! (If you have no speed, it starts at 1. It increases once on each of your turns when an opponent loses life. Max speed is 4.)\nMax speed — {T}: Add {R}{R}."
+      }
+    ]
+  },
+  {
+    "oracleId": "25eaa977-ca85-4f8d-8be5-9297a3edb14f",
+    "name": "Gyruda, Doom of Depths",
+    "layout": "normal",
+    "manaValue": 6,
+    "colorIdentity": ["B", "U"],
+    "keywords": ["Companion", "Mill"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "6",
+        "manaCost": "{4}{U/B}{U/B}",
+        "typeLine": "Legendary Creature — Demon Kraken",
+        "oracleText": "Companion — Your starting deck contains only cards with even mana values. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nWhen Gyruda enters, each player mills four cards. Put a creature card with an even mana value from among the milled cards onto the battlefield under your control."
+      }
+    ]
+  },
+  {
+    "oracleId": "32263baa-d3f0-463f-92b3-4e9938476add",
+    "name": "Hedron Archive",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": [],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "manaCost": "{4}",
+        "typeLine": "Artifact",
+        "oracleText": "{T}: Add {C}{C}.\n{2}, {T}, Sacrifice this artifact: Draw two cards."
+      }
+    ]
+  },
+  {
+    "oracleId": "35428c77-9731-4d4d-8f75-e939a491cf86",
+    "name": "Kaheera, the Orphanguard",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["G", "W"],
+    "keywords": ["Vigilance", "Companion"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "3",
+        "manaCost": "{1}{G/W}{G/W}",
+        "typeLine": "Legendary Creature — Cat Beast",
+        "oracleText": "Companion — Each creature card in your starting deck is a Cat, Elemental, Nightmare, Dinosaur, or Beast card. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nVigilance\nEach other creature you control that's a Cat, Elemental, Nightmare, Dinosaur, or Beast gets +1/+1 and has vigilance."
+      }
+    ]
+  },
+  {
+    "oracleId": "ca5121b2-e6d9-40bc-a2d2-05852c4efbe8",
+    "name": "Keruga, the Macrosage",
+    "layout": "normal",
+    "manaValue": 5,
+    "colorIdentity": ["G", "U"],
+    "keywords": ["Companion"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "5",
+        "manaCost": "{3}{G/U}{G/U}",
+        "typeLine": "Legendary Creature — Dinosaur Hippo",
+        "oracleText": "Companion — Your starting deck contains only cards with mana value 3 or greater and land cards. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nWhen Keruga enters, draw a card for each other permanent you control with mana value 3 or greater."
+      }
+    ]
+  },
+  {
+    "oracleId": "3bc757c1-3adb-4321-8832-8e1cc9e687f7",
+    "name": "Lurrus of the Dream-Den",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["B", "W"],
+    "keywords": ["Lifelink", "Companion"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "3",
+        "manaCost": "{1}{W/B}{W/B}",
+        "typeLine": "Legendary Creature — Cat Nightmare",
+        "oracleText": "Companion — Each permanent card in your starting deck has mana value 2 or less. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nLifelink\nOnce during each of your turns, you may cast a permanent spell with mana value 2 or less from your graveyard."
+      }
+    ]
+  },
+  {
+    "oracleId": "6985c8a9-9299-461b-8bef-bd2b2c739c11",
+    "name": "Obosh, the Preypiercer",
+    "layout": "normal",
+    "manaValue": 5,
+    "colorIdentity": ["B", "R"],
+    "keywords": ["Companion", "Double"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "3",
+        "manaCost": "{3}{B/R}{B/R}",
+        "typeLine": "Legendary Creature — Hellion Horror",
+        "oracleText": "Companion — Your starting deck contains only cards with odd mana values and land cards. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nIf a source you control with an odd mana value would deal damage to a permanent or player, it deals double that damage to that permanent or player instead."
+      }
+    ]
+  },
+  {
+    "oracleId": "74a62c7b-4753-4af2-b7a1-9a4ae8988801",
+    "name": "Puresteel Paladin",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["W"],
+    "keywords": ["Metalcraft"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "2",
+        "manaCost": "{W}{W}",
+        "typeLine": "Creature — Human Knight",
+        "oracleText": "Whenever an Equipment you control enters, you may draw a card.\nMetalcraft — Equipment you control have equip {0} as long as you control three or more artifacts."
+      }
+    ]
+  },
+  {
+    "oracleId": "913383a1-9c0d-40a1-8c5a-b0a8a95c09a6",
+    "name": "Umori, the Collector",
+    "layout": "normal",
+    "manaValue": 4,
+    "colorIdentity": ["B", "G"],
+    "keywords": ["Companion"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "4",
+        "manaCost": "{2}{B/G}{B/G}",
+        "typeLine": "Legendary Creature — Ooze",
+        "oracleText": "Companion — Each nonland card in your starting deck shares a card type. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nAs Umori enters, choose a card type.\nSpells you cast of the chosen type cost {1} less to cast."
+      }
+    ]
+  },
+  {
+    "oracleId": "e15504a7-2b67-4185-b916-172145f10b19",
+    "name": "Yorion, Sky Nomad",
+    "layout": "normal",
+    "manaValue": 5,
+    "colorIdentity": ["U", "W"],
+    "keywords": ["Flying", "Companion"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "4",
+        "manaCost": "{3}{W/U}{W/U}",
+        "typeLine": "Legendary Creature — Bird Serpent",
+        "oracleText": "Companion — Your starting deck contains at least twenty cards more than the minimum deck size. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nFlying\nWhen Yorion enters, exile any number of other nonland permanents you own and control. Return those cards to the battlefield at the beginning of the next end step."
+      }
+    ]
+  },
+  {
+    "oracleId": "7b515c56-7b1e-42a8-82b0-1b30201fb162",
+    "name": "Zirda, the Dawnwaker",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["R", "W"],
+    "keywords": ["Companion"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "3",
+        "manaCost": "{1}{R/W}{R/W}",
+        "typeLine": "Legendary Creature — Elemental Fox",
+        "oracleText": "Companion — Each permanent card in your starting deck has an activated ability. (If this card is your chosen companion, you may put it into your hand from outside the game for {3} as a sorcery.)\nAbilities you activate that aren't mana abilities cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.\n{1}, {T}: Target creature can't block this turn."
+      }
+    ]
+  },
+  {
+    "oracleId": "acfc3e07-757f-4ccf-a65e-bee07ce87f40",
+    "name": "Halvar, God of Battle // Sword of the Realms",
+    "layout": "modal_dfc",
+    "manaValue": 4,
+    "colorIdentity": ["W"],
+    "keywords": ["Equip"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "4",
+        "manaCost": "{2}{W}{W}",
+        "typeLine": "Legendary Creature — God",
+        "oracleText": "Creatures you control that are enchanted or equipped have double strike.\nAt the beginning of each combat, you may attach target Aura or Equipment attached to a creature you control to target creature you control."
+      },
+      {
+        "manaCost": "{1}{W}",
+        "typeLine": "Legendary Artifact — Equipment",
+        "oracleText": "Equipped creature gets +2/+0 and has vigilance.\nWhenever equipped creature dies, return it to its owner's hand.\nEquip {1}{W}"
+      }
+    ]
+  },
+  {
+    "oracleId": "0f99e921-61e7-4fc8-8115-4162712b4737",
+    "name": "Malanthrope",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["G", "U"],
+    "keywords": ["Flying", "Scavenge the Dead"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "2",
+        "manaCost": "{1}{G}{U}",
+        "typeLine": "Creature — Tyranid",
+        "oracleText": "Flying\nScavenge the Dead — When this creature enters, exile target player's graveyard. Put a +1/+1 counter on this creature for each creature card exiled this way."
+      }
+    ]
+  },
+  {
+    "oracleId": "9b8b5812-73bd-453e-bdff-aad1fafa9226",
+    "name": "Samurai's Katana",
+    "layout": "normal",
+    "manaValue": 3,
+    "colorIdentity": ["R"],
+    "keywords": ["Murasame", "Job select", "Equip"],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "manaCost": "{2}{R}",
+        "typeLine": "Artifact — Equipment",
+        "oracleText": "Job select (When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this to it.)\nEquipped creature gets +2/+2, has trample and haste, and is a Samurai in addition to its other types.\nMurasame — Equip {5}"
+      }
+    ]
+  },
+  {
+    "oracleId": "e3ee8b0e-9bdc-4b9a-b4f9-59189dd6a80d",
+    "name": "Auriok Steelshaper",
+    "layout": "normal",
+    "manaValue": 2,
+    "colorIdentity": ["W"],
+    "keywords": [],
+    "legalities": {
+      "commander": "legal"
+    },
+    "faces": [
+      {
+        "power": "1",
+        "manaCost": "{1}{W}",
+        "typeLine": "Creature — Human Soldier",
+        "oracleText": "Equip costs you pay cost {1} less.\nAs long as this creature is equipped, each creature you control that's a Soldier or a Knight gets +1/+1."
       }
     ]
   }

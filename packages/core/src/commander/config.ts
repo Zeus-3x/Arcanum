@@ -15,6 +15,11 @@ export const CHOSEN_COLOR_COMMANDERS: ReadonlySet<string> = new Set(
 export const BANNED_COMPANIONS: ReadonlySet<string> = new Set(
   raw.banned_as_companion_only.map((card) => card.oracle_id),
 );
+/** Companions whose condition we check, by Oracle ID. */
+export const COMPANIONS: ReadonlyMap<
+  string,
+  { rule: string; condition: string }
+> = new Map(raw.companions.map((card) => [card.oracle_id, card]));
 /** Rulebreaker text we have implemented, by Oracle ID. */
 export const RULEBREAKER_TEXTS: ReadonlyMap<string, string> = new Map(
   raw.rulebreaker_commanders.map((card) => [card.oracle_id, card.text]),
