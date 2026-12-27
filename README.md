@@ -33,6 +33,8 @@ Integration and browser tests create and use separate databases whose names end 
 
 `npm run catalog -- import` loads the latest cards and publishes them only if every check passes. The previous catalog is kept, so `npm run catalog -- rollback` can return to it. `npm run catalog -- status` lists recent imports.
 
+While `npm run worker` is running, it checks for new cards when it starts and once a day. If an update fails, it tries again and the current cards stay in use.
+
 ## Check a deck
 
 With card data imported, check any plain-text decklist against the Commander rules:

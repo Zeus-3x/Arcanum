@@ -1,12 +1,10 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { catalogSnapshots, connect, type Database } from "@arcanum/db";
 import { desc } from "drizzle-orm";
-import { downloadCatalog } from "./download.ts";
 import { importCatalog } from "./import.ts";
-import { publishedSnapshot, rollback } from "./snapshots.ts";
+import { rollback } from "./snapshots.ts";
+import { importLatest } from "./update.ts";
 
 const USAGE = `Usage: npm run catalog -- <command>
 
@@ -15,17 +13,6 @@ const USAGE = `Usage: npm run catalog -- <command>
   rollback                                  Return to the previous catalog
   status                                    Show recent imports`;
 
-async function importLatest(db: Database) {
-  const directory = await mkdtemp(join(tmpdir(), "catalog-"));
-  try {
-    const current = await publishedSnapshot(db);
-    const file = await downloadCatalog(directory, current?.sourceUpdatedAt);
-    return file ? await importCatalog(db, file) : "Already up to date";
-  } finally {
-    await rm(directory, { recursive: true });
-  }
-}
-
 async function main(db: Database) {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
@@ -33,7 +20,7 @@ async function main(db: Database) {
   });
   switch (positionals[0]) {
     case "import": {
-      if (!values.file) return importLatest(db);
+      if (!values.file) return (await importLatest(db)) ?? "Already up to date";
       const updatedAt = new Date(values["updated-at"] ?? "");
       if (Number.isNaN(updatedAt.getTime()))
         throw new Error("--file needs a valid --updated-at date");
