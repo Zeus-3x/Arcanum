@@ -3,7 +3,7 @@ import { DECK_SIZE } from "../commander/config.ts";
 import type { CommanderDeck, RulesCard } from "../commander/types.ts";
 import { analyzeRoles, type RoleAnalysis, rolesOf } from "./card-roles.ts";
 import type { ManaAnalysis } from "./mana.ts";
-import { THEMES, type Theme, type ThemeId } from "./themes.ts";
+import { fitsPart, THEMES, type Theme, type ThemeId } from "./themes.ts";
 
 export type ProblemCode =
   | "too_few_lands"
@@ -98,8 +98,27 @@ const STOPS_ALL_GRAVEYARDS = [
   /^cards in graveyards can't be the targets/im,
 ];
 
+/** A payoff for another theme that would do nothing without that theme's other half. */
+export const isStrayPayoff = (
+  card: RulesCard,
+  tags: readonly string[],
+  theme: ThemeId | undefined,
+) =>
+  PAIRS.some(
+    (pair) =>
+      pair.theme !== theme &&
+      (THEMES[pair.theme] as Theme).parts.some(
+        (part) => part.name === pair.payoff && fitsPart(part, card, tags),
+      ),
+  );
+
+export const stopsAllGraveyards = (card: RulesCard) =>
+  STOPS_ALL_GRAVEYARDS.some((pattern) =>
+    pattern.test(card.faces[0]?.oracleText ?? ""),
+  );
+
 /** Something that can win by attacking or by itself. */
-function isThreat(card: RulesCard, tags: readonly string[]): boolean {
+export function isThreat(card: RulesCard, tags: readonly string[]): boolean {
   const { power } = card.faces[0] ?? {};
   return (
     (hasType(card, "Creature") &&
@@ -198,11 +217,7 @@ export function findProblems(
         tags(oracleId).includes("reanimate-creature") ||
         rolesOf(tags(oracleId)).includes("recursion"),
     );
-    const stoppers = list.filter(({ card }) =>
-      STOPS_ALL_GRAVEYARDS.some((pattern) =>
-        pattern.test(card.faces[0]?.oracleText ?? ""),
-      ),
-    );
+    const stoppers = list.filter(({ card }) => stopsAllGraveyards(card));
     if (
       stoppers.length > 0 &&
       (usesGraveyard >= LIMITS.graveyardCards || deck.theme === "reanimator")

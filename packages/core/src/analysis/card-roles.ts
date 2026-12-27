@@ -90,6 +90,15 @@ const LAND_RANGE = 3;
 const CHEAP = 2;
 const HELPS_FIND_LANDS: Role[] = ["ramp", "card_draw", "card_selection"];
 
+/** Cheap cards that help find lands, so the deck needs fewer. */
+export const cheapHelp = (card: RulesCard, tags: readonly string[]) =>
+  card.manaValue <= CHEAP &&
+  rolesOf(tags).some((role) => HELPS_FIND_LANDS.includes(role));
+
+/** Frank Karsten's 2022 formula for 99 cards, fitted to tournament decks and scaled up. */
+export const mostLands = (averageManaValue: number, cheapHelpers: number) =>
+  Math.round(31.42 + 3.13 * averageManaValue - 0.28 * cheapHelpers);
+
 export interface RoleCount {
   role: Role;
   count: number;
@@ -133,7 +142,7 @@ export function analyzeRoles(
   let size = 0;
   let spells = 0;
   let manaValue = 0;
-  let cheapHelp = 0;
+  let cheapHelpers = 0;
   for (const { oracleId, quantity, leads } of [
     ...deck.commanders.map((id) => ({
       oracleId: id,
@@ -159,11 +168,7 @@ export function analyzeRoles(
     if (leads) continue;
     spells += quantity;
     manaValue += card.manaValue * quantity;
-    if (
-      card.manaValue <= CHEAP &&
-      roles.some((role) => HELPS_FIND_LANDS.includes(role))
-    )
-      cheapHelp += quantity;
+    if (cheapHelp(card, tags ?? [])) cheapHelpers += quantity;
   }
   const roles = [...found.values()].filter(({ count, goal }) => goal || count);
   const parts = (theme?.parts ?? []).map((part): PartCount => {
@@ -183,10 +188,9 @@ export function analyzeRoles(
     };
   });
   if (size < DECK_SIZE || spells === 0) return { parts, roles, untagged };
-  // Frank Karsten's 2022 formula for 99 cards, fitted to tournament decks and scaled up.
-  const most = Math.round(
-    31.42 + 3.13 * (manaValue / spells) - 0.28 * cheapHelp,
-  );
+  // Bigger decks need more lands to draw them as often.
+  const scale = size / DECK_SIZE;
+  const most = Math.round(mostLands(manaValue / spells, cheapHelpers) * scale);
   return {
     parts,
     roles,
