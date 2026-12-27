@@ -76,6 +76,7 @@ export interface Spell {
   shared: string[];
   sets: number;
   /** Indexes of the goals it helps with. */
+  fastMana: boolean;
   fits: number[];
   used: boolean;
 }
@@ -99,6 +100,8 @@ const WEIGHTS = {
   strayPayoff: 1.5,
   /** It does nothing the deck asks for and has no link to a commander. */
   noJob: 0.8,
+  /** Sol Ring earns its place even when the deck already has all the ramp it wants. */
+  fastMana: 1.5,
 };
 /** How much a theme part counts for a card that already does something needed more. */
 const PART_AS_WELL = 0.6;
@@ -128,6 +131,13 @@ const NEEDS_SUPPORT =
 /** Support that every Commander deck has. */
 const ALWAYS_SUPPORTED = ["synergy-commander", "synergy-color-share"];
 const DRAWBACKS = ["drawback", "group-hug", "symmetrical"];
+
+/** A cheap artifact that makes more mana than it costs. */
+const isFastMana = (card: RulesCard, tags: readonly string[]) =>
+  card.manaValue <= 2 &&
+  ["mana-rock", "full-refund", "adds-multiple-mana"].every((tag) =>
+    tags.includes(tag),
+  );
 
 export const isLand = (card: RulesCard) => hasType(card, "Land");
 const text = (card: RulesCard) =>
@@ -329,6 +339,7 @@ export function openWorkbench(
     .map((candidate): Spell => {
       const { card, tags } = candidate;
       const id = card.oracleId;
+      const fastMana = isFastMana(card, tags);
       const fits = goals.flatMap((goal, index) =>
         goal.fits(card, tags) ? [index] : [],
       );
@@ -365,6 +376,7 @@ export function openWorkbench(
         WEIGHTS.quality * qualityOf(candidate, newSince, usd.get(id) ?? 0) +
         WEIGHTS.synergy * synergy +
         (preferred.has(id) ? WEIGHTS.preferred : 0) +
+        (fastMana ? WEIGHTS.fastMana : 0) +
         (owned && own(id) ? WEIGHTS.owned : 0) -
         WEIGHTS.cost * Math.max(0, card.manaValue - 2) -
         WEIGHTS.strictColors * Math.max(0, strict - 1) * (identity.length - 1) -
@@ -382,6 +394,7 @@ export function openWorkbench(
         shared,
         sets: candidate.sets,
         fits,
+        fastMana,
         used: false,
       };
     });
@@ -428,7 +441,11 @@ export function openWorkbench(
       ),
     scoreNow: (spell: Spell, needs: readonly number[], expensive: boolean) =>
       spell.score +
-      roleValue(spell.fits, needs, goals) -
+      // Mana that pays for itself is never too much ramp.
+      Math.max(
+        spell.fastMana ? 0 : Number.NEGATIVE_INFINITY,
+        roleValue(spell.fits, needs, goals),
+      ) -
       (expensive
         ? WEIGHTS.costWhenHigh * Math.max(0, spell.card.manaValue - 3)
         : 0),

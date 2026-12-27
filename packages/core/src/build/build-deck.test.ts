@@ -374,6 +374,27 @@ it("does not link cards to the commander by a tag that covers unrelated cards", 
   expect(ids).not.toContain("Name Card");
 });
 
+it("adds Sol Ring to a deck that already has more ramp than it wants", () => {
+  const ramp = many(25, "Ramp Spell", "Sorcery", { tags: ["ramp"] });
+  const { count } = built({
+    deck: {
+      commanders: ["Boss"],
+      cards: ramp.map(({ card }) => ({ oracleId: card.oracleId, quantity: 1 })),
+    },
+    candidates: [
+      ...pool,
+      ...ramp,
+      make("Slow Rock", "Artifact", { tags: ["ramp", "mana-rock"] }),
+      make("Fast Rock", "Artifact", {
+        manaValue: 1,
+        tags: ["ramp", "mana-rock", "full-refund", "adds-multiple-mana"],
+      }),
+    ],
+  });
+  expect(count("Fast Rock")).toBe(1);
+  expect(count("Slow Rock")).toBe(0);
+});
+
 it("gives the same deck whatever order the cards come in", () => {
   expect(built({ candidates: [...pool].reverse() }).deck).toEqual(built().deck);
 });
