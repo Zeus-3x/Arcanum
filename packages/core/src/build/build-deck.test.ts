@@ -4,6 +4,7 @@ import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
 import type { CardConstraint } from "../constraints.ts";
 import { buildDeck } from "./build-deck.ts";
+import { suggestSwaps } from "./suggest-swaps.ts";
 import type { BuildInput, Candidate } from "./workbench.ts";
 
 const make = (
@@ -89,23 +90,24 @@ const pool = [
   make(TOMB, "Artifact", { tags: ["ramp"], sets: 50 }),
 ];
 
-function build({
-  deck = { commanders: ["Boss"], cards: [] },
-  constraints = [],
-  limits = {},
-  usd = {},
-  owned = null,
-  candidates = pool,
-}: {
+interface Options {
   deck?: CommanderDeck;
   constraints?: CardConstraint[];
   limits?: BuildLimits;
   usd?: Record<string, number>;
   owned?: Record<string, number> | null;
   candidates?: Candidate[];
-} = {}) {
+}
+function inputFor({
+  deck = { commanders: ["Boss"], cards: [] },
+  constraints = [],
+  limits = {},
+  usd = {},
+  owned = null,
+  candidates = pool,
+}: Options = {}): BuildInput {
   const all = [BOSS, ...pool];
-  const input: BuildInput = {
+  return {
     deck,
     constraints,
     limits,
@@ -117,6 +119,10 @@ function build({
       owned: owned && new Map(Object.entries(owned)),
     },
   };
+}
+
+function build(options?: Options) {
+  const input = inputFor(options);
   const result = buildDeck(input);
   if (!result.ok)
     return { codes: result.conflicts.map(({ code }) => code), ...result };
@@ -126,7 +132,7 @@ function build({
       .reduce((sum, { quantity }) => sum + quantity, 0);
   return { ...result, count, cards: input.cards };
 }
-function built(options?: Parameters<typeof build>[0]) {
+function built(options?: Options) {
   const result = build(options);
   if (!result.ok) throw new Error(result.codes.join());
   return result;
@@ -282,5 +288,79 @@ describe("refuses", () => {
         },
       ],
     });
+  });
+});
+
+describe("suggestSwaps", () => {
+  const { deck } = built();
+  const swapsFor = (oracleId: string, options: Options = {}) => {
+    const result = suggestSwaps(inputFor({ deck, ...options }), oracleId);
+    if (!result.ok) throw new Error(result.reason);
+    return result.swaps;
+  };
+  const inDeck = (prefix: string) => {
+    const found = deck.cards.find((c) => c.oracleId.startsWith(prefix));
+    if (!found) throw new Error(`No ${prefix} in the deck`);
+    return found.oracleId;
+  };
+
+  it("offers new cards with the same job", () => {
+    const swaps = swapsFor(inDeck("Bolt"));
+    expect(swaps).toHaveLength(5);
+    for (const { card, goals, causes } of swaps) {
+      expect(card.name).toMatch(/^Bolt/);
+      expect(deck.cards.map((c) => c.oracleId)).not.toContain(card.oracleId);
+      expect(goals).toEqual([]);
+      expect(causes).toEqual([]);
+    }
+  });
+  it("offers lands for lands", () => {
+    const swaps = swapsFor(inDeck("Dual"));
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const { card, colors } of swaps) {
+      expect(card.name).toMatch(/^Dual/);
+      expect(colors).toEqual({ from: ["R", "G"], to: ["R", "G"] });
+    }
+  });
+  it("counts the money the old card frees up", () => {
+    const old = inDeck("Bolt");
+    const limits = { budgetUsd: 10 };
+    const usd = Object.fromEntries(
+      [BOSS, ...pool].map(({ card }) => [card.oracleId, 0]),
+    );
+    const others = Object.fromEntries(
+      pool
+        .filter(
+          ({ card }) => !deck.cards.some((c) => c.oracleId === card.oracleId),
+        )
+        .map(({ card }, n) => [card.oracleId, n % 2 ? 10 : 11]),
+    );
+    const swaps = swapsFor(old, {
+      limits,
+      usd: { ...usd, ...others, [old]: 10 },
+    });
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const { usd: price } of swaps) expect(price).toBe(10);
+  });
+  it("respects exclusions and owned cards", () => {
+    const old = inDeck("Bolt");
+    const [first] = swapsFor(old);
+    if (!first) throw new Error("No swaps");
+    const id = first.card.oracleId;
+    const names = swapsFor(old, {
+      constraints: [{ oracleId: id, kind: "exclude", quantity: 1 }],
+    }).map(({ card }) => card.oracleId);
+    expect(names).not.toContain(id);
+    expect(
+      swapsFor(old, { limits: { ownedOnly: true }, owned: { [id]: 1 } }),
+    ).toMatchObject([{ card: { oracleId: id }, owned: true }]);
+  });
+  it("leaves locked cards, basic lands and other cards alone", () => {
+    const old = inDeck("Bolt");
+    const reason = (id: string, constraints: CardConstraint[] = []) =>
+      suggestSwaps(inputFor({ deck, constraints }), id);
+    expect(reason(old, [lock(old)])).toMatchObject({ reason: "locked" });
+    expect(reason("Mountain")).toMatchObject({ reason: "basic_land" });
+    expect(reason("Nothing")).toMatchObject({ reason: "not_in_deck" });
   });
 });

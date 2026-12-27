@@ -26,6 +26,11 @@ export {
   type ThemeId,
 } from "./analysis/themes.ts";
 export { type BuildResult, buildDeck } from "./build/build-deck.ts";
+export {
+  type Swap,
+  type SwapResult,
+  suggestSwaps,
+} from "./build/suggest-swaps.ts";
 export type {
   BuildInput,
   BuildReason,
