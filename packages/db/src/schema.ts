@@ -1,3 +1,4 @@
+import type { BuildLimits } from "@arcanum/core";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -176,6 +177,8 @@ export const decks = pgTable(
     format: text().notNull().default("commander"),
     /** The version being shown. Undo points it at an earlier one. */
     currentVersion: integer().notNull(),
+    /** What automatic building must respect. Like constraints, these outlast any version. */
+    limits: jsonb().$type<BuildLimits>().notNull().default({}),
     /** Rises with every change to the deck or its constraints, so stale edits can be refused. */
     revision: integer().notNull().default(1),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

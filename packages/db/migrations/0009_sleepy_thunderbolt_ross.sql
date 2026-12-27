@@ -1,0 +1,1 @@
+ALTER TABLE "decks" ADD COLUMN "limits" jsonb DEFAULT '{}'::jsonb NOT NULL;

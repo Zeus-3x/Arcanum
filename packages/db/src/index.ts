@@ -12,6 +12,7 @@ export {
   findCardsByName,
 } from "./find-cards.ts";
 export { localUser } from "./local-user.ts";
+export { cheapestUsd } from "./prices.ts";
 export { type ReadDeck, readDeck } from "./read-deck.ts";
 export { cardRulings, type Ruling } from "./rulings.ts";
 export * from "./schema.ts";

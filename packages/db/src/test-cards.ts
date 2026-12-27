@@ -17,6 +17,7 @@ export interface TestCard {
   legality?: string;
   manaValue?: number;
   manaCost?: string;
+  usd?: string;
   releasedAt?: string;
   keywords?: string[];
 }
@@ -75,6 +76,7 @@ export async function addTestCatalog(
         layout = "normal",
         legality = "legal",
         releasedAt = "2026-01-01",
+        usd,
       }) => ({
         snapshotId,
         scryfallId: testId(`${name}|${legality}|${layout} printing`),
@@ -88,7 +90,7 @@ export async function addTestCatalog(
         finishes: [],
         games: [],
         images: [],
-        prices: {},
+        prices: usd ? { usd } : {},
       }),
     ),
   );

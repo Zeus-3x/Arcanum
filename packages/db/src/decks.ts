@@ -1,4 +1,5 @@
 import {
+  type BuildLimits,
   brokenConstraints,
   type CommanderDeck,
   type Conflict,
@@ -54,6 +55,7 @@ export interface Deck {
   parentVersion: number | null;
   content: CommanderDeck;
   constraints: Constraint[];
+  limits: BuildLimits;
   /** Checked against the current catalog each time, so it is never out of date. */
   validation: ValidationResult;
   /** Reasons the locked cards can never form a legal deck. */
@@ -264,6 +266,7 @@ export async function createDeck(
   name: string,
   content: CommanderDeck = { commanders: [], cards: [] },
   constraints: Constraint[] = [],
+  limits: BuildLimits = {},
 ): Promise<Deck> {
   const clean = normalize(content);
   const id = await db.transaction(async (tx) => {
@@ -276,7 +279,7 @@ export async function createDeck(
     await assertConstraintsHold(tx, clean, constraints);
     const [deck] = await tx
       .insert(decks)
-      .values({ ownerId, name, currentVersion: 1 })
+      .values({ ownerId, name, currentVersion: 1, limits })
       .returning({ id: decks.id });
     if (!deck) throw new Error("Could not create the deck");
     await writeVersion(tx, deck.id, null, clean, "Created");
@@ -318,6 +321,7 @@ export async function loadDeck(
         parentVersion: parent,
         content,
         constraints,
+        limits: deck.limits,
         validation: validateCommanderDeck(content, cards),
         lockConflicts: preflightConstraints(content, constraints, cards),
         cards,
@@ -579,6 +583,20 @@ export async function renameDeck(
   await db.transaction(async (tx) => {
     const deck = await lockDeck(tx, ref);
     await tx.update(decks).set({ name }).where(eq(decks.id, deck.id));
+    await advance(tx, deck);
+  });
+  return loadDeck(db, ref.ownerId, ref.deckId);
+}
+
+/** Replaces every building limit. The deck itself does not change. */
+export async function setBuildLimits(
+  db: Database,
+  ref: DeckRef,
+  limits: BuildLimits,
+): Promise<Deck> {
+  await db.transaction(async (tx) => {
+    const deck = await lockDeck(tx, ref);
+    await tx.update(decks).set({ limits }).where(eq(decks.id, deck.id));
     await advance(tx, deck);
   });
   return loadDeck(db, ref.ownerId, ref.deckId);
