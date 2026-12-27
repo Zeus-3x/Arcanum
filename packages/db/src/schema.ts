@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   foreignKey,
   index,
@@ -118,5 +119,101 @@ export const printings = pgTable(
       table.collectorNumber,
       table.language,
     ),
+  ],
+);
+
+export const users = pgTable("users", {
+  id: uuid().primaryKey().default(sql`uuidv7()`),
+  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+export const decks = pgTable(
+  "decks",
+  {
+    id: uuid().primaryKey().default(sql`uuidv7()`),
+    ownerId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    format: text().notNull().default("commander"),
+    /** The version being shown. Undo points it at an earlier one. */
+    currentVersion: integer().notNull(),
+    /** Rises with every change to the deck or its constraints, so stale edits can be refused. */
+    revision: integer().notNull().default(1),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index().on(table.ownerId, table.updatedAt)],
+);
+
+/** A saved state of a deck. Rows are added, never changed. */
+export const deckVersions = pgTable(
+  "deck_versions",
+  {
+    deckId: uuid()
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    number: integer().notNull(),
+    /** The version this one was made from. Null for the first. */
+    parent: integer(),
+    summary: text().notNull(),
+    chosenColors: jsonb()
+      .$type<Record<string, "W" | "U" | "B" | "R" | "G">>()
+      .notNull()
+      .default({}),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.deckId, table.number] })],
+);
+
+export const deckZone = pgEnum("deck_zone", ["commander", "main", "companion"]);
+
+/**
+ * Oracle IDs are not foreign keys: cards belong to catalog snapshots, which come and go, and a deck
+ * must outlive them.
+ */
+export const deckEntries = pgTable(
+  "deck_entries",
+  {
+    deckId: uuid().notNull(),
+    version: integer().notNull(),
+    zone: deckZone().notNull(),
+    oracleId: uuid().notNull(),
+    quantity: integer().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.deckId, table.version, table.zone, table.oracleId],
+    }),
+    foreignKey({
+      columns: [table.deckId, table.version],
+      foreignColumns: [deckVersions.deckId, deckVersions.number],
+    }).onDelete("cascade"),
+    check("deck_entry_quantity", sql`${table.quantity} > 0`),
+  ],
+);
+
+export const constraintKind = pgEnum("constraint_kind", [
+  "require",
+  "exclude",
+  "prefer",
+]);
+
+/** One row per card, so a card cannot be both required and excluded. */
+export const deckConstraints = pgTable(
+  "deck_constraints",
+  {
+    deckId: uuid()
+      .notNull()
+      .references(() => decks.id, { onDelete: "cascade" }),
+    oracleId: uuid().notNull(),
+    kind: constraintKind().notNull(),
+    quantity: integer().notNull().default(1),
+    /** The exact printing the player wants, by Scryfall ID. */
+    printingId: uuid(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.deckId, table.oracleId] }),
+    check("constraint_quantity", sql`${table.quantity} > 0`),
   ],
 );

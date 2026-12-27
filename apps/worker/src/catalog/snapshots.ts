@@ -1,7 +1,10 @@
-import { cards, catalogSnapshots, type Database } from "@arcanum/db";
+import {
+  cards,
+  catalogSnapshots,
+  type Database,
+  type Transaction,
+} from "@arcanum/db";
 import { and, desc, eq, ne } from "drizzle-orm";
-
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export async function publishedSnapshot(db: Database | Transaction) {
   const [row] = await db

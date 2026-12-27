@@ -15,6 +15,13 @@
       "when": 1798328540436,
       "tag": "0001_common_justin_hammer",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798329670490,
+      "tag": "0002_worthless_thanos",
+      "breakpoints": true
     }
   ]
 }

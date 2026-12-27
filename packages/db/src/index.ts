@@ -2,7 +2,8 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema.ts";
 
-export { type Card, findCardsByName } from "./find-cards.ts";
+export * from "./decks.ts";
+export { type Card, findCardsById, findCardsByName } from "./find-cards.ts";
 export * from "./schema.ts";
 
 export function databaseUrl(): string {
@@ -22,3 +23,4 @@ export function connect(url = databaseUrl()) {
 }
 
 export type Database = ReturnType<typeof connect>;
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];

@@ -1,6 +1,6 @@
 import { normalizeCardName } from "@arcanum/core";
 import { and, eq, inArray, notInArray, or, type SQL, sql } from "drizzle-orm";
-import type { Database } from "./index.ts";
+import type { Database, Transaction } from "./index.ts";
 import { cards, catalogSnapshots } from "./schema.ts";
 
 export type Card = typeof cards.$inferSelect;
@@ -58,4 +58,25 @@ export async function findCardsByName(
   for (const card of ordered)
     keep(normalizeCardName(card.name.split(" // ")[0] ?? ""), card);
   return found;
+}
+
+/** Published cards by Oracle ID. IDs that are not in the catalog are left out. */
+export async function findCardsById(
+  db: Database | Transaction,
+  ids: Iterable<string>,
+): Promise<Map<string, Card>> {
+  const wanted = [...new Set(ids)];
+  if (wanted.length === 0) return new Map();
+  const rows = await db
+    .select({ card: cards })
+    .from(cards)
+    .innerJoin(
+      catalogSnapshots,
+      and(
+        eq(catalogSnapshots.id, cards.snapshotId),
+        eq(catalogSnapshots.status, "published"),
+      ),
+    )
+    .where(inArray(cards.oracleId, wanted));
+  return new Map(rows.map(({ card }) => [card.oracleId, card]));
 }
