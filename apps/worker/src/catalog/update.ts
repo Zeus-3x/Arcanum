@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Database } from "@arcanum/db";
 import type { PgBoss } from "pg-boss";
+import { cardTagsDate, importCardTags } from "./card-tags.ts";
 import { type BulkFile, downloadBulkFile } from "./download.ts";
 import { type CatalogFile, importCatalog } from "./import.ts";
 import { importRulings, rulingsDate } from "./rulings.ts";
@@ -33,6 +34,11 @@ const updateRulings = async (db: Database) =>
     importRulings(db, file),
   );
 
+const updateCardTags = async (db: Database) =>
+  withDownload("oracle-tags", await cardTagsDate(db), (file) =>
+    importCardTags(db, file),
+  );
+
 /** Tries every part even if one fails, then throws what went wrong. */
 export async function runAll(
   parts: Record<string, () => Promise<unknown>>,
@@ -50,14 +56,18 @@ export async function runAll(
   return results;
 }
 
-/** Downloads the latest cards and rulings, skipping what we already have. */
+/** Downloads the latest cards, rulings and tags, skipping what we already have. */
 export const importLatest = (db: Database) =>
-  runAll({ cards: () => updateCards(db), rulings: () => updateRulings(db) });
+  runAll({
+    cards: () => updateCards(db),
+    rulings: () => updateRulings(db),
+    tags: () => updateCardTags(db),
+  });
 
 export const CATALOG_UPDATE = "catalog-update";
 
 /**
- * Updates cards and rulings every day and whenever the worker starts, in case it was off at the usual time.
+ * Updates cards, rulings and tags every day and whenever the worker starts, in case it was off at the usual time.
  * A failed update is retried, and the current catalog stays in use.
  */
 export async function scheduleCatalogUpdates(

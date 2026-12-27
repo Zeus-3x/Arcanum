@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema.ts";
 
+export { findCardTags, hasCardTags } from "./card-tags.ts";
 export * from "./collection.ts";
 export * from "./decks.ts";
 export {

@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { CatalogFile } from "./import.ts";
 
 const MANIFEST = "https://api.scryfall.com/bulk-data";
-export type BulkFile = "default-cards" | "rulings";
+export type BulkFile = "default-cards" | "rulings" | "oracle-tags";
 
 // Scryfall requires both headers and asks for an accurate application name.
 const headers = {

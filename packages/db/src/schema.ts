@@ -146,6 +146,20 @@ export const rulingsUpdates = pgTable("rulings_updates", {
   importedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Scryfall's community tags for each card, such as "mana-rock". All are replaced together. */
+export const cardTags = pgTable("card_tags", {
+  oracleId: uuid().primaryKey(),
+  /** Includes the parents of each tag. */
+  tags: text().array().notNull(),
+});
+
+/** A record of each tag file we loaded. The newest is the one in use. */
+export const cardTagsUpdates = pgTable("card_tags_updates", {
+  sourceUpdatedAt: timestamp({ withTimezone: true }).primaryKey(),
+  cardCount: integer().notNull(),
+  importedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
 export const users = pgTable("users", {
   id: uuid().primaryKey().default(sql`uuidv7()`),
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

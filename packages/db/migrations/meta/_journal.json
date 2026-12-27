@@ -50,6 +50,13 @@
       "when": 1798336911691,
       "tag": "0006_tearful_thanos",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798341248633,
+      "tag": "0007_solid_kat_farrell",
+      "breakpoints": true
     }
   ]
 }
