@@ -24,7 +24,7 @@ import {
 import type { Color, CommanderDeck, RulesCard } from "../commander/types.ts";
 import { validateCommanderDeck } from "../commander/validate.ts";
 import type { CardConstraint } from "../constraints.ts";
-import { basicsFor, colorsGiven, dualValue } from "./build-lands.ts";
+import { basicsFor, colorsExpected, dualValue } from "./build-lands.ts";
 
 /** A legal card the builder may add. */
 export interface Candidate {
@@ -432,7 +432,7 @@ export function openWorkbench(
         )
         .flatMap((candidate) => {
           const { card, sets } = candidate;
-          const colors = colorsGiven(card, identity, basics);
+          const colors = colorsExpected(card, identity, basics, shares);
           const value = dualValue(card, colors, shares);
           const id = card.oracleId;
           if (value === undefined) return [];

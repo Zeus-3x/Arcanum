@@ -8,9 +8,29 @@ const MOST_DUALS = [0, 0, 14, 21, 25, 27];
 const COMMANDER_WEIGHT = 3;
 const ENTERS_TAPPED =
   /enters(?: the battlefield)? tapped|onto the battlefield tapped/i;
-/** Lands that find a basic only by destroying something, or make colors only once. */
-const UNRELIABLE = /destroy target|turned face up/i;
-const TAPPED_CHOICE = /unless|if you don't|you may/i;
+/** Lands that find a basic only by destroying something, make colors only once, or work only after a draft. */
+const UNRELIABLE = /destroy target|turned face up|as you draft/i;
+/** Ways to enter untapped that most decks manage: other lands, a little life, or more than one opponent. */
+const OFTEN_UNTAPPED =
+  /(?:unless|reveal|if you control) [^.]*\b(?:lands|opponents|Plains|Island|Swamp|Mountain|Forest)\b|pay \d+ life\. If you don't/i;
+const AWKWARD = [
+  // Filter lands cost mana to use, and lands that use themselves up do not last.
+  /\{\d\}, \{T\}[^:]*: (?:Add|Choose)/i,
+  /(?:remove [^.:]*counters?|pay|sacrifice|tap an untapped)\b[^.:]*: Add/i,
+  /\{[3-9]\}[^:]*, sacrifice this land: Search/i,
+  // Lands that stay only while something else does, leave, or do not untap.
+  /if you control no [^.]*, sacrifice this land/i,
+  /return this land to its owner's hand|gains control of this land/i,
+  /this land doesn't untap/i,
+  // Lands have no color, so this needs a colored permanent first.
+  /color of a permanent you control/i,
+  /deals [2-9] damage to you/i,
+];
+/** Rupture Spire and the Lairs cost most of a turn. Bounce lands do too, but they make two mana. */
+const COSTS_A_TURN = /sacrifice it unless you/i;
+const FROM_OPPONENTS = /land an opponent controls could produce/i;
+const textOf = (land: RulesCard) =>
+  land.faces.map((face) => face.oracleText).join("\n");
 
 /** How much of the deck's colored mana each color is, from 0 to 1. */
 export function colorShares(
@@ -73,6 +93,27 @@ export function colorsGiven(
   );
 }
 
+/**
+ * Colors to expect from a land in this deck. A land that chooses one color as it enters gives only the one the
+ * deck needs most. With several opponents, Exotic Orchard nearly always makes what the deck needs.
+ */
+export function colorsExpected(
+  land: RulesCard,
+  identity: readonly Color[],
+  basics: readonly { card: RulesCard; color: Color | "C" }[],
+  shares: ReadonlyMap<Color, number>,
+): Color[] {
+  const text = textOf(land);
+  if (FROM_OPPONENTS.test(text)) return [...identity];
+  const colors = colorsGiven(land, identity, basics);
+  if (!/mana of the chosen color/i.test(text)) return colors;
+  const printed = colors.filter((color) => text.includes(`Add {${color}}`));
+  const [chosen] = colors
+    .filter((color) => !printed.includes(color))
+    .sort((a, b) => (shares.get(b) ?? 0) - (shares.get(a) ?? 0));
+  return colors.filter((color) => printed.includes(color) || color === chosen);
+}
+
 /** How well a land with several colors fits, or nothing if it only makes one. */
 export function dualValue(
   land: RulesCard,
@@ -80,10 +121,10 @@ export function dualValue(
   shares: ReadonlyMap<Color, number>,
 ): number | undefined {
   if (colors.length < 2) return undefined;
-  const text = land.faces.map((face) => face.oracleText).join("\n");
+  const text = textOf(land);
   if (UNRELIABLE.test(text)) return undefined;
   const slow = ENTERS_TAPPED.test(text)
-    ? TAPPED_CHOICE.test(text)
+    ? OFTEN_UNTAPPED.test(text)
       ? 0.25
       : 0.7
     : 0;
@@ -91,14 +132,14 @@ export function dualValue(
     (sum, color) => sum + (shares.get(color) ?? 0),
     0,
   );
-  // Filter lands cost mana to use, and lands that use themselves up do not last.
-  const awkward =
-    /\{\d\}, \{T\}[^:]*: Add|remove [^.:]*counter[^.:]*: Add|pay [^.:]*: Add|sacrifice [^.:]*: Add/i.test(
-      text,
-    )
-      ? 0.8
-      : 0;
-  return 1.2 * wanted + 0.2 * colors.length - slow - awkward;
+  return (
+    1.2 * wanted +
+    0.2 * colors.length -
+    slow -
+    (AWKWARD.some((pattern) => pattern.test(text)) ? 0.8 : 0) -
+    (COSTS_A_TURN.test(text) ? 0.5 : 0) -
+    (FROM_OPPONENTS.test(text) ? 0.2 : 0)
+  );
 }
 
 export const mostDuals = (identity: readonly Color[]) =>
