@@ -9,6 +9,14 @@ export type {
 } from "./commander/types.ts";
 export { validateCommanderDeck } from "./commander/validate.ts";
 export {
+  brokenConstraints,
+  type CardConstraint,
+  type Conflict,
+  copiesOf,
+  preflightConstraints,
+  type Resolution,
+} from "./constraints.ts";
+export {
   type Decklist,
   type DecklistEntry,
   type DecklistSection,
