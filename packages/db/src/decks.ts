@@ -554,6 +554,19 @@ export async function removeConstraint(
   return loadDeck(db, ref.ownerId, ref.deckId);
 }
 
+export async function renameDeck(
+  db: Database,
+  ref: DeckRef,
+  name: string,
+): Promise<Deck> {
+  await db.transaction(async (tx) => {
+    const deck = await lockDeck(tx, ref);
+    await tx.update(decks).set({ name }).where(eq(decks.id, deck.id));
+    await advance(tx, deck);
+  });
+  return loadDeck(db, ref.ownerId, ref.deckId);
+}
+
 /** Deletes the deck, its history and its constraints. */
 export async function deleteDeck(db: Database, ref: DeckRef): Promise<void> {
   await db.transaction(async (tx) => {

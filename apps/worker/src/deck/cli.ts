@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { type CommanderDeck, normalizeCardName } from "@arcanum/core";
+import { normalizeCardName, withCommanders, withCopies } from "@arcanum/core";
 import {
   type Card,
   connect,
@@ -14,14 +14,14 @@ import {
   listDecks,
   listVersions,
   loadDeck,
+  localUser,
+  readDeck,
   removeConstraint,
   restoreVersion,
   saveDeck,
   setConstraints,
   undo,
-  users,
 } from "@arcanum/db";
-import { readDeck } from "./read-list.ts";
 
 const USAGE = `Usage: npm run deck -- <command>
 
@@ -40,9 +40,6 @@ const USAGE = `Usage: npm run deck -- <command>
   delete <deck>
 
 Put quotes around names with spaces. Decks here belong to a local user, not a real account.`;
-
-/** Stands in for a signed-in user until there are accounts. */
-const LOCAL_USER = "00000000-0000-4000-8000-000000000001";
 
 const HINTS: Record<string, string> = {
   remove_constraint: "unlock it",
@@ -96,8 +93,12 @@ function print(deck: Deck) {
   }
 }
 
-async function findDeck(db: Database, name: string): Promise<Deck> {
-  const matches = (await listDecks(db, LOCAL_USER)).filter(
+async function findDeck(
+  db: Database,
+  ownerId: string,
+  name: string,
+): Promise<Deck> {
+  const matches = (await listDecks(db, ownerId)).filter(
     (deck) =>
       deck.id === name || deck.name.toLowerCase() === name.toLowerCase(),
   );
@@ -107,29 +108,13 @@ async function findDeck(db: Database, name: string): Promise<Deck> {
     throw new Error(
       `Several decks are named "${name}". Use an ID from the list command.`,
     );
-  return loadDeck(db, LOCAL_USER, match.id);
+  return loadDeck(db, ownerId, match.id);
 }
 
 async function findCard(db: Database, name: string): Promise<Card> {
   const card = (await findCardsByName(db, [name])).get(normalizeCardName(name));
   if (!card) throw new Error(`No card named "${name}"`);
   return card;
-}
-
-/** Changes the number of copies in the main deck. */
-function withCopies(
-  content: CommanderDeck,
-  oracleId: string,
-  change: (current: number) => number,
-): CommanderDeck {
-  const current =
-    content.cards.find((card) => card.oracleId === oracleId)?.quantity ?? 0;
-  const quantity = Math.max(0, change(current));
-  const others = content.cards.filter((card) => card.oracleId !== oracleId);
-  return {
-    ...content,
-    cards: quantity > 0 ? [...others, { oracleId, quantity }] : others,
-  };
 }
 
 async function run(db: Database) {
@@ -156,9 +141,9 @@ async function run(db: Database) {
   )
     throw new Error("--quantity must be a whole number above zero");
 
-  await db.insert(users).values({ id: LOCAL_USER }).onConflictDoNothing();
+  const ownerId = await localUser(db);
   if (command === "list") {
-    const all = await listDecks(db, LOCAL_USER);
+    const all = await listDecks(db, ownerId);
     for (const deck of all) console.log(`${deck.id}  ${deck.name}`);
     if (all.length === 0) console.log("No decks yet");
     return;
@@ -186,12 +171,12 @@ async function run(db: Database) {
       throw new Error(
         `Nothing was saved:\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
       );
-    return print(await createDeck(db, LOCAL_USER, name, content));
+    return print(await createDeck(db, ownerId, name, content));
   }
 
-  const deck = await findDeck(db, name);
+  const deck = await findDeck(db, ownerId, name);
   const ref = {
-    ownerId: LOCAL_USER,
+    ownerId,
     deckId: deck.id,
     expectedRevision: deck.revision,
   };
@@ -227,13 +212,7 @@ async function run(db: Database) {
       const chosen = [await findCard(db, argument(0, "card name"))];
       if (rest[1]) chosen.push(await findCard(db, rest[1]));
       const ids = chosen.map((card) => card.oracleId);
-      const next = {
-        ...deck.content,
-        commanders: ids,
-        cards: deck.content.cards.filter(
-          (card) => !ids.includes(card.oracleId),
-        ),
-      };
+      const next = withCommanders(deck.content, ids);
       const summary = `Commander: ${chosen.map((card) => card.name).join(" and ")}`;
       return print(
         await saveDeck(db, ref, next, { summary, changeCommander: true }),
@@ -266,7 +245,7 @@ async function run(db: Database) {
         await restoreVersion(db, ref, Number(argument(0, "version number"))),
       );
     case "history":
-      for (const version of await listVersions(db, LOCAL_USER, deck.id)) {
+      for (const version of await listVersions(db, ownerId, deck.id)) {
         const current = version.number === deck.version ? "  <- current" : "";
         console.log(
           `${version.number}  ${version.createdAt.toLocaleString()}  ${version.summary}${current}`,

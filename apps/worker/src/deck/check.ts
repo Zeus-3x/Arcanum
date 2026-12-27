@@ -2,8 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { validateCommanderDeck } from "@arcanum/core";
-import { connect } from "@arcanum/db";
-import { readDeck } from "./read-list.ts";
+import { connect, readDeck } from "@arcanum/db";
 
 const USAGE = `Usage: npm run check-deck -- <file> [options]
 

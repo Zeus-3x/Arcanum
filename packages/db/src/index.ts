@@ -4,10 +4,14 @@ import * as schema from "./schema.ts";
 
 export * from "./decks.ts";
 export { type Card, findCardsById, findCardsByName } from "./find-cards.ts";
+export { localUser } from "./local-user.ts";
+export { type ReadDeck, readDeck } from "./read-deck.ts";
 export * from "./schema.ts";
 export {
   type CardSearch,
   type CardSearchResult,
+  newestPrintings,
+  type Printing,
   searchCards,
 } from "./search-cards.ts";
 

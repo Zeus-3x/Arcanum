@@ -13,6 +13,8 @@ import { type Card, NOT_DECK_CARDS } from "./find-cards.ts";
 import type { Database } from "./index.ts";
 import { cards, catalogSnapshots, printings } from "./schema.ts";
 
+export type Printing = typeof printings.$inferSelect;
+
 export interface CardSearch {
   /** Words that must all be in the name. Case, accents and punctuation do not matter. */
   name?: string | undefined;
@@ -36,7 +38,7 @@ export interface CardSearchResult {
   /** Matches on every page. */
   total: number;
   /** `printing` is the newest one, preferring English and paper. */
-  cards: (Card & { printing: typeof printings.$inferSelect | null })[];
+  cards: (Card & { printing: Printing | null })[];
 }
 
 /** Lowercase, without accents or apostrophes, and with other punctuation as spaces. */
@@ -128,9 +130,13 @@ export async function searchCards(
   };
 }
 
-async function newestPrintings(db: Database, page: Card[]) {
+/** The newest printing of each card, preferring English and paper. All cards must be from one snapshot. */
+export async function newestPrintings(
+  db: Database,
+  page: Card[],
+): Promise<Map<string, Printing>> {
   const [first] = page;
-  if (!first) return new Map<string, typeof printings.$inferSelect>();
+  if (!first) return new Map<string, Printing>();
   const rows = await db
     .selectDistinctOn([printings.oracleId])
     .from(printings)

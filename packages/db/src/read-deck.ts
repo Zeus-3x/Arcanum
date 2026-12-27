@@ -4,7 +4,8 @@ import {
   normalizeCardName,
   parseDecklist,
 } from "@arcanum/core";
-import { type Card, type Database, findCardsByName } from "@arcanum/db";
+import { type Card, findCardsByName } from "./find-cards.ts";
+import type { Database } from "./index.ts";
 
 export interface ReadDeck {
   content: CommanderDeck;
