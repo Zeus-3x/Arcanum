@@ -567,9 +567,8 @@ input[type="file"] {
   padding: 0;
   border: 0;
 }
-.colors .mana > span {
-  min-width: 1.75rem;
-  height: 1.75rem;
+.colors .mana {
+  --size: 1.75rem;
 }
 .colors button {
   display: grid;
@@ -631,15 +630,18 @@ input[type="file"] {
   gap: 0.3rem;
   margin-left: auto;
 }
+/* The drawings have a set size, as they would otherwise grow to fill a wide row. */
 .mana {
+  --size: 1.35rem;
   display: inline-flex;
+  flex: none;
   gap: 2px;
 }
 .mana > span {
   display: grid;
   place-items: center;
-  min-width: 1.35rem;
-  height: 1.35rem;
+  min-width: var(--size);
+  height: var(--size);
   border-radius: 1rem;
   background: #cfcac4;
   color: #14110d;
@@ -648,13 +650,13 @@ input[type="file"] {
   line-height: 1;
 }
 .mana svg {
-  width: 74%;
-  height: 74%;
+  width: calc(var(--size) * 0.74);
+  height: calc(var(--size) * 0.74);
 }
 .mana > .split {
   position: relative;
   overflow: hidden;
-  width: 1.35rem;
+  width: var(--size);
   font-size: 0.62rem;
 }
 .split > span {
@@ -670,8 +672,8 @@ input[type="file"] {
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
 }
 .split svg {
-  width: 52%;
-  height: 52%;
+  width: calc(var(--size) * 0.42);
+  height: calc(var(--size) * 0.42);
 }
 .mana [data-mana="W"] {
   background: #f9f0b4;
@@ -1020,15 +1022,13 @@ span.face::before {
   min-height: 32px;
 }
 .rules .mana {
+  --size: 1.1rem;
   vertical-align: text-bottom;
 }
 .rules .mana > span {
-  min-width: 1.1rem;
-  height: 1.1rem;
   font-size: 0.72rem;
 }
 .rules .mana > .split {
-  width: 1.1rem;
   font-size: 0.5rem;
 }
 .cards .name {

@@ -790,3 +790,13 @@ test("see the combos in a deck, and add the card that completes another", async 
   await region.getByRole("button", { name: "Add Ring", exact: true }).click();
   await expect(region.getByRole("status")).toContainText("2 known combos");
 });
+
+test("mana symbols stay small and round in a wide row", async ({ page }) => {
+  await create(page, LIST.replace("98 Mountain", "38 Mountain\n60 Bolt"));
+  await button(page, "List").click();
+  const symbol = deck(page).locator('.mana [data-mana="R"]').first();
+  await expect(symbol).toBeVisible();
+  const box = await symbol.boundingBox();
+  expect(box?.width).toBeCloseTo(box?.height ?? 0, 0);
+  expect(box?.width).toBeLessThan(30);
+});
