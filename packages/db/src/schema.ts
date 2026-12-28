@@ -209,6 +209,40 @@ export const users = pgTable("users", {
   createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Accounts elsewhere that a user signs in with. Only the ID is kept: no name, email address or picture. */
+export const identities = pgTable(
+  "identities",
+  {
+    provider: text().notNull(),
+    /** The provider's own ID for the account, which never changes. */
+    subject: text().notNull(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.provider, table.subject] }),
+    // One account of each kind, so it is always clear which one to use.
+    uniqueIndex().on(table.userId, table.provider),
+  ],
+);
+
+/** Browsers that are signed in. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** A hash of the secret in the browser's cookie, so a copy of this table signs nobody in. */
+    id: text().primaryKey(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+  },
+  (table) => [index().on(table.userId), index().on(table.expiresAt)],
+);
+
 export const decks = pgTable(
   "decks",
   {
