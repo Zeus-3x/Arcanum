@@ -8,8 +8,7 @@ import { usePeek } from "./card-peek.tsx";
 import { priceText, rulesOf } from "./card-text.tsx";
 import { Mana, RulesText } from "./mana.tsx";
 import { ThemePicker } from "./theme-picker.tsx";
-
-const SETTLE = 300;
+import { SETTLE } from "./use-advice.ts";
 
 /** Builds the deck one step at a time. After every change it plans the rest again. */
 export function Guide({

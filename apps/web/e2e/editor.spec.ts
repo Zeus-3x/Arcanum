@@ -606,15 +606,18 @@ test("find the weakest card and swap it", async ({ page }) => {
   await button(page, "Lock Relic 01").click();
   await expect(button(page, "Unlock Relic 01")).toBeVisible();
   await look(page, "Improve");
-  await button(page, "Find the weakest cards").click();
   const weak = page.getByRole("region", { name: "Replace first" });
   await expect(weak.getByRole("listitem")).toHaveCount(1);
   await expect(weak).toContainText("Fills none of the deck's goals");
   await expect(weak).toContainText("No theme chosen.");
   const swap = weak.getByRole("button", { name: /^Swap Relic 00 for / });
   const next = (await swap.getAttribute("aria-label"))?.split(" for ")[1] ?? "";
-  await swap.click();
+  await swap.press("Enter");
   await expect(page.locator(".deck .open", { hasText: next })).toBeAttached();
+  // The button is gone, so the keyboard continues from the heading.
+  await expect(
+    weak.getByRole("heading", { name: "Replace first" }),
+  ).toBeFocused();
   // It looks again by itself. The locked card is never listed.
   await expect(weak).toContainText("No card stands out");
 });
@@ -625,9 +628,9 @@ test("accept several changes at once, and take them back", async ({ page }) => {
     "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n1 Relic 01\n1 Relic 02\n96 Mountain",
   );
   await look(page, "Improve");
-  await button(page, "Plan improvements").click();
   const region = page.getByRole("region", { name: "Bigger improvements" });
   const one = region.locator(".package").first();
+  await one.locator("summary").click();
   await expect(one.getByRole("table")).toContainText("What changes");
   const accept = one.getByRole("button", { name: /^Make these \d changes/ });
   await accept.click();
@@ -781,7 +784,6 @@ test("see the combos in a deck, and add the card that completes another", async 
     "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n1 Relic 01\n30 Mountain",
   );
   await look(page, "Guide");
-  await button(page, "Look for combos").click();
   const region = page.getByRole("region", { name: "Combos" });
   await expect(region.getByRole("status")).toContainText("1 known combo");
   await region.getByText("Goblin Boss + Relic 00 + Relic 01").click();
@@ -799,4 +801,19 @@ test("mana symbols stay small and round in a wide row", async ({ page }) => {
   const box = await symbol.boundingBox();
   expect(box?.width).toBeCloseTo(box?.height ?? 0, 0);
   expect(box?.width).toBeLessThan(30);
+});
+
+test("advice that fails to load can be asked for again", async ({ page }) => {
+  // First, as a full deck opens with its advice on wide screens.
+  await page.route("**/combos", (route) => route.abort());
+  await create(
+    page,
+    "Commander\n1 Goblin Boss\n\nDeck\n1 Relic 00\n98 Mountain",
+  );
+  await look(page, "Improve");
+  const region = page.getByRole("region", { name: "Combos" });
+  await expect(region).toContainText("Could not check the cards.");
+  await page.unroute("**/combos");
+  await region.getByRole("button", { name: "Try again" }).click();
+  await expect(region).toContainText("No known combos in this deck.");
 });

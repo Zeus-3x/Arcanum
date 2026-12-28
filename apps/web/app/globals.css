@@ -1160,7 +1160,6 @@ span.face::before {
 }
 .piles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(46%, 165px), 1fr));
   align-items: start;
   gap: 14px;
 }
@@ -1400,6 +1399,10 @@ progress::-moz-progress-bar {
 }
 .package h3 {
   display: inline;
+}
+.package summary .art {
+  float: right;
+  margin-left: 0.75rem;
 }
 .package summary small {
   display: block;
@@ -1709,4 +1712,24 @@ progress::-moz-progress-bar {
   .piles li {
     transition: none;
   }
+}
+
+/* Advice about the deck as it was a moment ago, until the new advice is here. */
+.advice {
+  transition: opacity 0.2s 0.15s;
+}
+.advice[inert] {
+  opacity: 0.5;
+}
+.advice > .note:last-child {
+  margin-top: 1rem;
+}
+.problems .more {
+  margin-top: 0.75rem;
+}
+.problems h2:focus-visible {
+  outline-offset: 4px;
+}
+.collection .manage {
+  margin-top: 0;
 }

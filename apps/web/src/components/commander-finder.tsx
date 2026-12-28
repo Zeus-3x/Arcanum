@@ -41,7 +41,7 @@ export function CommanderFinder({
   if (collection) params.set("collection", "true");
   const asked = params.size > 0;
   if (ownedOnly) params.set("owned", "true");
-  const found = useAdvice<CommandersView>(
+  const { advice: found, retry } = useAdvice<CommandersView>(
     `/api/commanders?${params}`,
     0,
     asked,
@@ -94,6 +94,11 @@ export function CommanderFinder({
               : (found.note ??
                 `The ${found.commanders.length} that fit best, by what the cards do.`)}
       </p>
+      {retry && (
+        <button type="button" onClick={retry}>
+          Try again
+        </button>
+      )}
       {commanders && (
         <FoundCards
           cards={commanders.commanders}

@@ -629,6 +629,7 @@ export function Editor({ initial }: { initial: DeckView }) {
                     <WeakCards
                       deckId={deck.id}
                       revision={deck.revision}
+                      saving={saving > 0}
                       hasTheme={content.theme !== undefined}
                       cards={deck.cards}
                       onShow={show}

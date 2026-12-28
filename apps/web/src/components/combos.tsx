@@ -1,12 +1,11 @@
-import { useState } from "react";
 import type { CardView } from "../card-view.ts";
 import type { DeckEdit } from "../edit-deck.ts";
 import type { CombosView, ComboView } from "../find-combos.ts";
-import { CardImage } from "./card-image.tsx";
+import { AdviceSection, FirstFew } from "./advice-section.tsx";
+import { CardArt, CardImage } from "./card-image.tsx";
 import { usePeek } from "./card-peek.tsx";
 import { priceText } from "./card-text.tsx";
 import { RulesText } from "./mana.tsx";
-import { useAdvice } from "./use-advice.ts";
 
 type Show = (card: CardView, usd?: number) => void;
 
@@ -27,109 +26,118 @@ export function Combos({
   onShow: Show;
   onEdit: (edit: DeckEdit) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const found = useAdvice<CombosView>(
-    `/api/decks/${deckId}/combos`,
-    revision,
-    open,
-  );
-  const view = found && "complete" in found ? found : undefined;
   return (
-    <section className="problems" aria-label="Combos">
-      <h2>Combos</h2>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? "Hide the combos" : "Look for combos"}
-      </button>
-      <div role="status">
-        {open && !found && <p className="note">Looking…</p>}
-        {found && "message" in found && <p>{found.message}</p>}
-        {view && (
-          <p>
-            {view.total === 0
-              ? "No known combos in this deck."
-              : `${view.total} known ${view.total === 1 ? "combo" : "combos"} in this deck.`}
-            {view.total > view.complete.length &&
-              ` These are the ${view.complete.length} simplest.`}
-            {view.barredIn !== null &&
-              ` Bracket ${view.barredIn} leaves out two-card combos unless your group agrees.`}
-          </p>
-        )}
-      </div>
-      {view?.complete.map((combo) => (
-        <details className="package" key={combo.id}>
-          <summary>
-            <h3>{combo.cards.map(({ name }) => name).join(" + ")}</h3>
-            <small>{combo.results.join(", ")}</small>
-          </summary>
-          <div className="sides">
-            <ul>
-              {combo.cards.map((card) => (
-                <ComboCard key={card.oracleId} card={card} onShow={onShow} />
-              ))}
-            </ul>
-          </div>
-          <HowItWorks combo={combo} />
-        </details>
-      ))}
-      {view && view.almost.length > 0 && (
-        <>
-          <h3>One card away</h3>
-          <p className="note">
-            Each of these would complete a combo with cards you already play.
-            {full && " Your deck is full, so you also need to take a card out."}
-          </p>
-          {view.almost.map(({ card, owned, usd, combo, others }) => (
-            <details className="package" key={card.oracleId}>
-              <summary>
-                <h3>{card.name}</h3>
-                <small>
-                  With{" "}
-                  {combo.cards
-                    .filter(({ oracleId }) => oracleId !== card.oracleId)
-                    .map(({ name }) => name)
-                    .join(" and ")}
-                  : {combo.results.join(", ")}
-                </small>
-              </summary>
-              <div className="sides">
-                <ul>
-                  <ComboCard card={card} usd={usd} onShow={onShow}>
-                    <p className="type">
-                      {owned ? "You own it." : priceText(usd)}
-                      {others > 0 &&
-                        ` Part of ${others} more ${others === 1 ? "combo" : "combos"} with your cards.`}
-                    </p>
-                    <button
-                      type="button"
-                      aria-disabled={saving}
-                      aria-label={`Add ${card.name}`}
-                      onClick={() => {
-                        if (!saving)
-                          onEdit({
-                            type: "change",
-                            oracleId: card.oracleId,
-                            by: 1,
-                          });
-                      }}
-                    >
-                      Add
-                    </button>
-                  </ComboCard>
-                </ul>
-              </div>
-              <HowItWorks combo={combo} />
-            </details>
-          ))}
-        </>
-      )}
-      {view && (
-        <p className="note">
-          Combos come from{" "}
-          <a href="https://commanderspellbook.com">Commander Spellbook</a>.
-          Their list is large, but no list has every combo.
+    <AdviceSection<Extract<CombosView, { complete: unknown }>>
+      title="Combos"
+      url={`/api/decks/${deckId}/combos`}
+      revision={revision}
+      saving={saving}
+      summary={(view) => (
+        <p>
+          {view.total === 0
+            ? "No known combos in this deck."
+            : `${view.total} known ${view.total === 1 ? "combo" : "combos"} in this deck.`}
+          {view.total > view.complete.length &&
+            ` These are the ${view.complete.length} simplest.`}
+          {view.barredIn !== null &&
+            ` Bracket ${view.barredIn} leaves out two-card combos unless your group agrees.`}
         </p>
       )}
-    </section>
+    >
+      {(view) => (
+        <>
+          <FirstFew items={view.complete} what="combos">
+            {(complete) =>
+              complete.map((combo) => (
+                <details className="package" key={combo.id}>
+                  <summary>
+                    <h3>{combo.cards.map(({ name }) => name).join(" + ")}</h3>
+                    <small>{combo.results.join(", ")}</small>
+                  </summary>
+                  <div className="sides">
+                    <ul>
+                      {combo.cards.map((card) => (
+                        <ComboCard
+                          key={card.oracleId}
+                          card={card}
+                          onShow={onShow}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                  <HowItWorks combo={combo} />
+                </details>
+              ))
+            }
+          </FirstFew>
+          {view.almost.length > 0 && (
+            <>
+              <h3>One card away</h3>
+              <p className="note">
+                Each of these would complete a combo with cards you already
+                play.
+                {full &&
+                  " Your deck is full, so you also need to take a card out."}
+              </p>
+              <FirstFew items={view.almost} what="cards">
+                {(almost) =>
+                  almost.map(({ card, owned, usd, combo, others }) => (
+                    <details className="package" key={card.oracleId}>
+                      <summary>
+                        <CardArt card={card} />
+                        <h3>{card.name}</h3>
+                        <small>
+                          With{" "}
+                          {combo.cards
+                            .filter(
+                              ({ oracleId }) => oracleId !== card.oracleId,
+                            )
+                            .map(({ name }) => name)
+                            .join(" and ")}
+                          : {combo.results.join(", ")}
+                        </small>
+                      </summary>
+                      <div className="sides">
+                        <ul>
+                          <ComboCard card={card} usd={usd} onShow={onShow}>
+                            <p className="type">
+                              {owned ? "You own it." : priceText(usd)}
+                              {others > 0 &&
+                                ` Part of ${others} more ${others === 1 ? "combo" : "combos"} with your cards.`}
+                            </p>
+                            <button
+                              type="button"
+                              aria-disabled={saving}
+                              aria-label={`Add ${card.name}`}
+                              onClick={() => {
+                                if (!saving)
+                                  onEdit({
+                                    type: "change",
+                                    oracleId: card.oracleId,
+                                    by: 1,
+                                  });
+                              }}
+                            >
+                              Add
+                            </button>
+                          </ComboCard>
+                        </ul>
+                      </div>
+                      <HowItWorks combo={combo} />
+                    </details>
+                  ))
+                }
+              </FirstFew>
+            </>
+          )}
+          <p className="note">
+            Combos come from{" "}
+            <a href="https://commanderspellbook.com">Commander Spellbook</a>.
+            Their list is large, but no list has every combo.
+          </p>
+        </>
+      )}
+    </AdviceSection>
   );
 }
 

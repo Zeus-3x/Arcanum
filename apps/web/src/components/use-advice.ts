@@ -1,41 +1,58 @@
 import { useEffect, useState } from "react";
 
-/**
- * Advice about a deck from the server, once it is `open`. It asks again after every change to the deck. Undefined
- * while it is on its way, as old advice must not be used on a changed deck.
- */
+/** Quick edits in a row are looked at once, as advice takes the server a moment. */
+export const SETTLE = 400;
+
+export interface Advice<T> {
+  /** The last answer, or why there is none. Undefined until the first one arrives. */
+  advice: T | { message: string } | undefined;
+  /** Whether that answer is about the deck as it is now. Older advice must not be used. */
+  isCurrent: boolean;
+  /** Asks again. Only there if the server could not be reached. */
+  retry: (() => void) | undefined;
+}
+
+/** Advice from the server, once it is `open`. It asks again after every change to the deck. */
 export function useAdvice<T extends object>(
   url: string,
   revision: number,
-  open: boolean,
-): T | { message: string } | undefined {
+  open = true,
+): Advice<T> {
   const [found, setFound] = useState<{
     advice: T | { message: string };
+    failed: boolean;
+    url: string;
     asked: string;
   }>();
-  const asked = `${url} ${revision}`;
+  const [attempt, setAttempt] = useState(0);
+  const asked = `${url} ${revision} ${attempt}`;
+  const last = found?.url === url ? found : undefined;
+  const wait = last && !last.failed ? SETTLE : 0;
   useEffect(() => {
-    if (!open) {
-      setFound(undefined);
-      return;
-    }
+    if (!open || last?.asked === asked) return;
     const controller = new AbortController();
-    (async () => {
+    const timer = setTimeout(async () => {
       try {
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) throw new Error(`Status ${response.status}`);
-        setFound({ advice: await response.json(), asked });
+        const advice: T | { message: string } = await response.json();
+        setFound({ advice, failed: false, url, asked });
       } catch {
-        if (!controller.signal.aborted)
-          setFound({
-            advice: {
-              message: "Could not check the cards. Close this and try again.",
-            },
-            asked,
-          });
+        if (controller.signal.aborted) return;
+        const advice = { message: "Could not check the cards." };
+        setFound({ advice, failed: true, url, asked });
       }
-    })();
-    return () => controller.abort();
-  }, [open, url, asked]);
-  return open && found?.asked === asked ? found.advice : undefined;
+    }, wait);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, url, asked, last?.asked, wait]);
+  const isCurrent = open && last?.asked === asked;
+  return {
+    advice: open ? last?.advice : undefined,
+    isCurrent,
+    retry:
+      isCurrent && last?.failed ? () => setAttempt((n) => n + 1) : undefined,
+  };
 }

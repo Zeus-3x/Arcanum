@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { CardView } from "../card-view.ts";
 import type { DeckEdit } from "../edit-deck.ts";
 import {
@@ -8,10 +7,10 @@ import {
   explainWeakness,
 } from "../explain-reason.ts";
 import type { PackagesView, PackageView } from "../find-swaps.ts";
+import { AdviceSection } from "./advice-section.tsx";
 import { CardImage } from "./card-image.tsx";
 import { usePeek } from "./card-peek.tsx";
 import { priceText } from "./card-text.tsx";
-import { useAdvice } from "./use-advice.ts";
 
 /** Several changes at once for each thing the deck lacks, with the numbers before and after. */
 export function Packages({
@@ -29,56 +28,44 @@ export function Packages({
   onShow: (card: CardView, usd?: number) => void;
   onEdit: (edit: DeckEdit) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const found = useAdvice<PackagesView>(
-    `/api/decks/${deckId}/packages`,
-    revision,
-    open,
-  );
-  const list = found && "packages" in found ? found.packages : [];
   return (
-    <section className="problems" aria-label="Bigger improvements">
-      <h2>Bigger improvements</h2>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? "Hide the improvements" : "Plan improvements"}
-      </button>
-      <div role="status">
-        {open && !found && <p className="note">Looking…</p>}
-        {found && "message" in found && <p>{found.message}</p>}
-        {found && "packages" in found && (
-          <p className="note">
-            {list.length === 0
-              ? "No goal is far off, so there is nothing big to change. Single swaps may still help."
-              : "Each one is a set of changes that work together. Nothing changes until you accept it, and Undo takes it all back."}
-          </p>
-        )}
-      </div>
-      {list.map((each, index) => (
-        <PackageCard
-          key={explainPackage(each.aim).title}
-          change={each}
-          first={index === 0}
-          saving={saving}
-          cards={cards}
-          onShow={onShow}
-          onEdit={onEdit}
-        />
-      ))}
-    </section>
+    <AdviceSection<Extract<PackagesView, { packages: unknown }>>
+      title="Bigger improvements"
+      url={`/api/decks/${deckId}/packages`}
+      revision={revision}
+      saving={saving}
+      summary={({ packages }) => (
+        <p className="note">
+          {packages.length === 0
+            ? "No goal is far off, so there is nothing big to change. Single swaps may still help."
+            : "Each one is a set of changes that work together. Nothing changes until you accept it, and Undo takes it all back."}
+        </p>
+      )}
+    >
+      {({ packages }) =>
+        packages.map((each) => (
+          <PackageCard
+            key={explainPackage(each.aim).title}
+            change={each}
+            saving={saving}
+            cards={cards}
+            onShow={onShow}
+            onEdit={onEdit}
+          />
+        ))
+      }
+    </AdviceSection>
   );
 }
 
 function PackageCard({
   change,
-  first,
   saving,
   cards,
   onShow,
   onEdit,
 }: {
   change: PackageView;
-  /** The most important one starts open. */
-  first: boolean;
   saving: boolean;
   cards: Record<string, CardView>;
   onShow: (card: CardView, usd?: number) => void;
@@ -99,7 +86,7 @@ function PackageCard({
     },
   });
   return (
-    <details className="package" open={first}>
+    <details className="package">
       <summary>
         <h3>{title}</h3>
         <small>
