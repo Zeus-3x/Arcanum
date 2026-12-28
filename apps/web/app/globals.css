@@ -222,6 +222,17 @@ footer {
     font-stretch: 90%;
   }
 }
+@media (max-width: 370px) {
+  .site {
+    gap: 0.4rem;
+    padding-inline: 0.75rem;
+  }
+  .site a {
+    padding: 0 0.45rem;
+    font-size: 0.9rem;
+    font-stretch: 80%;
+  }
+}
 .site [aria-current] {
   background: #ffffff26;
 }

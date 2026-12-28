@@ -263,6 +263,28 @@ test("pages fit the screen", async ({ page }) => {
   expect(await overflow()).toBeLessThanOrEqual(0);
 });
 
+test("the main links fit on the narrowest phones", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.goto("/new");
+  const links = page.getByRole("navigation", { name: "Main" }).locator("a");
+  await expect(links).toHaveCount(3);
+  for (const link of await links.all()) {
+    expect(
+      await link.evaluate((element) => {
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        const inside = text.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return (
+          inside.left >= box.left &&
+          inside.right <= box.right &&
+          box.right <= window.innerWidth
+        );
+      }),
+    ).toBe(true);
+  }
+});
+
 test("a backup restores the deck with its locks", async ({ page }) => {
   await create(page, LIST);
   await open(page, "Ring");
