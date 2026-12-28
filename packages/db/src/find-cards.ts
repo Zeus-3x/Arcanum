@@ -18,6 +18,9 @@ const LEGALITY_ORDER = ["legal", "banned", "not_legal"];
 /**
  * Finds published cards by full name or front-face name. The result is keyed by normalized name.
  * If several cards share a name, one that Commander allows wins.
+ *
+ * Some lists write a card with the same art on both sides as "Sol Ring // Sol Ring", and add what a card melds
+ * into after its name. Those count as the first name.
  */
 export async function findCardsByName(
   db: Database | Transaction,
@@ -58,6 +61,23 @@ export async function findCardsByName(
   for (const card of ordered) keep(normalizeCardName(card.name), card);
   for (const card of ordered)
     keep(normalizeCardName(card.name.split(" // ")[0] ?? ""), card);
+
+  const pairs = wanted.flatMap((name) => {
+    const [front, back, ...rest] = name.split(" // ");
+    return !found.has(name) && front && back && rest.length === 0
+      ? [{ name, front, back }]
+      : [];
+  });
+  const halves = await findCardsByName(
+    db,
+    pairs.flatMap(({ front, back }) => [front, back]),
+  );
+  for (const { name, front, back } of pairs) {
+    const card = halves.get(front);
+    const melds =
+      card?.layout === "meld" && halves.get(back)?.layout === "meld";
+    if (card && (front === back || melds)) found.set(name, card);
+  }
   return found;
 }
 

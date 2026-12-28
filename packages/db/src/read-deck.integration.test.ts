@@ -19,6 +19,8 @@ beforeAll(async () => {
     { name: "Forest" },
     { name: "Command Tower" },
     { name: "Command Tower Guard" },
+    { name: "Garrison", layout: "meld" },
+    { name: "Township", layout: "meld" },
   ]);
 });
 
@@ -42,6 +44,22 @@ it("reads names that also say which version it is, and says so", async () => {
 it("does not guess from one word", async () => {
   const { problems } = await readDeck(db, "1 Forest Bear");
   expect(problems).toEqual(['Line 1: no card named "Forest Bear"']);
+});
+
+it("reads doubled names and names with what the card melds into", async () => {
+  const { content, problems, notes } = await readDeck(
+    db,
+    "1 Sol Ring // Sol Ring\n1 Garrison // Township",
+  );
+  expect({ problems, notes }).toEqual({ problems: [], notes: [] });
+  expect(content.cards.map((card) => card.oracleId)).toEqual([
+    cardId("Sol Ring"),
+    cardId("Garrison", "legal", "meld"),
+  ]);
+  // Two different cards are not one, so the player hears about the guess.
+  expect((await readDeck(db, "1 Sol Ring // Forest")).notes).toEqual([
+    'Line 1: read "Sol Ring // Forest" as Sol Ring',
+  ]);
 });
 
 it("keeps the version a list names", async () => {
