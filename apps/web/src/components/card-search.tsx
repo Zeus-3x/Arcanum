@@ -168,7 +168,7 @@ export function CardSearch({
       className={only ? "search browse" : "search"}
       aria-label="Find cards"
     >
-      <h2 className={only === "commanders" ? "hidden" : undefined}>{title}</h2>
+      <h2 className={only ? "hidden" : undefined}>{title}</h2>
       <search>
         {field("name", "Card name", { type: "search" })}
         {only && <ColorButtons colors={colors} onColors={setColors} />}

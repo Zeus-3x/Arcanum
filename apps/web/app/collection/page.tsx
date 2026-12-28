@@ -32,25 +32,26 @@ export default async function CollectionPage() {
               ` ${number(missingFromCatalog)} are no longer in the card catalog.`}
           </p>
         )}
-        <CollectionImport hasCollection={differentCards > 0} />
-        {imports.length > 0 && (
-          <details>
-            <summary>Past imports</summary>
-            <ul>
-              {imports.map(
-                ({ id, fileName, replaced, copies: imported, createdAt }) => (
-                  <li key={id}>
-                    {createdAt.toLocaleDateString("en", {
-                      dateStyle: "medium",
-                    })}
-                    : {replaced ? "replaced with" : "added"} {number(imported)}{" "}
-                    cards from {fileName}
-                  </li>
-                ),
-              )}
-            </ul>
-          </details>
-        )}
+        <CollectionImport hasCollection={differentCards > 0}>
+          {imports.length > 0 && (
+            <details className="past">
+              <summary>Past imports</summary>
+              <ul>
+                {imports.map(
+                  ({ id, fileName, replaced, copies: imported, createdAt }) => (
+                    <li key={id}>
+                      {createdAt.toLocaleDateString("en", {
+                        dateStyle: "medium",
+                      })}
+                      : {replaced ? "replaced with" : "added"}{" "}
+                      {number(imported)} cards from {fileName}
+                    </li>
+                  ),
+                )}
+              </ul>
+            </details>
+          )}
+        </CollectionImport>
         {differentCards > 0 && (
           <CardBrowser
             key={imports[0]?.id}

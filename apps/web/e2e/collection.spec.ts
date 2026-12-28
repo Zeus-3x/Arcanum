@@ -64,6 +64,11 @@ test("import a collection and use it while building", async ({ page }) => {
   await expect(page.getByText("3 cards owned, 2 different.")).toBeVisible();
   await expect(page.getByText("Imported 3 cards.")).toBeVisible();
 
+  // The cards come first now, and importing is one press away.
+  await expect(page.getByLabel("CSV or text file")).toBeHidden();
+  const manage = page.locator("summary", { hasText: "Import or delete" });
+  await manage.click();
+
   // Adding the same file again would double every count.
   await choose(CSV);
   await page.getByLabel("Keep them and add these").check();
@@ -103,6 +108,7 @@ test("import a collection and use it while building", async ({ page }) => {
   await expect(page.getByText("You own 2")).toBeVisible();
 
   await page.goto("/collection");
+  await manage.click();
   await button("Delete collection").click();
   await button("Delete for good").click();
   await expect(page.getByText("Your collection is empty")).toBeVisible();

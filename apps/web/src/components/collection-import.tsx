@@ -6,7 +6,7 @@ import {
   writeCsv,
 } from "@arcanum/core";
 import type { CollectionPreview } from "@arcanum/db";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import {
   type CollectionUpload,
   checkCollection,
@@ -18,11 +18,16 @@ import { ColumnChoices } from "./column-choices.tsx";
 const SHOWN = 50;
 const number = (value: number) => value.toLocaleString("en");
 
+/** Adding cards and deleting them all. Out of the way once there are cards to look at. */
 export function CollectionImport({
   hasCollection,
+  children,
 }: {
   hasCollection: boolean;
+  /** Past imports. */
+  children: ReactNode;
 }) {
+  const [open, setOpen] = useState(!hasCollection);
   const [upload, setUpload] = useState<CollectionUpload>();
   const [preview, setPreview] = useState<CollectionPreview>();
   /** Column choices that the preview does not show yet. */
@@ -71,148 +76,173 @@ export function CollectionImport({
       });
       if (problem) return setMessage(problem);
       reset();
+      setOpen(false);
       setMessage(`Imported ${number(expectedCopies)} cards.`);
     });
 
   return (
     <section aria-label="Import">
-      <h2>Import cards</h2>
-      <p className="note">
-        Use a ManaBox export, another CSV with card names, or a plain list such
-        as “2 Sol Ring”. You see what will happen before anything is saved.
-      </p>
-      <form onSubmit={(event) => event.preventDefault()}>
-        <label>
-          CSV or text file
-          <input
-            key={attempt}
-            type="file"
-            accept=".csv,.txt,text/csv,text/plain"
-            disabled={busy}
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              if (file.size > 8_000_000)
-                return setMessage("This file is too large. The limit is 8 MB.");
-              await check({
-                fileName: file.name.slice(0, 255),
-                text: await file.text(),
-                includeLists: false,
-              });
-            }}
-          />
-        </label>
-      </form>
       <p role="status">{busy ? "Working…" : message}</p>
-      {preview && upload && (
+      <details
+        className="manage"
+        open={open}
+        onToggle={(event) => {
+          // Those inside report here too.
+          if (event.target === event.currentTarget)
+            setOpen(event.currentTarget.open);
+        }}
+      >
+        <summary>{hasCollection ? "Import or delete" : "Import cards"}</summary>
+        <p className="note">
+          Use a ManaBox export, another CSV with card names, or a plain list
+          such as “2 Sol Ring”. You see what will happen before anything is
+          saved.
+        </p>
         <form onSubmit={(event) => event.preventDefault()}>
-          {preview.needsColumns ? (
-            <p role="alert">
-              We do not know the columns in this file. Choose the card name, or
-              the set and collector number.
-            </p>
-          ) : (
-            <p>
-              <span className="big">{number(preview.copies)} cards</span> ready
-              to import, {number(preview.differentCards)} of them different.
-            </p>
-          )}
-          {preview.columns && (
-            <ColumnChoices
-              key={upload.text}
-              value={columns ?? preview.columns}
-              firstRows={preview.firstRows}
-              open={preview.needsColumns}
-              onChange={setColumns}
-            >
+          <label>
+            CSV or text file
+            <input
+              key={attempt}
+              type="file"
+              accept=".csv,.txt,text/csv,text/plain"
+              disabled={busy}
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                if (!file) return;
+                if (file.size > 8_000_000)
+                  return setMessage(
+                    "This file is too large. The limit is 8 MB.",
+                  );
+                await check({
+                  fileName: file.name.slice(0, 255),
+                  text: await file.text(),
+                  includeLists: false,
+                });
+              }}
+            />
+          </label>
+        </form>
+        {preview && upload && (
+          <form onSubmit={(event) => event.preventDefault()}>
+            {preview.needsColumns ? (
+              <p role="alert">
+                We do not know the columns in this file. Choose the card name,
+                or the set and collector number.
+              </p>
+            ) : (
+              <p>
+                <span className="big">{number(preview.copies)} cards</span>{" "}
+                ready to import, {number(preview.differentCards)} of them
+                different.
+              </p>
+            )}
+            {preview.columns && (
+              <ColumnChoices
+                key={upload.text}
+                value={columns ?? preview.columns}
+                firstRows={preview.firstRows}
+                open={preview.needsColumns}
+                onChange={setColumns}
+              >
+                <button
+                  type="button"
+                  disabled={busy || !columns}
+                  onClick={() => check({ ...upload, columns })}
+                >
+                  Use these columns
+                </button>
+              </ColumnChoices>
+            )}
+            {preview.proxies > 0 && (
+              <p>
+                {number(preview.proxies)} are proxies. They are kept but not
+                counted as owned.
+              </p>
+            )}
+            {(preview.skippedRows > 0 || upload.includeLists) && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={upload.includeLists}
+                  disabled={busy}
+                  onChange={(event) =>
+                    check({ ...upload, includeLists: event.target.checked })
+                  }
+                />
+                Also import rows from lists and decks
+                {preview.skippedRows > 0 &&
+                  ` (${number(preview.skippedRows)} left out, because they may be wishes or repeat your binders)`}
+              </label>
+            )}
+            <Rows
+              title="will not be imported"
+              rows={preview.problems}
+              header={preview.header}
+              open
+            />
+            <Rows
+              title="will be imported, but check them"
+              rows={preview.notes}
+              header={preview.header}
+            />
+            {hasCollection && (
+              <fieldset className="choices">
+                <legend>
+                  What about the cards already in your collection?
+                </legend>
+                <label>
+                  <input
+                    type="radio"
+                    name="mode"
+                    checked={replace}
+                    onChange={() => setReplace(true)}
+                  />
+                  Replace them with this file
+                </label>
+                <label>
+                  <input
+                    type="radio"
+                    name="mode"
+                    checked={!replace}
+                    onChange={() => setReplace(false)}
+                  />
+                  Keep them and add these
+                </label>
+              </fieldset>
+            )}
+            {!replace && preview.alreadyImported && (
+              <p className="alerts" role="alert">
+                You already imported this exact file. Adding it again would
+                count every card twice.
+              </p>
+            )}
+            <span className="actions">
               <button
                 type="button"
-                disabled={busy || !columns}
-                onClick={() => check({ ...upload, columns })}
+                className="primary"
+                disabled={busy || !!columns || preview.copies === 0}
+                onClick={() => save(upload, preview.copies)}
               >
-                Use these columns
+                Import {number(preview.copies)} cards
               </button>
-            </ColumnChoices>
-          )}
-          {preview.proxies > 0 && (
-            <p>
-              {number(preview.proxies)} are proxies. They are kept but not
-              counted as owned.
-            </p>
-          )}
-          {(preview.skippedRows > 0 || upload.includeLists) && (
-            <label>
-              <input
-                type="checkbox"
-                checked={upload.includeLists}
-                disabled={busy}
-                onChange={(event) =>
-                  check({ ...upload, includeLists: event.target.checked })
-                }
-              />
-              Also import rows from lists and decks
-              {preview.skippedRows > 0 &&
-                ` (${number(preview.skippedRows)} left out, because they may be wishes or repeat your binders)`}
-            </label>
-          )}
-          <Rows
-            title="will not be imported"
-            rows={preview.problems}
-            header={preview.header}
-            open
+              <button type="button" disabled={busy} onClick={reset}>
+                Cancel
+              </button>
+            </span>
+          </form>
+        )}
+        {hasCollection && (
+          <DeleteCollection
+            onDelete={() =>
+              work(async () => {
+                await deleteCollection();
+                setMessage("Collection deleted.");
+              })
+            }
           />
-          <Rows
-            title="will be imported, but check them"
-            rows={preview.notes}
-            header={preview.header}
-          />
-          {hasCollection && (
-            <fieldset className="choices">
-              <legend>What about the cards already in your collection?</legend>
-              <label>
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={replace}
-                  onChange={() => setReplace(true)}
-                />
-                Replace them with this file
-              </label>
-              <label>
-                <input
-                  type="radio"
-                  name="mode"
-                  checked={!replace}
-                  onChange={() => setReplace(false)}
-                />
-                Keep them and add these
-              </label>
-            </fieldset>
-          )}
-          {!replace && preview.alreadyImported && (
-            <p className="alerts" role="alert">
-              You already imported this exact file. Adding it again would count
-              every card twice.
-            </p>
-          )}
-          <span className="actions">
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || !!columns || preview.copies === 0}
-              onClick={() => save(upload, preview.copies)}
-            >
-              Import {number(preview.copies)} cards
-            </button>
-            <button type="button" disabled={busy} onClick={reset}>
-              Cancel
-            </button>
-          </span>
-        </form>
-      )}
-      {hasCollection && (
-        <DeleteCollection onDelete={() => work(deleteCollection)} />
-      )}
+        )}
+        {children}
+      </details>
     </section>
   );
 }
