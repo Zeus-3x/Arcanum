@@ -16,7 +16,7 @@ export default async function DeckPage({
 }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const ownerId = await currentUserId();
+  const ownerId = await currentUserId(`/decks/${id}`);
   const deck = await loadDeck(getDb(), ownerId, id).catch((error) => {
     if (error instanceof DeckNotFoundError) notFound();
     throw error;

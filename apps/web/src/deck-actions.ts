@@ -22,7 +22,7 @@ import {
 import { explain } from "./explain.ts";
 import { type Backup, looksLikeBackup, readBackup } from "./export-deck.ts";
 import { MOST_FAVORITES } from "./most-favorites.ts";
-import { currentUserId } from "./user.ts";
+import { currentUserId, findUserId } from "./user.ts";
 
 // Next.js refuses these requests when they come from another website.
 
@@ -31,7 +31,15 @@ export async function sendEdit(
   revision: number,
   edit: DeckEdit,
 ): Promise<EditResult> {
-  return editDeck(getDb(), await currentUserId(), { deckId, revision, edit });
+  const ownerId = await findUserId();
+  if (!ownerId)
+    return {
+      ok: false,
+      messages: [
+        "You are signed out, so this change was not saved. Reload the page to sign in again.",
+      ],
+    };
+  return editDeck(getDb(), ownerId, { deckId, revision, edit });
 }
 
 const NEW_DECK = "New deck";

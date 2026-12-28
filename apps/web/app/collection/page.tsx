@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CollectionPage() {
   const { copies, proxies, differentCards, missingFromCatalog, imports } =
-    await collectionSummary(getDb(), await currentUserId());
+    await collectionSummary(getDb(), await currentUserId("/collection"));
   const number = (value: number) => value.toLocaleString("en");
   return (
     <>

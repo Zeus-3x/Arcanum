@@ -46,7 +46,7 @@ npm run check-deck -- my-deck.txt --commander "Krenko, Mob Boss"
 
 ## Save decks and lock cards
 
-Run `npm run dev` and open http://localhost:3000 to create and edit decks. There are no accounts yet, so the site only runs on your own computer.
+Run `npm run dev` and open http://localhost:3000 to create and edit decks. No account is needed there. To try signing in with Google or Discord, follow the notes in `.env.example`.
 
 To see which cards you own, open Collection and import a ManaBox CSV, another CSV with card names, or a plain list. If Arcanum does not recognize the columns in a CSV, you can choose them yourself. You see a preview before anything is saved. Your collection stays in your own database.
 

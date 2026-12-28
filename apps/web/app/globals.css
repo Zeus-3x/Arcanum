@@ -233,6 +233,48 @@ footer {
     font-stretch: 80%;
   }
 }
+.site svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.page.sign-in {
+  max-width: 34rem;
+}
+.sign-in h1 {
+  text-wrap: balance;
+}
+.page.account {
+  max-width: 44rem;
+}
+.account section {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  margin-top: 1rem;
+}
+:is(.sign-in, .account) :is(.alerts, .confirm) {
+  margin: 0;
+}
+.account a.button {
+  border: 1px solid var(--line);
+}
+.providers {
+  display: grid;
+  gap: 0.6rem;
+  width: min(22rem, 100%);
+}
+.account .actions {
+  display: flex;
+  justify-content: start;
+  justify-self: start;
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 .site [aria-current] {
   background: #ffffff26;
 }

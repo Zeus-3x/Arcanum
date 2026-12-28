@@ -1,21 +1,23 @@
-import { localUser } from "@arcanum/db";
+import { localUser, sessionUser } from "@arcanum/db";
+import { redirect } from "next/navigation";
+import { cache } from "react";
+import { isSingleUser } from "./auth/config.ts";
+import { sessionToken } from "./auth/cookies.ts";
 import { getDb } from "./db.ts";
 
-/** Everyone is the same user until there are accounts, so nobody is signed in unless that is clearly intended. */
-export async function findUserId(): Promise<string | undefined> {
-  if (
-    process.env.NODE_ENV !== "development" &&
-    process.env.ARCANUM_SINGLE_USER !== "true"
-  )
-    return undefined;
-  return localUser(getDb());
-}
+/** Who is asking, or undefined if nobody is signed in. Looked up once per request. */
+export const findUserId = cache(async (): Promise<string | undefined> => {
+  if (isSingleUser()) return localUser(getDb());
+  const token = await sessionToken();
+  return token ? sessionUser(getDb(), token) : undefined;
+});
 
-export async function currentUserId(): Promise<string> {
-  const id = await findUserId();
-  if (!id)
-    throw new Error(
-      "Decks and collections need accounts, which do not exist yet. For private use, set ARCANUM_SINGLE_USER=true.",
-    );
-  return id;
+/** Who is asking. Someone who is not signed in goes to the sign-in page, and then back to `from`. */
+export async function currentUserId(from = "/"): Promise<string> {
+  return (
+    (await findUserId()) ??
+    redirect(
+      from === "/" ? "/sign-in" : `/sign-in?next=${encodeURIComponent(from)}`,
+    )
+  );
 }

@@ -20,7 +20,9 @@ export default async function NewDeckPage({
         <h1>New deck</h1>
         <NewDeck
           from={from === "list" || from === "help" ? from : "pick"}
-          hasCollection={await ownsAnything(getDb(), await currentUserId())}
+          hasCollection={
+            await ownsAnything(getDb(), await currentUserId("/new"))
+          }
         />
       </main>
     </>
