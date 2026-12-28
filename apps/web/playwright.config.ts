@@ -24,8 +24,17 @@ export default defineConfig({
     trace: "retain-on-failure",
     actionTimeout: 5_000,
   },
-  // Everyone is one user for now, so the collection test waits for the others to finish.
+  // Without accounts everyone is one user, so the collection test waits for the others to finish.
   projects: [
+    {
+      name: "accounts",
+      testMatch: "accounts.spec.ts",
+      use: {
+        ...devices["Pixel 7"],
+        channel: "chrome",
+        baseURL: `http://localhost:${port + 1}`,
+      },
+    },
     {
       name: "collection",
       testMatch: "collection.spec.ts",
@@ -34,7 +43,7 @@ export default defineConfig({
     },
     {
       name: "desktop",
-      testIgnore: "collection.spec.ts",
+      testIgnore: ["collection.spec.ts", "accounts.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
         channel: "chrome",
@@ -43,14 +52,38 @@ export default defineConfig({
     },
     {
       name: "phone",
-      testIgnore: "collection.spec.ts",
+      testIgnore: ["collection.spec.ts", "accounts.spec.ts"],
       use: { ...devices["Pixel 7"], channel: "chrome" },
     },
   ],
-  webServer: {
-    command: `node e2e/prepare-database.ts && npm start -- -p ${port}`,
-    url: `http://localhost:${port}/api/health`,
-    env: { DATABASE_URL: database.href, ARCANUM_SINGLE_USER: "true" },
-    stdout: "ignore",
-  },
+  webServer: [
+    {
+      command: `node e2e/prepare-database.ts && npm start -- -p ${port}`,
+      url: `http://localhost:${port}/api/health`,
+      env: { DATABASE_URL: database.href, ARCANUM_SINGLE_USER: "true" },
+      stdout: "ignore",
+    },
+    {
+      command: `node e2e/fake-provider.ts ${port + 2}`,
+      url: `http://localhost:${port + 2}/.well-known/openid-configuration`,
+    },
+    // The same site with accounts.
+    {
+      command: `npm start -- -p ${port + 1}`,
+      url: `http://localhost:${port + 1}/sign-in`,
+      env: {
+        DATABASE_URL: database.href,
+        ARCANUM_SINGLE_USER: "",
+        SITE_URL: `http://localhost:${port + 1}`,
+        ...Object.fromEntries(
+          ["GOOGLE", "DISCORD"].flatMap((name) => [
+            [`AUTH_${name}_ID`, name.toLowerCase()],
+            [`AUTH_${name}_SECRET`, "secret"],
+            [`AUTH_${name}_ISSUER`, `http://localhost:${port + 2}`],
+          ]),
+        ),
+      },
+      stdout: "ignore",
+    },
+  ],
 });
