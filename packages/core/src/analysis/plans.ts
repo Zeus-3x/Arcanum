@@ -270,7 +270,7 @@ export const PLAN_TAGS: readonly string[] = [
 ];
 
 const typePlan = (type: string) =>
-  `${type.toLowerCase().replaceAll("-", " ")} creatures`;
+  `${type.toLowerCase().replace(/(^|[ -])(.)/g, (_, gap, letter) => (gap ? " " : "") + letter.toUpperCase())} creatures`;
 
 /** Whether a plan is about one creature type. */
 export const isTypePlan = (plan: string) =>
@@ -282,7 +282,7 @@ export interface Side {
   supplies: boolean;
 }
 
-/** What a card is about, by the name of each plan. A creature type is a plan too, such as "goblin creatures". */
+/** What a card is about, by the name of each plan. A creature type is a plan too, such as "Goblin creatures". */
 export function plansOf(
   card: RulesCard,
   tags: readonly string[],

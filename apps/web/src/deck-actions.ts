@@ -1,5 +1,6 @@
 "use server";
 
+import { THEME_IDS } from "@arcanum/core";
 import {
   createDeck,
   DeckConflictError,
@@ -10,6 +11,7 @@ import {
 } from "@arcanum/db";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { z } from "zod";
 import { getDb } from "./db.ts";
 import {
   type DeckEdit,
@@ -19,6 +21,7 @@ import {
 } from "./edit-deck.ts";
 import { explain } from "./explain.ts";
 import { type Backup, looksLikeBackup, readBackup } from "./export-deck.ts";
+import { MOST_FAVORITES } from "./most-favorites.ts";
 import { currentUserId } from "./user.ts";
 
 // Next.js refuses these requests when they come from another website.
@@ -110,12 +113,23 @@ export async function createDeckFromForm(
   redirect(`/decks/${id}`);
 }
 
+const newDeck = z.strictObject({
+  commander: z.uuid(),
+  /** The version to use, by Scryfall ID. */
+  printingId: z.uuid().optional(),
+  /** Cards to start with. They are locked, as the player asked for them. */
+  cards: z.array(z.uuid()).max(MOST_FAVORITES),
+  theme: z.enum(THEME_IDS).optional(),
+});
+
 /** Starts a deck with its commander. Returns a message if that failed. */
 export async function startDeck(
-  commander: string,
-  /** The version to use, by Scryfall ID. */
-  printingId?: string,
+  request: z.infer<typeof newDeck>,
 ): Promise<string> {
+  const { commander, printingId, theme, ...wanted } = newDeck.parse(request);
+  const cards = [...new Set(wanted.cards)]
+    .filter((oracleId) => oracleId !== commander)
+    .map((oracleId) => ({ oracleId, quantity: 1 }));
   let id: string;
   try {
     ({ id } = await createDeck(
@@ -124,9 +138,11 @@ export async function startDeck(
       await nameAfter([commander]),
       {
         commanders: [commander],
-        cards: [],
+        cards,
+        theme,
         printings: printingId ? { [commander]: printingId } : {},
       },
+      cards.map((card) => ({ ...card, kind: "require", printingId: null })),
     ));
   } catch (error) {
     if (!(error instanceof DeckConflictError)) throw error;

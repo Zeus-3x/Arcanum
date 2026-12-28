@@ -1,13 +1,8 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import type { CardView } from "../card-view.ts";
-import { CardImage } from "./card-image.tsx";
-import { usePeek } from "./card-peek.tsx";
-import { priceText, rulesOf } from "./card-text.tsx";
-import { Mana, RulesText } from "./mana.tsx";
-
-export type FoundCard = CardView & { owned: number; usd: number | null };
+import { ColorButtons } from "./color-buttons.tsx";
+import { type FoundCard, FoundCards } from "./found-cards.tsx";
 
 interface Results {
   query: string;
@@ -15,14 +10,6 @@ interface Results {
   page: number;
   cards: FoundCard[];
 }
-
-const COLORS = {
-  W: "White",
-  U: "Blue",
-  B: "Black",
-  R: "Red",
-  G: "Green",
-};
 
 export function CardSearch({
   title = "Add cards",
@@ -43,7 +30,6 @@ export function CardSearch({
   onShow: (card: FoundCard) => void;
   actions: (card: FoundCard) => ReactNode;
 }) {
-  const peek = usePeek();
   const [filters, setFilters] = useState({
     name: "",
     type: "",
@@ -131,28 +117,7 @@ export function CardSearch({
       <h2>{title}</h2>
       <search>
         {field("name", "Card name", { type: "search" })}
-        {only && (
-          <fieldset className="colors">
-            <legend>Fits in these colors</legend>
-            {Object.entries(COLORS).map(([color, label]) => (
-              <button
-                key={color}
-                type="button"
-                aria-label={label}
-                aria-pressed={colors.includes(color)}
-                onClick={() =>
-                  setColors(
-                    colors.includes(color)
-                      ? colors.replace(color, "")
-                      : colors + color,
-                  )
-                }
-              >
-                <Mana cost={`{${color}}`} />
-              </button>
-            ))}
-          </fieldset>
-        )}
+        {only && <ColorButtons colors={colors} onColors={setColors} />}
         <div className="checks">
           {!only && (
             <label>
@@ -214,39 +179,11 @@ export function CardSearch({
             ? `${results.total.toLocaleString("en")} cards`
             : "Searching…")}
       </p>
-      <ul className="finds">
-        {results?.cards.map((card) => (
-          <li key={card.oracleId}>
-            <span {...peek(card)}>
-              <CardImage card={card} />
-            </span>
-            <div>
-              <p className="title">
-                <button
-                  type="button"
-                  className="open"
-                  onClick={() => onShow(card)}
-                >
-                  {card.name}
-                </button>
-                <Mana cost={card.faces[0]?.manaCost ?? ""} />
-              </p>
-              <p className="type">{card.typeLine}</p>
-              <p className="rules short-rules">
-                <RulesText text={rulesOf(card)} />
-              </p>
-              <p className="foot">
-                <small>
-                  {priceText(card.usd)}
-                  {card.releasesOn && ` · Not out until ${card.releasesOn}`}
-                  {card.owned > 0 && ` · You own ${card.owned}`}
-                </small>
-                <span className="actions">{actions(card)}</span>
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <FoundCards
+        cards={results?.cards ?? []}
+        onShow={onShow}
+        actions={actions}
+      />
       {results && results.cards.length < results.total && (
         <button type="button" onClick={() => setPage(results.page + 1)}>
           Show more

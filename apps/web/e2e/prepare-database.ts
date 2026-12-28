@@ -50,6 +50,7 @@ await db.insert(rulings).values({
 await db.insert(cardTags).values([
   { oracleId: cardId("Ring"), tags: ["mana-rock", "ramp"] },
   { oracleId: cardId("Bolt"), tags: ["spot-removal"] },
+  { oracleId: cardId("Pixie Queen"), tags: ["synergy-instant"] },
 ]);
 // None with two cards, as the builder would avoid those.
 const combo = {

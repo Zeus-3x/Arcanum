@@ -240,7 +240,13 @@ test("pages fit the screen", async ({ page }) => {
     page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
-  for (const path of ["/", "/new", "/new?from=list", "/collection"]) {
+  for (const path of [
+    "/",
+    "/new",
+    "/new?from=help",
+    "/new?from=list",
+    "/collection",
+  ]) {
     await page.goto(path);
     expect(await overflow()).toBeLessThanOrEqual(0);
   }
@@ -663,6 +669,41 @@ test("start a deck by picking its commander", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: /Goblin Boss.*1 of 100 cards/ }).first(),
   ).toBeVisible();
+});
+
+test("find a commander for a card, and keep that card in the deck", async ({
+  page,
+}) => {
+  await page.goto("/new");
+  await button(page, "Help me choose").click();
+  const finder = page.getByRole("region", { name: "Find a commander" });
+  const cards = finder.getByRole("searchbox");
+  await expect(finder).toContainText("Add a card or choose something above");
+  await cards.fill("count");
+  await button(page, "Add Counter").click();
+  await expect(cards).toBeFocused();
+  await expect(cards).toHaveValue("");
+  await expect(button(page, "Remove Counter")).toBeVisible();
+  const queen = finder.getByRole("listitem").filter({ hasText: "Pixie Queen" });
+  await expect(queen).toContainText(
+    "Rewards instants and sorceries, which suits Counter.",
+  );
+
+  // Her colors are out.
+  await button(page, "Red").click();
+  await expect(queen).toHaveCount(0);
+  await button(page, "Red").click();
+  await finder.getByLabel("Theme").selectOption("Tokens");
+  await button(page, "Pixie Queen").click();
+  await details(page)
+    .getByRole("button", { name: "Start deck with Pixie Queen" })
+    .click();
+  await expect(status(page)).toContainText("2 / 100");
+  await expect(
+    page.getByRole("combobox", { name: /theme/i }).first(),
+  ).toHaveValue("tokens");
+  await open(page, "Counter");
+  await expect(button(page, "Unlock Counter")).toBeVisible();
 });
 
 test("the keyboard never gets lost around the card details", async ({ page }, {

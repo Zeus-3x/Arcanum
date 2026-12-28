@@ -3,9 +3,10 @@
 import { type ReactNode, useRef, useState } from "react";
 import { CardDetails } from "./card-details.tsx";
 import { CardPeek } from "./card-peek.tsx";
-import { CardSearch, type FoundCard } from "./card-search.tsx";
+import { CardSearch } from "./card-search.tsx";
 import { closeSheet, useCovered } from "./card-sheet.ts";
 import { priceText } from "./card-text.tsx";
+import type { FoundCard } from "./found-cards.tsx";
 import { inVersion } from "./versions.tsx";
 
 /** Cards to look through outside a deck, with details beside them. */
@@ -14,31 +15,37 @@ export function CardBrowser({
   only,
   hasCollection,
   actions = () => null,
+  children,
 }: {
   title: string;
   only: "commanders" | "owned";
   hasCollection: boolean;
   actions?: (card: FoundCard) => ReactNode;
+  /** Another way to find cards, instead of a search. */
+  children?: ((onShow: (card: FoundCard) => void) => ReactNode) | undefined;
 }) {
   const [shown, setShown] = useState<FoundCard>();
   const opener = useRef<Element>(null);
   const covered = useCovered(shown !== undefined);
+  const show = (card: FoundCard) => {
+    if (!shown) opener.current = document.activeElement;
+    setShown(card);
+  };
   return (
     <CardPeek>
       <div className="browser" data-details={shown !== undefined}>
         <div inert={covered}>
-          <CardSearch
-            title={title}
-            only={only}
-            identity="C"
-            hasCommander={false}
-            hasCollection={hasCollection}
-            onShow={(card) => {
-              if (!shown) opener.current = document.activeElement;
-              setShown(card);
-            }}
-            actions={actions}
-          />
+          {children?.(show) ?? (
+            <CardSearch
+              title={title}
+              only={only}
+              identity="C"
+              hasCommander={false}
+              hasCollection={hasCollection}
+              onShow={show}
+              actions={actions}
+            />
+          )}
         </div>
         {shown && (
           <CardDetails

@@ -32,7 +32,7 @@ export const stepName = ({ step }: Pick<GuideStep, "step">) =>
         : goalName(step);
 
 /** "typal-goblin" and "synergy-artifact" read better the other way around. */
-const tagName = (tag: string) =>
+export const tagName = (tag: string) =>
   tag
     .replace(/^(typal|synergy)-(.*)$/, "$2 $1")
     .replace(/-matters?$/, "")
