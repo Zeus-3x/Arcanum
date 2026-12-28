@@ -147,7 +147,14 @@ async function advice(
       );
     }
     case "swaps": {
-      const oracleId = deck.content.cards[0]?.oracleId;
+      // Locked cards and basic lands get no suggestions.
+      const fixed = [
+        cardId("Mountain"),
+        ...deck.constraints.map((constraint) => constraint.oracleId),
+      ];
+      const oracleId = deck.content.cards.find(
+        (card) => !fixed.includes(card.oracleId),
+      )?.oracleId;
       if (!oracleId) return undefined;
       const found = await findSwaps(...at, oracleId);
       const swap = "swaps" in found ? found.swaps[0] : undefined;
@@ -189,6 +196,22 @@ async function advice(
     }
   }
 }
+
+/** Always tried too, as random steps can miss what is checked at the end. */
+const USUAL: (DeckEdit | { advice: Tool })[] = [
+  { type: "lock", oracleId: cardId("Relic 1"), quantity: 1 },
+  { type: "exclude", oracleId: cardId("Relic 2") },
+  // Before the build, as that uses every card there is.
+  { type: "change", oracleId: cardId("Relic 4"), by: 1 },
+  { advice: "swaps" },
+  { advice: "guide" },
+  { type: "build" },
+  { type: "undo" },
+  // The first version that has the locked card.
+  { type: "restore", version: 3 },
+  // Locked, so this is refused.
+  { type: "swap", oracleId: cardId("Relic 1"), for: cardId("Relic 2") },
+];
 
 const copies = (content: CommanderDeck, oracleId: string) =>
   copiesOf(content).get(oracleId) ?? 0;
@@ -269,7 +292,7 @@ it("holds every lock and exclusion through any mix of edits and advice", async (
         expect(copiesOf(copy.content)).toEqual(copiesOf(saved.content));
       },
     ),
-    { numRuns: 25 },
+    { numRuns: 25, examples: [[USUAL]] },
   );
   // Otherwise the checks above prove little.
   for (const what of ["build", "undo", "restore", "guide", "swaps", "refused"])
