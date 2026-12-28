@@ -21,10 +21,13 @@ import {
 } from "./edit-deck.ts";
 import { explain } from "./explain.ts";
 import { type Backup, looksLikeBackup, readBackup } from "./export-deck.ts";
+import { BusyError, limited } from "./limits.ts";
 import { MOST_FAVORITES } from "./most-favorites.ts";
 import { currentUserId, findUserId } from "./user.ts";
 
 // Next.js refuses these requests when they come from another website.
+
+const HEAVY_EDITS = new Set<unknown>(["build"] satisfies DeckEdit["type"][]);
 
 export async function sendEdit(
   deckId: string,
@@ -39,7 +42,17 @@ export async function sendEdit(
         "You are signed out, so this change was not saved. Reload the page to sign in again.",
       ],
     };
-  return editDeck(getDb(), ownerId, { deckId, revision, edit });
+  try {
+    return await limited(
+      ownerId,
+      HEAVY_EDITS.has(edit?.type) ? ["change", "heavy"] : ["change"],
+      () => editDeck(getDb(), ownerId, { deckId, revision, edit }),
+    );
+  } catch (error) {
+    if (error instanceof BusyError)
+      return { ok: false, messages: [error.message] };
+    throw error;
+  }
 }
 
 const NEW_DECK = "New deck";
@@ -64,6 +77,7 @@ export async function createDeckFromForm(
   _previous: NewDeckState,
   form: FormData,
 ): Promise<NewDeckState> {
+  const ownerId = await currentUserId("/new?from=list");
   const name = String(form.get("name") ?? "");
   const list = String(form.get("list") ?? "");
   const fail = (...errors: string[]): NewDeckState => ({ name, list, errors });
@@ -93,15 +107,21 @@ export async function createDeckFromForm(
       : await readDeck(db, text);
     lookAt = notes;
     if (problems.length > 0) return fail(...problems);
-    ({ id } = await createDeck(
-      db,
-      await currentUserId(),
-      typedName ? parsedName.data : await nameAfter(content.commanders),
-      content,
-      backup?.constraints,
-      backup?.limits,
+    const newName = typedName
+      ? parsedName.data
+      : await nameAfter(content.commanders);
+    ({ id } = await limited(ownerId, ["change"], () =>
+      createDeck(
+        db,
+        ownerId,
+        newName,
+        content,
+        backup?.constraints,
+        backup?.limits,
+      ),
     ));
   } catch (error) {
+    if (error instanceof BusyError) return fail(error.message);
     if (error instanceof DeckConflictError)
       return fail(
         ...error.conflicts.flatMap((conflict) =>
@@ -138,21 +158,26 @@ export async function startDeck(
   const cards = [...new Set(wanted.cards)]
     .filter((oracleId) => oracleId !== commander)
     .map((oracleId) => ({ oracleId, quantity: 1 }));
+  const ownerId = await currentUserId("/new");
   let id: string;
   try {
-    ({ id } = await createDeck(
-      getDb(),
-      await currentUserId(),
-      await nameAfter([commander]),
-      {
-        commanders: [commander],
-        cards,
-        theme,
-        printings: printingId ? { [commander]: printingId } : {},
-      },
-      cards.map((card) => ({ ...card, kind: "require", printingId: null })),
+    const name = await nameAfter([commander]);
+    ({ id } = await limited(ownerId, ["change"], () =>
+      createDeck(
+        getDb(),
+        ownerId,
+        name,
+        {
+          commanders: [commander],
+          cards,
+          theme,
+          printings: printingId ? { [commander]: printingId } : {},
+        },
+        cards.map((card) => ({ ...card, kind: "require", printingId: null })),
+      ),
     ));
   } catch (error) {
+    if (error instanceof BusyError) return error.message;
     if (!(error instanceof DeckConflictError)) throw error;
     return error.conflicts.map(explain).join(" ");
   }

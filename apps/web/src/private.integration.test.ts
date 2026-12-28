@@ -34,15 +34,8 @@ vi.stubEnv("NODE_ENV", "production");
 vi.stubEnv("ARCANUM_SINGLE_USER", undefined);
 vi.stubEnv("SITE_URL", "http://localhost:4000");
 
-/** Routes that anyone may use, as they only show card data or sign people in. Think twice before adding one. */
-const PUBLIC = [
-  "auth/callback/[provider]",
-  "cards/[id]/printings",
-  "cards/[id]/rulings",
-  "cards/search",
-  "commanders",
-  "health",
-];
+/** Routes that anyone may use, as they show nothing or sign people in. Think twice before adding one. */
+const PUBLIC = ["auth/callback/[provider]", "health"];
 const API = `${import.meta.dirname}/../app/api/`;
 const routes = globSync("**/route.ts", { cwd: API })
   .map((path) => path.replace(/\/route\.ts$/, ""))
@@ -61,19 +54,36 @@ beforeAll(async () => {
   ({ id: deckId } = await createDeck(db, ann, "Secret plans"));
 });
 
-const QUERY =
-  "?format=backup&card=00000000-0000-4000-8000-000000000002&oracleId=00000000-0000-4000-8000-000000000002";
+const ID = "00000000-0000-4000-8000-000000000002";
+/** What a route needs to get past its own checks, if anything. */
+const QUERIES: Record<string, string> = {
+  "cards/search": "?name=ring",
+  "decks/[id]/export": "?format=backup",
+  "decks/[id]/swaps": `?card=${ID}`,
+};
 async function call(path: string, session: string | undefined) {
   browser.session = session;
   const { GET, ...others } = await import(`${API}${path}/route.ts`);
   // Other methods would need tests of their own.
   expect(Object.keys(others)).toEqual([]);
   const response: Response = await GET(
-    new Request(`http://localhost:4000/api/${path}${QUERY}`),
+    new Request(`http://localhost:4000/api/${path}${QUERIES[path] ?? ""}`),
     { params: Promise.resolve({ id: deckId }) },
   );
   return { status: response.status, body: await response.text() };
 }
+
+it("slows down someone who asks for far too much, and nobody else", async () => {
+  const eve = await createSession(
+    db,
+    await userFor(db, { provider: "google", subject: "3" }),
+  );
+  const statuses = new Set<number>();
+  for (let n = 0; n < 250; n++)
+    statuses.add((await call("cards/[id]/rulings", eve)).status);
+  expect([...statuses]).toEqual([200, 429]);
+  expect((await call("cards/[id]/rulings", bobSession)).status).toBe(200);
+});
 
 it("finds the routes", () => {
   expect(routes).toContain("decks/[id]/export");
@@ -89,16 +99,6 @@ it.each(routes)("keeps %s private", async (path) => {
     expect(others.status).toBe(404);
     expect((await call(path, annSession)).status).toBe(200);
   }
-});
-
-it("needs an account for a collection's commanders", async () => {
-  const { GET } = await import("../app/api/commanders/route.ts");
-  browser.session = undefined;
-  for (const mine of ["collection", "owned"])
-    expect(
-      (await GET(new Request(`http://localhost/api/commanders?${mine}=true`)))
-        .status,
-    ).toBe(401);
 });
 
 /** Arguments that would work for the owner of the deck. */

@@ -11,6 +11,7 @@ import {
 import { refresh } from "next/cache";
 import { z } from "zod";
 import { getDb } from "./db.ts";
+import { BusyError, limited } from "./limits.ts";
 import { currentUserId } from "./user.ts";
 
 const MAX_LENGTH = 8_000_000;
@@ -40,6 +41,7 @@ const explain = (error: unknown): string => {
   if (error instanceof z.ZodError)
     return error.issues.map((issue) => issue.message).join(". ");
   if (
+    error instanceof BusyError ||
     error instanceof CsvError ||
     error instanceof RangeError ||
     error instanceof PreviewChangedError
@@ -51,10 +53,12 @@ const explain = (error: unknown): string => {
 export async function checkCollection(
   input: CollectionUpload,
 ): Promise<{ preview: CollectionPreview } | { error: string }> {
-  const ownerId = await currentUserId();
+  const ownerId = await currentUserId("/collection");
   try {
     return {
-      preview: await previewCollection(getDb(), ownerId, upload.parse(input)),
+      preview: await limited(ownerId, ["heavy"], async () =>
+        previewCollection(getDb(), ownerId, upload.parse(input)),
+      ),
     };
   } catch (error) {
     return { error: explain(error) };
@@ -65,9 +69,11 @@ export async function checkCollection(
 export async function saveCollection(
   input: z.infer<typeof commit>,
 ): Promise<string | undefined> {
-  const ownerId = await currentUserId();
+  const ownerId = await currentUserId("/collection");
   try {
-    await importCollection(getDb(), ownerId, commit.parse(input));
+    await limited(ownerId, ["change", "heavy"], async () =>
+      importCollection(getDb(), ownerId, commit.parse(input)),
+    );
   } catch (error) {
     return explain(error);
   }
@@ -75,6 +81,6 @@ export async function saveCollection(
 }
 
 export async function deleteCollection(): Promise<void> {
-  await clearCollection(getDb(), await currentUserId());
+  await clearCollection(getDb(), await currentUserId("/collection"));
   refresh();
 }

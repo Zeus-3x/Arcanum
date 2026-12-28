@@ -4,13 +4,13 @@ import {
   combosToPlan,
   type Database,
   type Deck,
-  findCandidates,
   findCardTags,
   hasCardTags,
   ownedCounts,
   ownsAnything,
   twoCardCombos,
 } from "@arcanum/db";
+import { candidatesIn } from "./candidates.ts";
 
 /** Everything the deck builder needs to know. Throws a RangeError if it cannot work yet. */
 export async function buildInput(
@@ -22,7 +22,7 @@ export async function buildInput(
     throw new RangeError(
       "Building needs card tags, which have not been downloaded yet.",
     );
-  const candidates = await findCandidates(db, deck.validation.colorIdentity);
+  const candidates = await candidatesIn(db, deck.validation.colorIdentity);
   const ids = [
     ...new Set([
       ...deck.cards.keys(),

@@ -73,7 +73,11 @@ export function CardSearch({
         );
         const body = await response.json();
         if (!response.ok)
-          throw new Error(Object.values<string>(body.errors).join(". "));
+          throw new Error(
+            body.errors
+              ? Object.values<string>(body.errors).join(". ")
+              : body.error,
+          );
         setError("");
         setPage(wanted);
         setResults((previous) => ({

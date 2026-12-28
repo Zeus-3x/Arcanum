@@ -8,18 +8,17 @@ import {
 import {
   cheapestUsd,
   type Database,
-  findCandidates,
   hasCardTags,
   ownedCounts,
 } from "@arcanum/db";
 import { z } from "zod";
+import { candidatesIn } from "./candidates.ts";
 import type { CardView } from "./card-view.ts";
 import { tagName } from "./explain-reason.ts";
 import { viewCards } from "./find-swaps.ts";
 import { MOST_FAVORITES } from "./most-favorites.ts";
 
 const MOST = 30;
-const ALL_COLORS: Color[] = ["W", "U", "B", "R", "G"];
 
 export const commanderQuery = z.strictObject({
   /** Cards the deck should have, by Oracle ID. */
@@ -60,7 +59,7 @@ export async function findCommanders(
       message:
         "Suggestions need card tags, which have not been downloaded yet.",
     };
-  const candidates = await findCandidates(db, ALL_COLORS);
+  const candidates = await candidatesIn(db);
   const counts = ownerId
     ? await ownedCounts(
         db,

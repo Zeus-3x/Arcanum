@@ -1,9 +1,8 @@
-import { getDb } from "../../../src/db.ts";
+import { forUser } from "../../../src/deck-api.ts";
 import {
   commanderQuery,
   findCommanders,
 } from "../../../src/find-commanders.ts";
-import { findUserId } from "../../../src/user.ts";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -19,11 +18,9 @@ export async function GET(request: Request) {
       },
       { status: 400 },
     );
-  const { collection, owned } = wanted.data;
-  const ownerId = await findUserId();
-  if ((collection || owned) && !ownerId)
-    return Response.json({ error: "Sign in first" }, { status: 401 });
-  return Response.json(await findCommanders(getDb(), ownerId, wanted.data), {
-    headers: { "cache-control": "private, no-store" },
-  });
+  return forUser("heavy", async (db, userId) =>
+    Response.json(await findCommanders(db, userId, wanted.data), {
+      headers: { "cache-control": "private, no-store" },
+    }),
+  );
 }
