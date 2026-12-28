@@ -1,0 +1,16 @@
+# Everything is left out unless listed here, so secrets and personal files never get into an image.
+*
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps
+!packages
+!research/config
+**/node_modules
+**/.next
+**/.env*
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+**/*.test.ts
+**/e2e

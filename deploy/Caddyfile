@@ -1,0 +1,9 @@
+# Gets and renews certificates by itself. It keeps no log of visitors, as the privacy policy says.
+{$SITE_HOST} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	request_body {
+		max_size 11MB
+	}
+	reverse_proxy web:3000
+}

@@ -1,0 +1,108 @@
+# The whole site on one server. See docs/operations.md.
+name: arcanum-site
+services:
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_HOST: ${SITE_HOST:?Set SITE_HOST in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    depends_on:
+      web: { condition: service_healthy }
+    logging: &logging
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  web:
+    image: arcanum-web
+    build: { context: .., target: web }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: &database postgres://arcanum:${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in deploy/.env}@db:5432/arcanum
+      SITE_URL: ${SITE_URL:-https://${SITE_HOST}}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      AUTH_GOOGLE_ID: ${AUTH_GOOGLE_ID:-}
+      AUTH_GOOGLE_SECRET: ${AUTH_GOOGLE_SECRET:-}
+      AUTH_DISCORD_ID: ${AUTH_DISCORD_ID:-}
+      AUTH_DISCORD_SECRET: ${AUTH_DISCORD_SECRET:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+    # Lets requests finish.
+    stop_grace_period: 30s
+    mem_limit: 1500m
+    logging: *logging
+
+  worker:
+    image: arcanum-worker
+    build: { context: .., target: worker }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *database
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    # Lets a card update finish.
+    stop_grace_period: 70s
+    mem_limit: 1g
+    logging: *logging
+
+  # Runs once at every start, before the site.
+  migrate:
+    image: arcanum-worker
+    build: { context: .., target: worker }
+    command: ["node", "packages/db/src/migrate.ts"]
+    environment:
+      DATABASE_URL: *database
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: arcanum
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: arcanum
+    volumes: ["db:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U arcanum -h 127.0.0.1"]
+      interval: 2s
+      retries: 30
+    # Queries over all cards use shared memory. The usual 64 MB is too little.
+    shm_size: 256m
+    stop_grace_period: 60s
+    logging: *logging
+
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    entrypoint: ["bash", "/backup.sh"]
+    command: ["daily"]
+    environment: &backup
+      PGHOST: db
+      PGUSER: arcanum
+      PGDATABASE: arcanum
+      PGPASSWORD: ${DATABASE_PASSWORD}
+    volumes:
+      - ./backup.sh:/backup.sh:ro
+      - ./backups:/backups
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    logging: *logging
+
+volumes:
+  db:
+  certificates:

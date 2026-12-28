@@ -86,3 +86,7 @@ After editing `packages/db/src/schema.ts`, run `npm run db:generate`, review the
 - `docs/decisions/`: architecture decisions
 
 Arcanum is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.
+
+## Run it on a server
+
+See [docs/operations.md](docs/operations.md) for starting, updating, backups and restoring.

@@ -57,3 +57,26 @@ jobs:
           name: browser-test-results
           path: apps/web/test-results
           retention-days: 7
+
+  # Starts the site as it runs on a server, then makes a backup and restores it.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: printf 'SITE_HOST=localhost\nDATABASE_PASSWORD=%s\n' "$(openssl rand -hex 16)" > .env
+      - run: docker compose build web migrate
+      # Without the worker, which would download all card data.
+      - run: docker compose up -d --wait --wait-timeout 120 proxy backup
+      - run: curl --fail --insecure --silent --show-error --retry 5 --retry-all-errors https://localhost/api/health
+      - run: docker compose exec -T backup bash /backup.sh once
+      - run: docker compose down && docker volume rm arcanum-site_db && docker compose up -d --wait db
+      - run: docker compose run --rm --no-deps -T backup restore "/backups/$(sudo ls backups | tail -1)"
+      - run: docker compose up -d --wait --wait-timeout 120 proxy
+      - if: failure()
+        run: docker compose logs --tail 50

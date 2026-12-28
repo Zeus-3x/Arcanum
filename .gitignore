@@ -21,3 +21,6 @@ test-results/
 
 .DS_Store
 next-env.d.ts
+
+# Backups made by a server
+/deploy/backups/
