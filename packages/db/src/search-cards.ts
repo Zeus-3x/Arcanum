@@ -24,6 +24,8 @@ export interface CardSearch {
   includeNotLegal?: boolean | undefined;
   /** Only cards this player owns. */
   ownedBy?: string | undefined;
+  /** By name unless asked otherwise. The closest names always come first. */
+  sort?: "newest" | undefined;
   limit: number;
   offset: number;
 }
@@ -97,7 +99,14 @@ export async function searchCards(
       .from(cards)
       .innerJoin(catalogSnapshots, eq(catalogSnapshots.id, cards.snapshotId))
       .where(where)
-      .orderBy(...closestName, sql`lower(${cards.name})`, cards.oracleId);
+      .orderBy(
+        ...closestName,
+        ...(search.sort === "newest"
+          ? [sql`${cards.releasedAt} desc nulls last`]
+          : []),
+        sql`lower(${cards.name})`,
+        cards.oracleId,
+      );
 
   let total: number;
   let page: Card[];

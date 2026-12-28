@@ -45,6 +45,8 @@ const schema = z.strictObject({
   includeUpcoming: flag,
   /** Only cards in the player's collection. */
   owned: flag,
+  /** By name unless asked otherwise. */
+  sort: z.enum(["newest"]).optional(),
   page: z
     .string()
     .regex(/^[1-9]\d{0,3}$/, "Must be a number from 1 to 9999")

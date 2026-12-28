@@ -59,6 +59,9 @@ export function CardSearch({
     params.set("includeNotLegal", "true");
   }
   if (upcoming || only === "owned") params.set("includeUpcoming", "true");
+  // Otherwise everyone would start with the letter A.
+  if (only === "commanders" && !filters.name.trim())
+    params.set("sort", "newest");
   const query = params.toString();
   // A new search starts again from the first page.
   const wanted = results?.query === query ? page : 1;
@@ -116,56 +119,63 @@ export function CardSearch({
       />
     </label>
   );
+  const checks = (
+    <div className="checks">
+      {!only && (
+        <label>
+          <input
+            type="checkbox"
+            checked={commander}
+            onChange={(event) => setCommandersOnly(event.target.checked)}
+          />
+          Only commanders
+        </label>
+      )}
+      {!only && hasCommander && (
+        <label>
+          <input
+            type="checkbox"
+            checked={fitsColors}
+            onChange={(event) => setFitsColors(event.target.checked)}
+          />
+          Only cards in my colors
+        </label>
+      )}
+      {only !== "owned" && (
+        <label>
+          <input
+            type="checkbox"
+            checked={upcoming}
+            onChange={(event) => setUpcoming(event.target.checked)}
+          />
+          Include cards that are not out yet
+        </label>
+      )}
+      {only !== "owned" && hasCollection && (
+        <label>
+          <input
+            type="checkbox"
+            checked={ownedOnly}
+            onChange={(event) => setOwnedOnly(event.target.checked)}
+          />
+          Only cards I own
+        </label>
+      )}
+    </div>
+  );
   return (
-    <section className="search" aria-label="Find cards">
-      <h2>{title}</h2>
+    <section
+      className={only ? "search browse" : "search"}
+      aria-label="Find cards"
+    >
+      <h2 className={only === "commanders" ? "hidden" : undefined}>{title}</h2>
       <search>
         {field("name", "Card name", { type: "search" })}
         {only && <ColorButtons colors={colors} onColors={setColors} />}
-        <div className="checks">
-          {!only && (
-            <label>
-              <input
-                type="checkbox"
-                checked={commander}
-                onChange={(event) => setCommandersOnly(event.target.checked)}
-              />
-              Only commanders
-            </label>
-          )}
-          {!only && hasCommander && (
-            <label>
-              <input
-                type="checkbox"
-                checked={fitsColors}
-                onChange={(event) => setFitsColors(event.target.checked)}
-              />
-              Only cards in my colors
-            </label>
-          )}
-          {only !== "owned" && (
-            <label>
-              <input
-                type="checkbox"
-                checked={upcoming}
-                onChange={(event) => setUpcoming(event.target.checked)}
-              />
-              Include cards that are not out yet
-            </label>
-          )}
-          {only !== "owned" && hasCollection && (
-            <label>
-              <input
-                type="checkbox"
-                checked={ownedOnly}
-                onChange={(event) => setOwnedOnly(event.target.checked)}
-              />
-              Only cards I own
-            </label>
-          )}
-        </div>
+        {!only && checks}
         <details>
           <summary>More filters</summary>
+          {only && checks}
           <div className="fields">
             {field("type", "Type", { placeholder: "goblin" })}
             {field("text", "Rules text", { placeholder: "draw a card" })}
@@ -180,13 +190,14 @@ export function CardSearch({
       <p role="status" className="note">
         {error ||
           (results
-            ? `${results.total.toLocaleString("en")} cards`
+            ? `${results.total.toLocaleString("en")} ${only === "commanders" ? "commanders" : "cards"}${params.has("sort") ? ", newest first" : ""}`
             : "Searching…")}
       </p>
       <FoundCards
         cards={results?.cards ?? []}
         onShow={onShow}
         actions={actions}
+        colorful={only === "commanders"}
       />
       {results && results.cards.length < results.total && (
         <button type="button" onClick={() => setPage(results.page + 1)}>

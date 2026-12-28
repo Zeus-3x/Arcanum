@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { accentOf } from "../accent.ts";
 import type { CardView } from "../card-view.ts";
 import { CardImage } from "./card-image.tsx";
 import { usePeek } from "./card-peek.tsx";
@@ -14,6 +15,7 @@ export function FoundCards<T extends FoundCard>({
   actions,
   note = () => null,
   partnerOf = () => undefined,
+  colorful = false,
 }: {
   cards: T[];
   onShow: (card: T) => void;
@@ -21,10 +23,11 @@ export function FoundCards<T extends FoundCard>({
   note?: (card: T) => ReactNode;
   /** A second card that belongs to the first, shown with it. The actions are for both. */
   partnerOf?: (card: T) => NoInfer<T> | undefined;
+  /** Gives each the color of a deck that it would lead. */
+  colorful?: boolean;
 }) {
   const peek = usePeek();
-  /** `starts` is the card whose actions belong here, as those of a pair come last. */
-  const show = (card: T, starts?: T) => (
+  const show = (card: T, foot?: ReactNode) => (
     <>
       <span {...peek(card)}>
         <CardImage card={card} />
@@ -47,7 +50,7 @@ export function FoundCards<T extends FoundCard>({
             {card.releasesOn && ` · Not out until ${card.releasesOn}`}
             {card.owned > 0 && ` · You own ${card.owned}`}
           </small>
-          {starts && <span className="actions">{actions(starts)}</span>}
+          {foot}
         </p>
       </div>
     </>
@@ -56,14 +59,24 @@ export function FoundCards<T extends FoundCard>({
     <ul className="finds">
       {cards.map((card) => {
         const partner = partnerOf(card);
+        const accent = colorful
+          ? accentOf([...card.colorIdentity, ...(partner?.colorIdentity ?? [])])
+          : undefined;
         return partner ? (
-          <li key={`${card.oracleId} ${partner.oracleId}`} className="duo">
+          <li
+            key={`${card.oracleId} ${partner.oracleId}`}
+            className="duo"
+            data-accent={accent}
+          >
             <p className="with">Two commanders, one deck</p>
             {show(card)}
-            {show(partner, card)}
+            {show(partner)}
+            <p className="actions">{actions(card)}</p>
           </li>
         ) : (
-          <li key={card.oracleId}>{show(card, card)}</li>
+          <li key={card.oracleId} data-accent={accent}>
+            {show(card, <span className="actions">{actions(card)}</span>)}
+          </li>
         );
       })}
     </ul>

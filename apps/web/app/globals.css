@@ -9,10 +9,17 @@
   --bar-height: 56px;
   --places-height: 0px;
   /* The deck's own color, set below from its commander. */
-  --accent: light-dark(#4a4f4b, #c3cbc5);
+  --accent: light-dark(#80590a, #f0c04a);
   --on-accent: light-dark(#fff, #161816);
+  /* The main buttons. Gold, or the deck's color where there is one. */
+  --button: #f0c04a;
+  --on-button: #1b1503;
   --alert: light-dark(#a8320a, #ffa06b);
   --warn: light-dark(#fff0e6, #3a1d0d);
+}
+[data-accent] {
+  --button: var(--accent);
+  --on-button: var(--on-accent);
 }
 [data-accent="W"] {
   --accent: light-dark(#75600f, #e6d58a);
@@ -133,9 +140,12 @@ a.button {
   text-decoration: none;
 }
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--on-button);
+}
+.primary:not(:disabled):hover {
+  filter: brightness(1.08);
 }
 .danger,
 .problem {
@@ -449,10 +459,105 @@ input[type="file"] {
   background: var(--panel);
   border-color: var(--ink);
 }
+/* Outside a deck, cards are big and say little more, as the picture already shows the rest. */
 .browser .finds {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
-  column-gap: 2rem;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-auto-flow: dense;
+  gap: 1.5rem 0.9rem;
+}
+.browser .finds > li {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 0.6rem 0.9rem;
+  padding: 0;
+  border: 0;
+}
+.browser .finds > li > div {
+  display: flex;
+  flex-direction: column;
+}
+.browser .finds :is(.type, .rules, .title .mana) {
+  display: none;
+}
+.browser .finds .title {
+  font-size: 1rem;
+}
+.browser .finds .why {
+  font-size: 0.875rem;
+}
+.browser .finds .foot {
+  margin-top: auto;
+  padding-top: 0.4rem;
+}
+.browser .foot .actions {
+  flex: 1 0 100%;
+}
+.browser .foot .actions:empty {
+  display: none;
+}
+.browser .finds .actions button {
+  flex: 1;
+}
+.browser .duo > .actions {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.browse > .note {
+  margin: 0.25rem 0 0.75rem;
+}
+.browser .finds .face {
+  transition: transform 0.15s;
+}
+.browser .finds > li > span:hover .face {
+  transform: translateY(-4px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .browser .finds .face {
+    transition: none;
+  }
+}
+/* Two cards beside each other, with what belongs to each below it. */
+.browser .finds > .duo {
+  grid-column: span 2;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  margin: -0.6rem;
+  padding: 0.6rem;
+  border-radius: 16px;
+  background: var(--panel);
+}
+.duo > span {
+  grid-row: 2;
+}
+.browser .duo > div:nth-child(3) {
+  grid-area: 3 / 1;
+}
+@media (min-width: 760px) {
+  .browser .finds {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 2rem 1.25rem;
+  }
+}
+.browse search {
+  display: grid;
+  gap: 0.75rem 1.25rem;
+}
+.browse .colors {
+  margin: 0;
+}
+.browse details {
+  margin: 0;
+}
+@media (min-width: 760px) {
+  .browse search {
+    grid-template-columns: minmax(16rem, 28rem) auto;
+    justify-content: start;
+    align-items: end;
+  }
+  .browse details {
+    grid-column: 1 / -1;
+  }
 }
 .colors {
   display: flex;
@@ -461,6 +566,10 @@ input[type="file"] {
   margin: 0.75rem 0 0;
   padding: 0;
   border: 0;
+}
+.colors .mana > span {
+  min-width: 1.75rem;
+  height: 1.75rem;
 }
 .colors button {
   display: grid;
@@ -526,33 +635,58 @@ input[type="file"] {
   display: inline-flex;
   gap: 2px;
 }
-.mana span {
+.mana > span {
   display: grid;
   place-items: center;
-  min-width: 1.3rem;
-  height: 1.3rem;
-  padding: 0 0.2rem;
+  min-width: 1.35rem;
+  height: 1.35rem;
   border-radius: 1rem;
-  background: #d3d0cc;
-  color: #111;
-  font-size: 0.75rem;
-  font-weight: 600;
+  background: #cfcac4;
+  color: #14110d;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.mana svg {
+  width: 74%;
+  height: 74%;
+}
+.mana > .split {
+  position: relative;
+  overflow: hidden;
+  width: 1.35rem;
+  font-size: 0.62rem;
+}
+.split > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start;
+  padding: 10%;
+  background: #cfcac4;
+}
+.split > span + span {
+  place-items: end;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.split svg {
+  width: 52%;
+  height: 52%;
 }
 .mana [data-mana="W"] {
-  background: #f8f3c4;
+  background: #f9f0b4;
 }
 .mana [data-mana="U"] {
-  background: #a9dcf5;
+  background: #9fd6f5;
 }
 .mana [data-mana="B"] {
-  background: #4a4346;
-  color: #fff;
+  background: #a99fa4;
 }
 .mana [data-mana="R"] {
-  background: #f7a488;
+  background: #f79c7e;
 }
 .mana [data-mana="G"] {
-  background: #97cfa8;
+  background: #8fcfa3;
 }
 .columns {
   display: grid;
@@ -888,10 +1022,14 @@ span.face::before {
 .rules .mana {
   vertical-align: text-bottom;
 }
-.rules .mana span {
+.rules .mana > span {
   min-width: 1.1rem;
   height: 1.1rem;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
+}
+.rules .mana > .split {
+  width: 1.1rem;
+  font-size: 0.5rem;
 }
 .cards .name {
   flex: 1 1 9rem;
@@ -1049,17 +1187,6 @@ span.face::before {
   color: var(--soft);
   font-size: 0.875rem;
   font-weight: 600;
-}
-/* Side by side where the list has two columns. A later card may then fill the space before a pair. */
-@media (min-width: 760px) {
-  .browser .finds {
-    grid-auto-flow: dense;
-  }
-  .browser .finds > .duo {
-    grid-column: span 2;
-    grid-template-columns: 92px 1fr 92px 1fr;
-    column-gap: 0.9rem;
-  }
 }
 .duo > .with::after {
   content: "";

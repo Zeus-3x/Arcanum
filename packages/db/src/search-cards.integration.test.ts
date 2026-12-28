@@ -189,3 +189,12 @@ it("shows a regular printing rather than a newer special one", async () => {
     collectorNumber: "9",
   });
 });
+
+it("puts the newest cards first when asked, but the closest names before them", async () => {
+  expect((await names({ includeUpcoming: true, sort: "newest" }))[0]).toBe(
+    "Future Relic",
+  );
+  const byName = await names({ name: "a" });
+  const [closest] = byName;
+  expect((await names({ name: closest, sort: "newest" }))[0]).toBe(closest);
+});

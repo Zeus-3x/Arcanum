@@ -102,6 +102,7 @@ export function CommanderFinder({
           note={({ why }) =>
             why.length > 0 && <p className="why">{why.join(" ")}</p>
           }
+          colorful
           partnerOf={({ partner }) => partner}
         />
       )}
