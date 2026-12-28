@@ -125,3 +125,26 @@ test("the pages fit the narrowest phones", async ({ page }) => {
     await bar.evaluate((element) => element.scrollWidth - element.clientWidth),
   ).toBeLessThanOrEqual(0);
 });
+
+test("anyone can read what Arcanum is and its privacy policy", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  const answer = await page.goto("/");
+  expect(answer?.headers()["content-security-policy"]).toContain(
+    "frame-ancestors 'none'",
+  );
+  await expect(button(page, "Continue with Google")).toBeVisible();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Privacy policy" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Privacy policy" }),
+  ).toBeVisible();
+  // The browser reports anything that the security policy blocks.
+  expect(errors).toEqual([]);
+});

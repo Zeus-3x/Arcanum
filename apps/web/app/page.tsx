@@ -3,14 +3,17 @@ import Link from "next/link";
 import { cardView } from "../src/card-view.ts";
 import { DeckTile } from "../src/components/deck-tile.tsx";
 import { SiteBar } from "../src/components/site-bar.tsx";
+import { Welcome } from "../src/components/welcome.tsx";
 import { getDb } from "../src/db.ts";
-import { currentUserId } from "../src/user.ts";
+import { findUserId } from "../src/user.ts";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
+  const userId = await findUserId();
+  if (!userId) return <Welcome next="/" />;
   const [decks, cardData] = await Promise.all([
-    deckSummaries(getDb(), await currentUserId()),
+    deckSummaries(getDb(), userId),
     catalogDate(getDb()),
   ]);
   const leaders = decks.flatMap((deck) => deck.commanders.slice(0, 1));

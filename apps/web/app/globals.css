@@ -247,7 +247,8 @@ footer {
 .sign-in h1 {
   text-wrap: balance;
 }
-.page.account {
+.page.account,
+.page.prose {
   max-width: 44rem;
 }
 .account section {
