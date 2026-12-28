@@ -143,6 +143,8 @@ export async function createDeckFromForm(
 
 const newDeck = z.strictObject({
   commander: z.uuid(),
+  /** Leads the deck too. */
+  partner: z.uuid().optional(),
   /** The version to use, by Scryfall ID. */
   printingId: z.uuid().optional(),
   /** Cards to start with. They are locked, as the player asked for them. */
@@ -154,21 +156,23 @@ const newDeck = z.strictObject({
 export async function startDeck(
   request: z.infer<typeof newDeck>,
 ): Promise<string> {
-  const { commander, printingId, theme, ...wanted } = newDeck.parse(request);
+  const { commander, partner, printingId, theme, ...wanted } =
+    newDeck.parse(request);
+  const commanders = partner ? [commander, partner] : [commander];
   const cards = [...new Set(wanted.cards)]
-    .filter((oracleId) => oracleId !== commander)
+    .filter((oracleId) => !commanders.includes(oracleId))
     .map((oracleId) => ({ oracleId, quantity: 1 }));
   const ownerId = await currentUserId("/new");
   let id: string;
   try {
-    const name = await nameAfter([commander]);
+    const name = await nameAfter(commanders);
     ({ id } = await limited(ownerId, ["change"], () =>
       createDeck(
         getDb(),
         ownerId,
         name,
         {
-          commanders: [commander],
+          commanders,
           cards,
           theme,
           printings: printingId ? { [commander]: printingId } : {},

@@ -1040,6 +1040,32 @@ span.face::before {
   padding: 0.9rem 0;
   border-bottom: 1px solid var(--line);
 }
+.duo > .with {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+/* Side by side where the list has two columns. A later card may then fill the space before a pair. */
+@media (min-width: 760px) {
+  .browser .finds {
+    grid-auto-flow: dense;
+  }
+  .browser .finds > .duo {
+    grid-column: span 2;
+    grid-template-columns: 92px 1fr 92px 1fr;
+    column-gap: 0.9rem;
+  }
+}
+.duo > .with::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--line);
+}
 .foot {
   display: flex;
   flex-wrap: wrap;

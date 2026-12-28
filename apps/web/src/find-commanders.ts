@@ -1,6 +1,7 @@
 import {
   type Color,
   type CommanderReason,
+  type SuggestedCommander,
   suggestCommanders,
   THEME_IDS,
   THEMES,
@@ -36,13 +37,15 @@ export const commanderQuery = z.strictObject({
   owned: z.literal("true").optional(),
 });
 
+export type CommanderView = CardView & {
+  owned: number;
+  usd: number | null;
+  why: string[];
+};
 export type CommandersView =
   | {
-      commanders: (CardView & {
-        owned: number;
-        usd: number | null;
-        why: string[];
-      })[];
+      /** The partner leads the deck too. */
+      commanders: (CommanderView & { partner?: CommanderView })[];
       /** Something to know about all of them. */
       note?: string;
     }
@@ -95,7 +98,9 @@ export async function findCommanders(
     };
   const linked = all.filter(({ reasons }) => reasons.length > 0);
   const best = (linked.length > 0 ? linked : all).slice(0, MOST);
-  const ids = best.map(({ oracleId }) => oracleId);
+  const ids = best.flatMap(({ oracleId, partner }) =>
+    partner ? [oracleId, partner.oracleId] : [oracleId],
+  );
   const [views, usd] = await Promise.all([
     viewCards(
       db,
@@ -103,22 +108,26 @@ export async function findCommanders(
     ),
     cheapestUsd(db, ids),
   ]);
+  const show = ({ oracleId, reasons }: SuggestedCommander) => {
+    const view = views.get(oracleId);
+    return (
+      view && {
+        ...view,
+        owned: counts.get(oracleId) ?? 0,
+        usd: usd.get(oracleId) ?? null,
+        why: explainCommander(
+          reasons,
+          (id) => names.get(id)?.split(" // ")[0] ?? "that card",
+        ),
+      }
+    );
+  };
   return {
-    commanders: best.flatMap(({ oracleId, reasons }) => {
-      const view = views.get(oracleId);
-      return view
-        ? [
-            {
-              ...view,
-              owned: counts.get(oracleId) ?? 0,
-              usd: usd.get(oracleId) ?? null,
-              why: explainCommander(
-                reasons,
-                (id) => names.get(id)?.split(" // ")[0] ?? "that card",
-              ),
-            },
-          ]
-        : [];
+    commanders: best.flatMap((suggestion) => {
+      const first = show(suggestion);
+      const partner = suggestion.partner && show(suggestion.partner);
+      if (!first || (suggestion.partner && !partner)) return [];
+      return [{ ...first, ...(partner && { partner }) }];
     }),
     ...(linked.length === 0 &&
       (card.length > 0 || theme || collection) && {
@@ -166,6 +175,10 @@ export function explainCommander(
     ...reasons.flatMap((reason) => {
       if (reason.kind === "theme")
         return [`Fits the theme ${THEMES[reason.theme].name}.`];
+      if (reason.kind === "colors")
+        return [
+          `Adds ${LIST.format(reason.colors.map((color) => COLOR_NAMES[color]))}, which your cards need.`,
+        ];
       if (reason.kind !== "collection") return [];
       const { count, plans } = reason;
       return [
@@ -175,3 +188,10 @@ export function explainCommander(
   ];
 }
 const LIST = new Intl.ListFormat("en");
+const COLOR_NAMES: Record<Color, string> = {
+  W: "white",
+  U: "blue",
+  B: "black",
+  R: "red",
+  G: "green",
+};

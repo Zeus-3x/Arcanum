@@ -7,6 +7,9 @@ import { CommanderFinder, type DeckWishes } from "./commander-finder.tsx";
 import type { FoundCard } from "./found-cards.tsx";
 import { NewDeckForm } from "./new-deck-form.tsx";
 
+/** A commander to start with, and perhaps another to lead the deck with it. */
+type Leader = FoundCard & { partner?: FoundCard };
+
 const WAYS = {
   pick: "Pick a commander",
   help: "Help me choose",
@@ -28,7 +31,7 @@ export function NewDeck({
   const [pending, start] = useTransition();
   const [problem, setProblem] = useState("");
 
-  const begin = (card: FoundCard) =>
+  const begin = (card: Leader) =>
     start(async () => {
       try {
         const { cards, theme } =
@@ -36,6 +39,7 @@ export function NewDeck({
         setProblem(
           await startDeck({
             commander: card.oracleId,
+            partner: card.partner?.oracleId,
             printingId: card.chosen ? card.version?.id : undefined,
             cards: cards.map(({ oracleId }) => oracleId),
             theme,
@@ -52,12 +56,12 @@ export function NewDeck({
         setProblem("The deck was not created. Try again.");
       }
     });
-  const actions = (card: FoundCard) => (
+  const actions = (card: Leader) => (
     <button
       type="button"
       className="primary"
       disabled={pending}
-      aria-label={`Start deck with ${card.name}`}
+      aria-label={`Start deck with ${card.name}${card.partner ? ` and ${card.partner.name}` : ""}`}
       onClick={() => begin(card)}
     >
       Start deck

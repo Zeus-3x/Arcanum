@@ -44,7 +44,7 @@ async function create(page: Page, list = "") {
 
 test("build a deck from nothing", async ({ page }) => {
   await create(page);
-  await expect(search(page).getByRole("listitem")).toHaveCount(3);
+  await expect(search(page).getByRole("listitem")).toHaveCount(5);
   await button(page, "Make Goblin Boss the commander").click();
   await expect(status(page)).toContainText("1 / 100");
   // Now it offers cards in the commander's colors.
@@ -675,7 +675,7 @@ test("the deck can be shown as a list or cards, by type or cost", async ({
 test("start a deck by picking its commander", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "New deck", exact: true }).click();
-  await expect(search(page).getByRole("listitem")).toHaveCount(3);
+  await expect(search(page).getByRole("listitem")).toHaveCount(5);
   await search(page).getByRole("button", { name: "Red" }).click();
   await search(page)
     .getByRole("button", { name: "Goblin Boss", exact: true })
@@ -726,6 +726,26 @@ test("find a commander for a card, and keep that card in the deck", async ({
   ).toHaveValue("tokens");
   await open(page, "Counter");
   await expect(button(page, "Unlock Counter")).toBeVisible();
+});
+
+test("a deck can start with two commanders that belong together", async ({
+  page,
+}) => {
+  await page.goto("/new?from=help");
+  const finder = page.getByRole("region", { name: "Find a commander" });
+  await finder.getByLabel("Theme").selectOption("Landfall");
+  const pair = finder
+    .getByRole("listitem")
+    .filter({ hasText: "Two commanders, one deck" });
+  await expect(pair).toHaveCount(1);
+  await expect(pair.getByText("Fits the theme Landfall.")).toHaveCount(2);
+  await pair
+    .getByRole("button", { name: /^Start deck with \w+ Twin and \w+ Twin$/ })
+    .click();
+  await expect(status(page)).toContainText("2 / 100");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(
+    /Twin and \w+ Twin/,
+  );
 });
 
 test("the keyboard never gets lost around the card details", async ({ page }, {

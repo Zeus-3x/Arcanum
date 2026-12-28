@@ -18,6 +18,12 @@ await addTestCatalog(db, [
     typeLine: "Legendary Creature — Faerie",
     colors: ["U"],
   },
+  ...["Moss Twin", "Reef Twin"].map((name, n) => ({
+    name,
+    typeLine: "Legendary Creature — Druid",
+    colors: [n === 0 ? "G" : "U"],
+    oracleText: "Partner",
+  })),
   { name: "Mountain", typeLine: "Basic Land — Mountain", colors: ["R"] },
   { name: "Bolt", typeLine: "Instant", colors: ["R"], manaCost: "{R}" },
   { name: "Counter", typeLine: "Instant", colors: ["U"] },
@@ -51,6 +57,8 @@ await db.insert(cardTags).values([
   { oracleId: cardId("Ring"), tags: ["mana-rock", "ramp"] },
   { oracleId: cardId("Bolt"), tags: ["spot-removal"] },
   { oracleId: cardId("Pixie Queen"), tags: ["synergy-instant"] },
+  { oracleId: cardId("Moss Twin"), tags: ["landfall"] },
+  { oracleId: cardId("Reef Twin"), tags: ["land-count-matters"] },
 ]);
 // None with two cards, as the builder would avoid those.
 const combo = {
