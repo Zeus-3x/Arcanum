@@ -251,8 +251,73 @@ footer {
   stroke-width: 2;
   stroke-linecap: round;
 }
-.page.sign-in {
+.sign-in {
+  display: grid;
+  gap: 1rem;
   max-width: 34rem;
+}
+.sign-in > * {
+  margin: 0;
+}
+.intro {
+  display: grid;
+  gap: 2rem;
+  align-items: center;
+}
+/* Three cards, held like a hand. */
+.fan {
+  display: flex;
+  justify-content: center;
+  padding: 1.5rem 0 2rem;
+}
+.fan .face {
+  width: min(40%, 230px);
+  box-shadow: 0 10px 30px #0006;
+}
+.fan .face:nth-child(1) {
+  rotate: -9deg;
+  translate: 28% 5%;
+}
+.fan .face:nth-child(2) {
+  order: 1;
+  rotate: 9deg;
+  translate: -28% 5%;
+}
+.fan .face:nth-child(3) {
+  z-index: 1;
+}
+.example {
+  margin-top: 1.5rem;
+}
+.example ul,
+.promises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.example li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 1rem;
+  align-items: start;
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--panel);
+}
+.example li p {
+  margin: 0.4rem 0 0;
+  font-size: 0.9rem;
+}
+.promises b {
+  display: block;
+}
+@media (min-width: 900px) {
+  .intro {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 .sign-in h1 {
   text-wrap: balance;
