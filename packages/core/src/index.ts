@@ -48,6 +48,7 @@ export {
   type CommanderRequest,
   type CommanderSuggestion,
   type PlanLink,
+  type SuggestedCommander,
   suggestCommanders,
 } from "./build/suggest-commanders.ts";
 export {

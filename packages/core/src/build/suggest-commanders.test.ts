@@ -131,3 +131,49 @@ it("refuses a card it does not know, and keeps to the limit", () => {
   expect(() => ask({ favorites: ["Missing"] })).toThrow(RangeError);
   expect(ask({}, 2)).toHaveLength(2);
 });
+
+const partner = (name: string, colors: Color[], tags: string[]) => {
+  const made = leader(name, colors, tags);
+  const [face] = made.card.faces;
+  return {
+    ...made,
+    card: { ...made.card, faces: [{ ...face, oracleText: "Partner" }] },
+  } as Candidate;
+};
+const TEAMS = [
+  ...CARDS,
+  partner("Ravager", ["B"], ["sacrifice-matters"]),
+  partner("Armorer", ["W"], ["synergy-equipment"]),
+  partner("Bystander", ["W"], []),
+  card("Oath", "Enchantment", ["W"]),
+];
+const teams = (request: Partial<CommanderRequest>) =>
+  suggestCommanders(TEAMS, { favorites: [], ...request }, 99)
+    .filter(({ partner: second }) => second)
+    .map(({ oracleId, partner: second }) =>
+      [oracleId, second?.oracleId].sort().join(" + "),
+    );
+
+it("suggests two commanders when each does something for the player", () => {
+  const favorites = ["Payoff", "Sword"];
+  expect(teams({ favorites })).toEqual(["Armorer + Ravager"]);
+  const [best] = suggestCommanders(TEAMS, { favorites, colors: ["W", "B"] }, 1);
+  expect([best, best?.partner]).toMatchObject([
+    { reasons: [{ kind: "card" }, { kind: "colors", colors: ["B"] }] },
+    { reasons: [{ kind: "card", oracleId: "Sword" }] },
+  ]);
+});
+
+it("suggests a partner that only adds a color the cards need", () => {
+  expect(teams({ favorites: ["Payoff", "Oath"] }).sort()).toEqual([
+    "Armorer + Ravager",
+    "Bystander + Ravager",
+  ]);
+});
+
+it("keeps to the player's colors and cards with two commanders too", () => {
+  const favorites = ["Payoff", "Sword"];
+  expect(teams({ favorites, colors: ["B"] })).toEqual([]);
+  expect(teams({ favorites, only: new Set(["Armorer"]) })).toEqual([]);
+  expect(teams({})).toEqual([]);
+});

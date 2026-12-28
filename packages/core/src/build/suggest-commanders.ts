@@ -1,6 +1,6 @@
 import { isTypePlan, plansOf, type Side, themeFit } from "../analysis/plans.ts";
 import type { ThemeId } from "../analysis/themes.ts";
-import { canBeCommander } from "../commander/commanders.ts";
+import { canBeCommander, findPairs } from "../commander/commanders.ts";
 import type { Color } from "../commander/types.ts";
 import { type Candidate, isLand, MEANINGFUL } from "./workbench.ts";
 
@@ -29,12 +29,18 @@ export type CommanderReason =
   | { kind: "favorite" }
   | { kind: "card"; oracleId: string; links: PlanLink[]; tags: string[] }
   | { kind: "theme"; theme: ThemeId }
+  /** Colors that the cards the player asked for need, and the other commander does not have. */
+  | { kind: "colors"; colors: Color[] }
   /** Cards the player owns that fit, and what most of them have to do with it. */
   | { kind: "collection"; count: number; plans: string[] };
 
-export interface CommanderSuggestion {
+export interface SuggestedCommander {
   oracleId: string;
   reasons: CommanderReason[];
+}
+export interface CommanderSuggestion extends SuggestedCommander {
+  /** Leads the deck together with the first one, and has reasons of its own. */
+  partner?: SuggestedCommander;
 }
 
 /** Tuned on official decks, by how high their own commander comes when given some of their cards. */
@@ -50,6 +56,23 @@ const WORTH_NAMING = 1.5;
 /** About as many nonland cards as a deck has room for. */
 const DECK_SPELLS = 62;
 const WEIGHTS = { theme: 5, collection: 12, quality: 1 };
+/** Two commanders that fit the same thing help a little more than one. */
+const SECOND = 0.2;
+/** Two commanders are more to think about, so they must be better than one. */
+const PAIR_COST = 1;
+/** One card could otherwise fill the list, each time with another partner. */
+const PAIRS_EACH = 2;
+
+const pairsKnown = new WeakMap<
+  readonly Candidate[],
+  [Candidate, Candidate][]
+>();
+/** Remembers the pairs, as many players share the same list of cards. */
+function pairsOf(cards: readonly Candidate[]) {
+  const known = pairsKnown.get(cards) ?? findPairs(cards);
+  pairsKnown.set(cards, known);
+  return known;
+}
 
 const isWeak = ({ commander, card }: PlanLink) =>
   commander === "supplies" && card === "supplies";
@@ -131,17 +154,22 @@ export function suggestCommanders(
     };
   };
 
-  const needed = new Set(favorites.flatMap(({ card }) => card.colorIdentity));
-  const leaders = cards.filter(
-    ({ card }) =>
-      canBeCommander(card) &&
-      (!only || only.has(card.oracleId)) &&
-      [...needed].every((color) => card.colorIdentity.includes(color)) &&
+  const needed = [
+    ...new Set(favorites.flatMap(({ card }) => card.colorIdentity)),
+  ] as Color[];
+  const isAllowed = (leaders: readonly Candidate[]) => {
+    const identity = leaders.flatMap(({ card }) => card.colorIdentity);
+    return (
+      leaders.every(({ card }) => !only || only.has(card.oracleId)) &&
+      needed.every((color) => identity.includes(color)) &&
       (!colors ||
-        card.colorIdentity.every((color) =>
-          (colors as string[]).includes(color),
-        )),
-  );
+        identity.every((color) => (colors as string[]).includes(color)))
+    );
+  };
+  const teams: Candidate[][] = [
+    ...cards.filter(({ card }) => canBeCommander(card)).map((card) => [card]),
+    ...pairsOf(cards),
+  ].filter(isAllowed);
   const owned = collection
     ? cards.filter(({ card }) => collection.has(card.oracleId) && !isLand(card))
     : [];
@@ -160,99 +188,176 @@ export function suggestCommanders(
     for (const tag of new Set(tags))
       if (MEANINGFUL.test(tag)) add(ownedByTag, tag, index);
   });
-  /** How well the player's cards in the commander's colors fit it. The total is for as many as a deck holds. */
-  const collectionFit = (leader: Candidate) => {
-    const identity = leader.card.colorIdentity;
-    const scores = new Float64Array(owned.length);
+  /** How well each of the player's cards fits a commander, by its place in `owned`. */
+  const ownedFit = remember((leader: Candidate) => {
+    const scores = new Map<number, number>();
+    const raise = (index: number, by: number) =>
+      scores.set(index, (scores.get(index) ?? 0) + by);
     const planCards = new Map<string, number[]>();
     for (const [plan, side] of plans.get(leader.card.oracleId) ?? [])
       for (const { index, side: theirs } of ownedByPlan.get(plan) ?? []) {
         const found = bestLink(plan, side, theirs);
         if (!found) continue;
-        scores[index] = (scores[index] ?? 0) + found.score;
+        raise(index, found.score);
         if (!isWeak(found.link)) add(planCards, plan, index);
       }
     for (const tag of new Set(leader.tags))
       for (const index of ownedByTag.get(tag) ?? [])
-        scores[index] = (scores[index] ?? 0) + SHARED_TAG * rarity(tag);
-    const fits = new Set<number>();
-    scores.forEach((score, index) => {
+        raise(index, SHARED_TAG * rarity(tag));
+    return { scores, planCards };
+  });
+  /** How well the player's cards in the right colors fit. The total is for as many as a deck holds. */
+  const collectionFit = (team: readonly Candidate[]) => {
+    const identity = team.flatMap(({ card }) => card.colorIdentity);
+    const parts = team.map(ownedFit);
+    const fits = new Map<number, number>();
+    for (const index of new Set(
+      parts.flatMap(({ scores }) => [...scores.keys()]),
+    )) {
       const card = owned[index]?.card;
+      const score = together(parts.map(({ scores }) => scores.get(index) ?? 0));
       if (
         card &&
         score >= WORTH_NAMING &&
-        card !== leader.card &&
+        team.every((leader) => leader.card !== card) &&
         card.colorIdentity.every((color) => identity.includes(color))
       )
-        fits.add(index);
-    });
+        fits.set(index, score);
+    }
+    const planCards = new Map<string, Set<number>>();
+    for (const part of parts)
+      for (const [plan, list] of part.planCards) {
+        const all = planCards.get(plan) ?? new Set();
+        planCards.set(plan, all);
+        for (const index of list) if (fits.has(index)) all.add(index);
+      }
     return {
-      total: [...fits]
-        .map((index) => scores[index] ?? 0)
+      total: [...fits.values()]
         .sort((a, b) => b - a)
         .slice(0, DECK_SPELLS)
         .reduce((sum, score) => sum + score, 0),
       count: fits.size,
       plans: [...planCards]
-        .map(([plan, list]) => ({
-          plan,
-          count: list.filter((index) => fits.has(index)).length,
-        }))
-        .filter(({ count }) => count > 0)
-        .sort((a, b) => b.count - a.count || a.plan.localeCompare(b.plan))
+        .filter(([, all]) => all.size > 0)
+        .sort(([a, x], [b, y]) => y.size - x.size || a.localeCompare(b))
         .slice(0, 2)
-        .map(({ plan }) => plan),
+        .map(([plan]) => plan),
     };
   };
   const collections = new Map(
     owned.length > 0
-      ? leaders.map((leader) => [leader, collectionFit(leader)] as const)
+      ? teams.map((team) => [team, collectionFit(team)] as const)
       : [],
   );
-  const mostOwned = Math.max(
+  const mostOwned = [...collections.values()].reduce(
+    (most, { total }) => Math.max(most, total),
     1,
-    ...[...collections.values()].map(({ total }) => total),
   );
 
-  return leaders
-    .map((leader) => {
-      const { oracleId } = leader.card;
-      const reasons: CommanderReason[] = [];
-      let score = WEIGHTS.quality * qualityOf(leader);
-      for (const favorite of favorites) {
-        if (favorite === leader) {
-          reasons.push({ kind: "favorite" });
-          score += 100;
-          continue;
-        }
-        const fit = linksOf(leader, favorite);
-        score += fit.score;
-        if (fit.score >= WORTH_NAMING)
-          reasons.push({
-            kind: "card",
-            oracleId: favorite.card.oracleId,
-            links: worthNaming(fit.links),
-            tags: fit.links.length > 0 ? [] : fit.tags,
-          });
+  /** What one commander does for the player's wishes. */
+  const wishesOf = remember((leader: Candidate) => {
+    const reasons: CommanderReason[] = [];
+    const scores = favorites.map((favorite) => {
+      if (favorite === leader) {
+        reasons.push({ kind: "favorite" });
+        return 100;
       }
-      if (theme) {
-        const fit = themeFit(theme, new Set(leader.tags));
-        score += WEIGHTS.theme * fit;
-        if (fit >= 0.4) reasons.push({ kind: "theme", theme });
-      }
-      const mine = collections.get(leader);
-      if (mine) {
-        score += (WEIGHTS.collection * mine.total) / mostOwned;
-        if (mine.count > 0)
-          reasons.push({
-            kind: "collection",
-            count: mine.count,
-            plans: mine.plans,
-          });
-      }
-      return { oracleId, reasons, score };
-    })
-    .sort((a, b) => b.score - a.score || (a.oracleId < b.oracleId ? -1 : 1))
-    .slice(0, limit)
-    .map(({ oracleId, reasons }) => ({ oracleId, reasons }));
+      const fit = linksOf(leader, favorite);
+      if (fit.score >= WORTH_NAMING)
+        reasons.push({
+          kind: "card",
+          oracleId: favorite.card.oracleId,
+          links: worthNaming(fit.links),
+          tags: fit.links.length > 0 ? [] : fit.tags,
+        });
+      return fit.score;
+    });
+    const fit = theme ? themeFit(theme, new Set(leader.tags)) : 0;
+    if (theme && fit >= 0.4) reasons.push({ kind: "theme", theme });
+    return { reasons, scores: [...scores, WEIGHTS.theme * fit] };
+  });
+
+  const scored = teams.flatMap((team) => {
+    const parts = team.map(wishesOf);
+    const members = team.map((leader, index): SuggestedCommander => {
+      const others = new Set<string>(
+        team.flatMap((other) =>
+          other === leader ? [] : other.card.colorIdentity,
+        ),
+      );
+      const adds = needed.filter(
+        (color) =>
+          leader.card.colorIdentity.includes(color) && !others.has(color),
+      );
+      return {
+        oracleId: leader.card.oracleId,
+        reasons: [
+          ...(parts[index]?.reasons ?? []),
+          ...(team.length > 1 && adds.length > 0
+            ? [{ kind: "colors" as const, colors: adds }]
+            : []),
+        ],
+      };
+    });
+    const mine = collections.get(team);
+    // Both must do something. Otherwise one is only along for the ride.
+    if (
+      team.length > 1 &&
+      !members.every(({ reasons }) => reasons.length > 0) &&
+      !(mine && team.every((leader) => ownedFit(leader).planCards.size > 0))
+    )
+      return [];
+    const score =
+      favorites.reduce(
+        (sum, _, index) =>
+          sum + together(parts.map(({ scores }) => scores[index] ?? 0)),
+        0,
+      ) +
+      together(parts.map(({ scores }) => scores[favorites.length] ?? 0)) +
+      (WEIGHTS.quality * team.reduce((sum, each) => sum + qualityOf(each), 0)) /
+        team.length +
+      (mine ? (WEIGHTS.collection * mine.total) / mostOwned : 0) -
+      (team.length > 1 ? PAIR_COST : 0);
+    const [first, partner] = members;
+    if (!first) return [];
+    if (mine && mine.count > 0)
+      first.reasons.push({
+        kind: "collection",
+        count: mine.count,
+        plans: mine.plans,
+      });
+    return [{ ...first, ...(partner && { partner }), score }];
+  });
+
+  const inPairs = new Map<string, number>();
+  const found: CommanderSuggestion[] = [];
+  for (const { score: _, ...suggestion } of scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      (a.oracleId < b.oracleId ? -1 : a.oracleId > b.oracleId ? 1 : 0),
+  )) {
+    if (found.length >= limit) break;
+    if (suggestion.partner) {
+      const pair = [suggestion.oracleId, suggestion.partner.oracleId];
+      if (pair.some((id) => (inPairs.get(id) ?? 0) >= PAIRS_EACH)) continue;
+      for (const id of pair) inPairs.set(id, (inPairs.get(id) ?? 0) + 1);
+    }
+    found.push(suggestion);
+  }
+  return found;
+}
+
+/** How well a team does something: mostly as well as its best member. */
+const together = (scores: readonly number[]) => {
+  const best = Math.max(0, ...scores);
+  return best + SECOND * (scores.reduce((sum, each) => sum + each, 0) - best);
+};
+
+function remember<Key extends object, Value>(work: (key: Key) => Value) {
+  const known = new Map<Key, Value>();
+  return (key: Key): Value => {
+    const value = known.get(key) ?? work(key);
+    known.set(key, value);
+    return value;
+  };
 }

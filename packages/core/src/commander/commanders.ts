@@ -53,3 +53,25 @@ export function canPair(a: RulesCard, b: RulesCard): boolean {
     a.oracleId !== b.oracleId && (pairsInOrder(a, b) || pairsInOrder(b, a))
   );
 }
+
+/** Every two of these cards that can lead a deck together. */
+export function findPairs<T extends { card: RulesCard }>(
+  cards: readonly T[],
+): [T, T][] {
+  // Comparing all cards would take a minute, and few have anything to do with pairs.
+  const some = cards.filter(
+    ({ card }) =>
+      hasType(card, "Legendary") &&
+      (isBackground(card) ||
+        isTheDoctor(card) ||
+        /^(?:Partner|Choose a Background|Doctor's companion)/m.test(
+          frontText(card),
+        )),
+  );
+  return some.flatMap((a, index) =>
+    some
+      .slice(index + 1)
+      .filter((b) => canPair(a.card, b.card))
+      .map((b): [T, T] => (canBeCommander(a.card) ? [a, b] : [b, a])),
+  );
+}
