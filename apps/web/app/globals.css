@@ -1097,7 +1097,11 @@ span.face::before {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(46%, 165px), 1fr));
   align-items: start;
-  gap: 1.25rem 0.9rem;
+  gap: 14px;
+}
+.piles > div {
+  display: grid;
+  gap: 1.25rem;
 }
 .piles h3 {
   display: flex;

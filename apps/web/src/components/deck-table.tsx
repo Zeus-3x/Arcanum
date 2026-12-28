@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { CardView } from "../card-view.ts";
 import type { DeckView } from "../deck-view.ts";
 import { GROUPS, groupOf } from "../group-cards.ts";
@@ -8,6 +8,25 @@ import { priceText } from "./card-text.tsx";
 import { Mana } from "./mana.tsx";
 
 const HIGHEST = 7;
+
+/** The least width of a pile and the space between two, in pixels. */
+const PILE = 165;
+const GAP = 14;
+
+/** Puts each group in the shortest column so far, so that a short group leaves no hole below it. */
+function inColumns<T extends { cards: unknown[] }>(groups: T[], count: number) {
+  const columns = Array.from({ length: count }, () => ({
+    height: 0,
+    groups: [] as T[],
+  }));
+  for (const group of groups) {
+    const shortest = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    shortest.groups.push(group);
+    // In card widths: the heading and one whole card, then the visible top of each other card.
+    shortest.height += 1.8 + (group.cards.length - 1) * 0.19;
+  }
+  return columns.map((column) => column.groups);
+}
 
 /** The main deck, as piles of cards or a list, grouped by type or cost. */
 export function DeckTable({
@@ -25,6 +44,16 @@ export function DeckTable({
   const [by, setBy] = useState<"type" | "cost">("type");
   const [look, setLook] = useState<"list" | "cards">("list");
   const [onlyLocked, setOnlyLocked] = useState(false);
+  const [columns, setColumns] = useState(2);
+  const measure = useCallback((element: HTMLElement | null) => {
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry?.contentRect.width ?? 0;
+      setColumns(Math.max(2, Math.floor((width + GAP) / (PILE + GAP))));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const peek = usePeek();
   // Piles need room to read the names, which phones lack.
   useEffect(() => {
@@ -112,6 +141,50 @@ export function DeckTable({
         No cards yet. Add some, or let the guide suggest them.
       </p>
     );
+  const section = ({ name, cards }: (typeof groups)[number]) => (
+    <section key={name}>
+      <h3>
+        {name}{" "}
+        <small>{cards.reduce((sum, card) => sum + card.quantity, 0)}</small>
+      </h3>
+      <ul>
+        {cards.map(({ oracleId, quantity }) => {
+          const card = deck.cards[oracleId];
+          const note = noteOf(oracleId, quantity);
+          return (
+            <li key={oracleId} {...peek(card)}>
+              {look === "cards" ? (
+                <>
+                  {card && <CardImage card={card} />}
+                  {openButton(oracleId)}
+                  {(quantity > 1 || locked.has(oracleId)) && (
+                    <span className="badge">
+                      {locked.has(oracleId) && "Locked "}
+                      {quantity > 1 && `×${quantity}`}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <>
+                  <CardArt card={card} />
+                  <span className="count">{quantity}</span>
+                  <span className="name">
+                    {openButton(oracleId)}
+                    <small>
+                      {locked.has(oracleId) && "Locked · "}
+                      {priceText(deck.usd[oracleId])}
+                      {note && <> · {note}</>}
+                    </small>
+                  </span>
+                  <Mana cost={card?.faces[0]?.manaCost ?? ""} />
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
   return (
     <>
       <div className="tools">
@@ -144,55 +217,21 @@ export function DeckTable({
           </button>
         )}
       </div>
-      <div className={look === "cards" ? "piles" : "rows"}>
-        {groups.map(({ name, cards }) => (
-          <section key={name}>
-            <h3>
-              {name}{" "}
-              <small>
-                {cards.reduce((sum, card) => sum + card.quantity, 0)}
-              </small>
-            </h3>
-            <ul>
-              {cards.map(({ oracleId, quantity }) => {
-                const card = deck.cards[oracleId];
-                const note = noteOf(oracleId, quantity);
-                return (
-                  <li key={oracleId} {...peek(card)}>
-                    {look === "cards" ? (
-                      <>
-                        {card && <CardImage card={card} />}
-                        {openButton(oracleId)}
-                        {(quantity > 1 || locked.has(oracleId)) && (
-                          <span className="badge">
-                            {locked.has(oracleId) && "Locked "}
-                            {quantity > 1 && `×${quantity}`}
-                          </span>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <CardArt card={card} />
-                        <span className="count">{quantity}</span>
-                        <span className="name">
-                          {openButton(oracleId)}
-                          <small>
-                            {locked.has(oracleId) && "Locked · "}
-                            {priceText(deck.usd[oracleId])}
-                            {note && <> · {note}</>}
-                          </small>
-                        </span>
-                        <Mana cost={card?.faces[0]?.manaCost ?? ""} />
-                      </>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-        {groups.length === 0 && <p>No locked cards.</p>}
-      </div>
+      {look === "cards" ? (
+        <div
+          className="piles"
+          ref={measure}
+          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        >
+          {inColumns(groups, columns).map((column, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: columns have no other identity
+            <div key={index}>{column.map(section)}</div>
+          ))}
+        </div>
+      ) : (
+        <div className="rows">{groups.map(section)}</div>
+      )}
+      {groups.length === 0 && <p>No locked cards.</p>}
     </>
   );
 }
